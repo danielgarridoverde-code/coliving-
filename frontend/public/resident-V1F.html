@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>LoLô · Katheri Aponte</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  /* ── Paleta LoLô ────────────────────────────── */
+  --navy:     #1F3A5F;   /* Autoridad · texto · navegación */
+  --teal:     #5BAA9D;   /* CTA — SOLO acciones a tomar */
+  --teal-d:   #3D8C81;
+  --teal-bg:  #EBF5F3;
+
+  /* ✅ Verde éxito — SEPARADO del teal de CTA */
+  /* Psicología: azul-verde = CTA, verde puro = logro/recompensa */
+  --success:    #2E9E6A;   /* Más saturado que teal → reward dopamínico */
+  --success-bg: #E4F6EE;
+
+  --terra:     #E07A5F;   /* Calidez · acento · NO alertas críticas */
+  --terra-bg:  #FDF0EC;
+
+  /* ⚠ Ámbar para atención (no peligro) */
+  /* Psicología: amarillo-naranja = "nótame" sin alarmar */
+  --amber:     #C17E1A;
+  --amber-bg:  #FDF3E0;
+
+  /* Rojo real, claramente distinto de terra */
+  --red:       #B02B1A;
+  --red-bg:    #FCE9E6;
+
+  /* ⭐ Oro premium — más oscuro y rico, NO amarillo-precaución */
+  --prime:     #9E6E00;
+  --prime-bg:  #FFF0CC;
+
+  --beige:     #F7F3EF;
+  --beige-d:   #EDE8E3;
+  --g2:        #5A6A7A;
+  --g3:        #8FA0B0;
+  --g4:        #B8C5D0;
+  --border:    rgba(31,58,95,.09);
+  --shadow:    0 1px 4px rgba(31,58,95,.08);
+}
+html,body{height:100%;}
+body{font-family:'Poppins',sans-serif;background:radial-gradient(ellipse at 35% 25%,#1a2d4a,#0d1117 65%);display:flex;align-items:flex-start;justify-content:center;min-height:100vh;padding:40px 20px 60px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+.phone{
+  width:78mm;
+  height:163.4mm;
+  background:#1D1D1D;
+  border-radius:12mm;
+  position:relative;
+  flex-shrink:0;
+  box-shadow:0 0 0 1px rgba(255,255,255,.18),0 0 0 3px #2A2A2A,0 0 0 4px rgba(255,255,255,.06),0 56px 160px rgba(0,0,0,.95),0 20px 48px rgba(0,0,0,.6);
+}
+.phone::before{content:'';position:absolute;left:-2.5px;top:44mm;width:2.5px;height:9mm;background:#2A2A2A;border-radius:2px 0 0 2px;box-shadow:0 52px 0 #2A2A2A;}
+.phone::after{content:'';position:absolute;right:-2.5px;top:52mm;width:2.5px;height:19mm;background:#2A2A2A;border-radius:0 2px 2px 0;}
+.screen{
+  position:absolute;
+  top:2mm;left:2mm;right:2mm;bottom:2mm;
+  border-radius:10mm;
+  overflow:hidden;
+  background:var(--beige);
+}
+/* Viewport: 440×956 escalado a 74mm físicos = 0.636 */
+.screen-vp{
+  width:440px;
+  height:956px;
+  transform:scale(0.636);
+  transform-origin:top left;
+  position:relative;
+}
+.di{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:126px;height:37px;background:#000;border-radius:20px;z-index:30;}
+.sb{position:absolute;top:0;left:0;right:0;height:59px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 12px;z-index:25;pointer-events:none;}
+.sb-time{font-size:15px;font-weight:700;letter-spacing:-.3px;}
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:83px;background:rgba(247,243,239,.97);backdrop-filter:blur(28px) saturate(200%);-webkit-backdrop-filter:blur(28px) saturate(200%);border-top:.5px solid rgba(31,58,95,.1);display:flex;align-items:flex-start;padding-top:10px;z-index:25;}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border:none;background:none;padding:0;-webkit-tap-highlight-color:transparent;justify-content:center;min-height:44px;}
+.tab span{font-size:10px;font-family:'Poppins',sans-serif;font-weight:500;color:var(--g3);}
+.tab.on span{font-weight:600;color:var(--teal);}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:rgba(31,58,95,.2);z-index:26;}
+.content{position:absolute;top:59px;left:0;right:0;bottom:83px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.content::-webkit-scrollbar{display:none;}
+.scr{display:none;padding-bottom:24px;}
+.scr.on{display:block;}
+.card{background:#fff;border-radius:20px;border:1px solid var(--border);box-shadow:var(--shadow);}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:.5px solid rgba(31,58,95,.06);}
+.row:last-child{border-bottom:none;}
+.sechd{font-size:11px;font-weight:700;color:var(--g3);text-transform:uppercase;letter-spacing:.08em;padding:0 20px;margin:20px 0 9px;}
+.back{display:flex;align-items:center;gap:3px;color:var(--teal);font-size:15px;font-weight:500;padding:10px 18px 0;cursor:pointer;border:none;background:none;font-family:'Poppins',sans-serif;min-height:44px;-webkit-tap-highlight-color:transparent;}
+.badge{display:inline-flex;align-items:center;border-radius:999px;font-size:10.5px;font-weight:700;padding:3px 10px;}
+.btn-teal{background:var(--teal);color:#fff;border:none;border-radius:14px;font-family:'Poppins',sans-serif;font-size:15px;font-weight:600;cursor:pointer;height:52px;width:100%;transition:opacity .12s;-webkit-tap-highlight-color:transparent;}
+.btn-teal:active{opacity:.85;}
+.btn-navy{background:var(--navy);color:#fff;border:none;border-radius:14px;font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;cursor:pointer;height:52px;width:100%;-webkit-tap-highlight-color:transparent;}
+.btn-ghost{background:transparent;border:1.5px solid rgba(31,58,95,.15);border-radius:14px;font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;color:var(--navy);cursor:pointer;height:48px;width:100%;}
+.inp{width:100%;height:46px;border:1.5px solid rgba(31,58,95,.14);border-radius:13px;padding:0 14px;font-size:14px;font-family:'Poppins',sans-serif;color:var(--navy);background:#fff;outline:none;transition:border-color .15s;}
+.inp:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(91,170,157,.1);}
+.inp:disabled{background:rgba(31,58,95,.03);color:var(--g3);border-color:rgba(31,58,95,.08);}
+.inp-label{font-size:11px;font-weight:600;color:var(--navy);margin-bottom:5px;}
+.field{margin-bottom:12px;}
+.toast{position:absolute;top:68px;left:16px;right:16px;padding:12px 16px;border-radius:14px;font-size:13px;font-weight:500;color:#fff;z-index:100;display:none;animation:sd .22s ease-out;box-shadow:0 4px 16px rgba(0,0,0,.2);}
+.toast.ok{background:var(--teal);}
+.toast.warn{background:var(--terra);}
+.toast.err{background:var(--red);}
+@keyframes sd{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.tog-track{width:44px;height:26px;border-radius:999px;background:rgba(31,58,95,.15);position:relative;transition:background .2s;flex-shrink:0;}
+.tog-track.on{background:var(--teal);}
+.tog-thumb{width:22px;height:22px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.25);}
+.tog-track.on .tog-thumb{transform:translateX(18px);}
+.av-cam{position:absolute;bottom:0;right:0;width:28px;height:28px;border-radius:50%;background:var(--teal);border:2.5px solid #1F3A5F;display:flex;align-items:center;justify-content:center;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="screen">
+    <div class="screen-vp">
+    <div class="di"></div>
+    <!-- Status bar — color controlado por #sb via currentColor -->
+    <div class="sb" id="sb" style="color:rgba(255,255,255,.9);">
+      <span class="sb-time" id="sb-time">9:41</span>
+      <div style="display:flex;gap:5px;align-items:center;">
+        <!-- Señal — barras usan currentColor -->
+        <svg width="13" height="10" fill="none" viewBox="0 0 13 10">
+          <rect x="0"   y="3" width="2.5" height="7"  rx=".8" fill="currentColor"/>
+          <rect x="3.5" y="2" width="2.5" height="8"  rx=".8" fill="currentColor"/>
+          <rect x="7"   y="0" width="2.5" height="10" rx=".8" fill="currentColor"/>
+          <rect x="10.5" y="0" width="2.5" height="10" rx=".8" fill="currentColor" opacity=".3"/>
+        </svg>
+        <!-- Wifi -->
+        <svg width="14" height="11" fill="none" viewBox="0 0 14 11">
+          <path d="M1 4C3.5 1.5 10.5 1.5 13 4"   stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".4"/>
+          <path d="M3 6.5C5 4.5 9 4.5 11 6.5"    stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+          <path d="M5 9C6 8 8 8 9 9"              stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="7" cy="10.5" r="1" fill="currentColor"/>
+        </svg>
+        <!-- Batería -->
+        <svg width="24" height="11" fill="none" viewBox="0 0 24 11">
+          <rect x=".5" y=".5" width="20" height="10" rx="2.5" stroke="currentColor" stroke-width="1"/>
+          <rect x="21" y="3.5" width="2.5" height="4" rx="1.2" fill="currentColor" opacity=".4"/>
+          <rect x="1.5" y="1.5" width="15" height="8" rx="1.8" fill="currentColor"/>
+        </svg>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <!-- HOME -->
+    <div class="scr on content" id="s-home">
+      <div style="background:linear-gradient(160deg,var(--navy) 0%,#2A5A8A 60%,var(--teal-d) 100%);padding:20px 20px 24px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-40px;right:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none;"></div>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+          <div><p id="greeting" style="font-size:13px;font-weight:500;color:rgba(255,255,255,.5);">Buenos días</p><p style="font-size:26px;font-weight:800;color:#fff;letter-spacing:-.5px;margin-top:2px;" id="rx-fname">Katheri</p><p style="font-size:11.5px;color:rgba(255,255,255,.45);margin-top:4px;" id="rx-home-sub">Raspberry Lane · Hab. C · $760/mes</p></div>
+          <div onclick="go('perfil')" style="cursor:pointer;position:relative;width:52px;height:52px;flex-shrink:0;">
+            <div id="home-av" style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);border:2.5px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#fff;overflow:hidden;"></div>
+            <div style="position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;border-radius:50%;background:var(--teal);border:2px solid #1F3A5F;display:flex;align-items:center;justify-content:center;"><svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5L3.5 6L8 1" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:5px;margin-top:14px;background:rgba(91,170,157,.18);border:1px solid rgba(91,170,157,.3);border-radius:999px;padding:5px 12px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#7BE0D4" stroke-width="2.5" stroke-linecap="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span style="font-size:11.5px;font-weight:700;color:rgba(255,255,255,.9);">Buena conducta · 4 meses</span></div>
+        <div onclick="go('contrato')" style="margin-top:12px;background:rgba(255,255,255,.1);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;border:1px solid rgba(255,255,255,.08);-webkit-tap-highlight-color:transparent;">
+          <div><p style="font-size:10px;font-weight:600;color:rgba(255,255,255,.45);letter-spacing:.05em;text-transform:uppercase;" id="rx-cnum">C-11181 · Contrato #2</p><p style="font-size:15px;font-weight:700;color:#fff;margin-top:2px;">Vence en <span style="color:#7BE0D4;">72 días</span> · 06 Sep 2026</p><p style="font-size:10px;color:rgba(255,255,255,.4);margin-top:1px;">Avisa antes del 23 agosto 2026</p></div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      <div style="padding:14px 20px 0;">
+        <div class="card" onclick="go('pagos')" style="padding:18px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
+          <p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--g3);">Próxima renta · Julio 2026</p>
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:8px;">
+            <div><p style="font-size:36px;font-weight:800;color:var(--navy);letter-spacing:-1px;line-height:1;">$760</p><p style="font-size:12px;color:var(--g3);margin-top:4px;">Vence el <strong style="color:var(--navy);">7 de julio 2026</strong></p></div>
+            <div style="text-align:right;"><span class="badge" style="background:var(--success-bg);color:var(--success);">✓ Jun al día</span><p style="font-size:10.5px;color:var(--g3);margin-top:5px;">en 11 días</p></div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:10px 20px 0;">
+        <div onclick="go('cumplimiento')" style="padding:13px 16px;background:linear-gradient(135deg,#FEFAE8,var(--amber-bg));border-radius:16px;border:1.5px solid rgba(193,126,26,.25);display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent;">
+          <div style="width:36px;height:36px;border-radius:10px;background:rgba(193,126,26,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div>
+          <div style="flex:1;"><p style="font-size:13px;font-weight:700;color:var(--navy);">1 aviso de cumplimiento</p><p style="font-size:11.5px;color:var(--amber);margin-top:1px;">Cocina sucia · 23 Jun · Ver →</p></div>
+        </div>
+      </div>
+      <div style="padding:10px 20px 0;">
+        <div onclick="go('politicas')" style="background:linear-gradient(135deg,#F7F3EF,#EDE8E3);border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;border:1.5px solid rgba(31,58,95,.1);-webkit-tap-highlight-color:transparent;">
+          <div style="width:42px;height:42px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 8px rgba(31,58,95,.08);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+          <div style="flex:1;">
+            <p style="font-size:14px;font-weight:700;color:var(--navy);">Políticas del hogar</p>
+            <p style="font-size:11.5px;color:var(--g3);margin-top:1px;">Normas de convivencia y uso de áreas</p>
+          </div>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--g4)" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      <p class="sechd">Accesos rápidos</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px;">
+        <div onclick="go('cocina')" style="background:linear-gradient(135deg,#FFF3E8,#FDECD6);border-radius:18px;padding:14px;cursor:pointer;border:1px solid rgba(224,122,95,.15);-webkit-tap-highlight-color:transparent;">
+          <div style="width:42px;height:42px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:9px;box-shadow:0 2px 8px rgba(224,122,95,.12);"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#E07A5F" stroke-width="1.75" stroke-linecap="round"><path d="M8 6V3"/><path d="M12 6V3"/><path d="M16 6V3"/><line x1="4" y1="10" x2="20" y2="10"/><path d="M4 6h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg></div>
+          <p style="font-size:13.5px;font-weight:700;color:var(--navy);">Cocina</p>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:3px;" id="home-cocina-status"><div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);" style="color:var(--navy);opacity:.7;">Reservar turno →</p></div>
+        </div>
+        <div onclick="go('lavanderia')" style="background:linear-gradient(135deg,#E8F2FF,#D6E8FC);border-radius:18px;padding:14px;cursor:pointer;border:1px solid rgba(31,58,95,.1);-webkit-tap-highlight-color:transparent;">
+          <div style="width:42px;height:42px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:9px;box-shadow:0 2px 8px rgba(31,58,95,.08);"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="12" cy="13" r="4"/><circle cx="7" cy="7" r="1" fill="var(--navy)"/><line x1="10" y1="7" x2="14" y2="7"/></svg></div>
+          <p style="font-size:13.5px;font-weight:700;color:var(--navy);">Lavandería</p>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:3px;" id="home-lnd-status"><div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);" style="color:var(--navy);opacity:.7;">Reservar turno →</p></div>
+        </div>
+        <div onclick="go('visitas')" style="background:linear-gradient(135deg,#EBF5F3,#D9EEE9);border-radius:18px;padding:14px;cursor:pointer;border:1px solid rgba(91,170,157,.2);-webkit-tap-highlight-color:transparent;">
+          <div style="width:42px;height:42px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:9px;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <p style="font-size:13.5px;font-weight:700;color:var(--navy);">Visitas</p>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:3px;"><div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Agendar →</p></div>
+        </div>
+        <div onclick="go('tickets')" style="background:linear-gradient(135deg,#FDECEA,#FBE0DE);border-radius:18px;padding:14px;cursor:pointer;border:1px solid rgba(192,80,64,.15);-webkit-tap-highlight-color:transparent;">
+          <div style="width:42px;height:42px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:9px;"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.75" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+          <p style="font-size:13.5px;font-weight:700;color:var(--navy);">Tickets</p>
+          <div style="display:flex;align-items:center;gap:4px;margin-top:3px;"><div style="width:5px;height:5px;border-radius:50%;background:var(--red);"></div><p style="font-size:10.5px;font-weight:500;color:var(--red);">2 abiertos</p></div>
+        </div>
+      </div>
+      <p class="sechd">Actividad</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row" onclick="go('pagos')" style="cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:36px;height:36px;background:var(--teal-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><div style="flex:1;"><p style="font-size:12.5px;font-weight:600;color:var(--navy);">Renta junio confirmada · $760</p><p style="font-size:11px;color:var(--g3);margin-top:1px;">ZELLE · C-11181 · 7 jun</p></div></div>
+        <div class="row" onclick="showToast('Ticket resuelto: Aire acondicionado Hab. C','ok')" style="cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:36px;height:36px;background:var(--teal-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2.2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><div style="flex:1;"><p style="font-size:12.5px;font-weight:600;color:var(--navy);">Ticket resuelto — Aire AC</p><p style="font-size:11px;color:var(--g3);margin-top:1px;">Hab. C · 22 jun</p></div></div>
+        <div class="row" onclick="go('cumplimiento')" style="cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:36px;height:36px;background:var(--amber-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div><div style="flex:1;"><p style="font-size:12.5px;font-weight:600;color:var(--navy);">Aviso de cumplimiento</p><p style="font-size:11px;color:var(--amber);margin-top:1px;">Cocina sucia · 23 jun → Ver</p></div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--g4)" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+    </div>
+
+    <!-- PAGOS -->
+    <div class="scr content" id="s-pagos">
+      <div style="padding:12px 0 14px;"><p style="font-size:22px;font-weight:700;color:var(--navy);padding:0 20px;letter-spacing:-.3px;">Pagos</p><p style="font-size:12px;color:var(--g3);padding:2px 20px 0;" id="rx-pagos-sub">Hab. C · $760/mes · C-11181</p></div>
+      <div style="margin:0 20px 14px;background:linear-gradient(135deg,var(--navy),#2A5A8A);border-radius:20px;padding:20px;">
+        <p style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.45);margin-bottom:6px;">Próxima renta</p>
+        <p style="font-size:38px;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1;" id="rx-rent-big">$760</p>
+        <p style="font-size:13px;color:rgba(255,255,255,.55);margin-top:6px;">Vence el <strong style="color:#7BE0D4;">7 de julio 2026</strong></p>
+        <div style="height:5px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:14px;overflow:hidden;"><div style="height:100%;width:78%;background:var(--teal);border-radius:3px;"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;"><p style="font-size:10px;color:rgba(255,255,255,.35);">Último: 7 jun</p><p style="font-size:10px;color:rgba(255,255,255,.35);">11 días restantes</p></div>
+      </div>
+      <p class="sechd">Historial de pagos</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row"><div style="width:38px;height:38px;background:var(--teal-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div style="flex:1;"><p style="font-size:13px;font-weight:600;color:var(--navy);">Junio 2026 · C-11181</p><p style="font-size:11px;color:var(--g3);">7 jun · ZELLE · Confirmado</p></div><span class="badge" style="background:var(--success-bg);color:var(--success);">$760 ✓</span></div>
+        <div class="row"><div style="width:38px;height:38px;background:var(--teal-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div style="flex:1;"><p style="font-size:13px;font-weight:600;color:var(--navy);">Mayo 2026 · C-11180</p><p style="font-size:11px;color:var(--g3);">7 may · TRANSFER · Confirmado</p></div><span class="badge" style="background:var(--success-bg);color:var(--success);">$760 ✓</span></div>
+        <div class="row"><div style="width:38px;height:38px;background:var(--teal-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div style="flex:1;"><p style="font-size:13px;font-weight:600;color:var(--navy);">Abril 2026 · C-11180</p><p style="font-size:11px;color:var(--g3);">7 abr · TRANSFER · Confirmado</p></div><span class="badge" style="background:var(--success-bg);color:var(--success);">$760 ✓</span></div>
+        <div class="row"><div style="width:38px;height:38px;background:var(--teal-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div style="flex:1;"><p style="font-size:13px;font-weight:600;color:var(--navy);">Marzo 2026 · C-11180</p><p style="font-size:11px;color:var(--g3);">7 mar · TRANSFER · Confirmado</p></div><span class="badge" style="background:var(--success-bg);color:var(--success);">$760 ✓</span></div>
+      </div>
+    </div>
+
+    <!-- ÁREAS -->
+    <div class="scr content" id="s-areas">
+      <div style="padding:12px 0 14px;"><p style="font-size:22px;font-weight:700;color:var(--navy);padding:0 20px;letter-spacing:-.3px;">Áreas Comunes</p><p style="font-size:12px;color:var(--g3);padding:2px 20px 0;">Raspberry Lane · 4 disponibles</p></div>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:0 20px;">
+        <div onclick="showToast('Cocina disponible · 6:00 am – 11:00 pm · 2/5 turnos usados','ok')" style="background:linear-gradient(135deg,#FFF3E8,#FDECD6);border-radius:20px;border:1px solid rgba(224,122,95,.18);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:52px;height:52px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 10px rgba(224,122,95,.12);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E07A5F" stroke-width="1.75" stroke-linecap="round"><path d="M8 6V3"/><path d="M12 6V3"/><path d="M16 6V3"/><line x1="4" y1="10" x2="20" y2="10"/><path d="M4 6h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg></div><div style="flex:1;"><p style="font-size:15px;font-weight:700;color:var(--navy);">Cocina</p><p style="font-size:11.5px;color:var(--g2);margin-top:2px;">6:00 am – 11:00 pm · 2/5 turnos</p><div style="display:flex;align-items:center;gap:4px;margin-top:5px;"><div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:11px;font-weight:600;color:var(--teal);">Disponible · Reservar →</p></div></div></div>
+        <div onclick="showToast('Lavandería disponible · 7:00 am – 9:00 pm · Turnos de 1 hora','ok')" style="background:linear-gradient(135deg,#E8F2FF,#D6E8FC);border-radius:20px;border:1px solid rgba(31,58,95,.1);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:52px;height:52px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 10px rgba(31,58,95,.08);"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="12" cy="13" r="4"/><circle cx="7" cy="7" r="1" fill="var(--navy)"/><line x1="10" y1="7" x2="14" y2="7"/></svg></div><div style="flex:1;"><p style="font-size:15px;font-weight:700;color:var(--navy);">Lavandería</p><p style="font-size:11.5px;color:var(--g2);margin-top:2px;">7:00 am – 9:00 pm · Turnos de 1h</p><div style="display:flex;align-items:center;gap:4px;margin-top:5px;"><div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:11px;font-weight:600;color:var(--teal);">Disponible · Reservar →</p></div></div></div>
+        <div onclick="showToast('Sala de estar · Libre 24 horas · Smart TV · Streaming','ok')" style="background:linear-gradient(135deg,#EBF5F3,#D9EEE9);border-radius:20px;border:1px solid rgba(91,170,157,.2);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:52px;height:52px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><path d="M20 9V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z"/></svg></div><div style="flex:1;"><p style="font-size:15px;font-weight:700;color:var(--navy);">Sala de estar</p><p style="font-size:11.5px;color:var(--g2);margin-top:2px;">Libre 24 horas · Smart TV</p><div style="display:flex;align-items:center;gap:4px;margin-top:5px;"><div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:11px;font-weight:600;color:var(--teal);">Libre — Acceso directo</p></div></div></div>
+        <div onclick="showToast('Jardín / Patio · 7:00 am – 10:00 pm · Asientos · BBQ','ok')" style="background:linear-gradient(135deg,#EDFAE8,#D9F0D2);border-radius:20px;border:1px solid rgba(61,140,81,.15);padding:16px;display:flex;align-items:center;gap:14px;cursor:pointer;-webkit-tap-highlight-color:transparent;"><div style="width:52px;height:52px;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3D8C51" stroke-width="1.75" stroke-linecap="round"><path d="M12 22V13"/><path d="M17 8c0 3.5-2.5 7-5 9S7 22 7 22c0-3.5 2.5-7 5-9S17 8 17 8z"/></svg></div><div style="flex:1;"><p style="font-size:15px;font-weight:700;color:var(--navy);">Jardín / Patio</p><p style="font-size:11.5px;color:var(--g2);margin-top:2px;">7:00 am – 10:00 pm · BBQ</p><div style="display:flex;align-items:center;gap:4px;margin-top:5px;"><div style="width:5px;height:5px;border-radius:50%;background:#3D8C51;"></div><p style="font-size:11px;font-weight:600;color:#3D8C51;">Disponible</p></div></div></div>
+      </div>
+    </div>
+
+    <!-- PERFIL -->
+    <div class="scr content" id="s-perfil">
+      <div style="background:linear-gradient(160deg,var(--navy),#2A5A8A 70%,var(--teal-d));padding:24px 20px 28px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-50px;right:-50px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none;"></div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="position:relative;width:76px;height:76px;cursor:pointer;flex-shrink:0;" onclick="openPhotoUpload()">
+            <div id="perfil-av" style="width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.15);border:3px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;overflow:hidden;"></div>
+            <div class="av-cam"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="13" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+          </div>
+          <input type="file" id="photo-input" accept="image/*" style="display:none;" onchange="handlePhotoUpload(this)">
+          <div><p style="font-size:21px;font-weight:800;color:#fff;letter-spacing:-.3px;" id="rx-fullname">Katheri Aponte</p><p style="font-size:12px;color:rgba(255,255,255,.55);margin-top:3px;" id="rx-profile-sub">Habitación C · Piso 2 · $760/mes</p><div style="display:inline-flex;align-items:center;gap:5px;margin-top:8px;background:rgba(91,170,157,.2);border:1px solid rgba(91,170,157,.35);border-radius:999px;padding:4px 10px;"><span style="font-size:11px;font-weight:700;color:rgba(255,255,255,.9);">⭐ Residente destacada · 4 meses</span></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;background:rgba(255,255,255,.08);border-radius:15px;overflow:hidden;">
+          <div style="padding:11px;text-align:center;border-right:.5px solid rgba(255,255,255,.1);"><p style="font-size:19px;font-weight:800;color:#fff;">4</p><p style="font-size:9.5px;color:rgba(255,255,255,.5);margin-top:1px;">meses</p></div>
+          <div style="padding:11px;text-align:center;border-right:.5px solid rgba(255,255,255,.1);"><p style="font-size:19px;font-weight:800;color:#7BE0D4;">100%</p><p style="font-size:9.5px;color:rgba(255,255,255,.5);margin-top:1px;">puntual</p></div>
+          <div style="padding:11px;text-align:center;"><p style="font-size:19px;font-weight:800;color:#fff;">0</p><p style="font-size:9.5px;color:rgba(255,255,255,.5);margin-top:1px;">strikes</p></div>
+        </div>
+      </div>
+      <div style="margin:14px 20px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <button onclick="go('editar-perfil')" class="btn-teal" style="height:44px;font-size:13px;border-radius:12px;">✏️ Editar perfil</button>
+        <button onclick="go('contrato')" class="btn-ghost" style="height:44px;font-size:13px;display:inline-flex;align-items:center;gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>Mi contrato</button>
+      </div>
+      <p class="sechd">Información</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row"><div style="width:34px;height:34px;background:var(--teal-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div><div style="flex:1;"><p style="font-size:10px;font-weight:600;color:var(--g3);text-transform:uppercase;letter-spacing:.06em;">Email</p><p style="font-size:13.5px;font-weight:500;color:var(--navy);margin-top:1px;" id="d-email">katheri@email.com</p></div></div>
+        <div class="row"><div style="width:34px;height:34px;background:var(--teal-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.72 12 19.79 19.79 0 0 1 1.65 3.37a2 2 0 0 1 2-1.37h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.63a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div><div style="flex:1;"><p style="font-size:10px;font-weight:600;color:var(--g3);text-transform:uppercase;letter-spacing:.06em;">Teléfono</p><p style="font-size:13.5px;font-weight:500;color:var(--navy);margin-top:1px;" id="d-phone">+1 786 333 4444</p></div></div>
+        <div class="row"><div style="width:34px;height:34px;background:rgba(31,58,95,.07);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div><div style="flex:1;"><p style="font-size:10px;font-weight:600;color:var(--g3);text-transform:uppercase;letter-spacing:.06em;">Nacimiento</p><p style="font-size:13.5px;font-weight:500;color:var(--navy);margin-top:1px;" id="d-dob">— Agrega en perfil</p></div></div>
+        <div class="row"><div style="width:34px;height:34px;background:rgba(31,58,95,.07);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div style="flex:1;"><p style="font-size:10px;font-weight:600;color:var(--g3);text-transform:uppercase;letter-spacing:.06em;">Origen</p><p style="font-size:13.5px;font-weight:500;color:var(--navy);margin-top:1px;">Venezolana · Desde 07 mar 2026</p></div></div>
+      </div>
+      <p class="sechd">Contacto de emergencia</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row"><div style="width:34px;height:34px;background:var(--terra-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="1.75" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div style="flex:1;"><p style="font-size:10px;font-weight:600;color:var(--g3);text-transform:uppercase;letter-spacing:.06em;">Nombre</p><p style="font-size:13.5px;font-weight:500;color:var(--navy);margin-top:1px;" id="d-emname">— Agrega en perfil</p></div><button onclick="go('editar-perfil')" style="font-size:11.5px;font-weight:600;color:var(--teal);border:none;background:none;cursor:pointer;padding:4px 8px;min-height:44px;">Editar</button></div>
+        <div class="row"><div style="width:34px;height:34px;background:var(--terra-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="1.75" stroke-linecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.72 12"/></svg></div><div style="flex:1;"><p style="font-size:10px;font-weight:600;color:var(--g3);text-transform:uppercase;letter-spacing:.06em;">Teléfono</p><p style="font-size:13.5px;font-weight:500;color:var(--navy);margin-top:1px;" id="d-emphone">—</p></div></div>
+      </div>
+      <p class="sechd">Vehículo</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row"><div style="width:34px;height:34px;background:rgba(31,58,95,.07);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="8" width="22" height="12" rx="2"/><path d="M5 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/><circle cx="7" cy="17" r="1"/><circle cx="17" cy="17" r="1"/></svg></div><div style="flex:1;"><p style="font-size:13.5px;font-weight:500;color:var(--g3);" id="d-car">Sin vehículo registrado</p></div><button onclick="go('editar-perfil')" style="font-size:11.5px;font-weight:600;color:var(--teal);border:none;background:none;cursor:pointer;padding:4px 8px;min-height:44px;">Agregar</button></div>
+      </div>
+      <div style="margin:12px 20px 0;padding:13px 16px;background:linear-gradient(135deg,#FFF8F0,var(--terra-bg));border-radius:16px;border:1px solid rgba(224,122,95,.2);cursor:pointer;" onclick="go('cumplimiento')"><div style="display:flex;align-items:center;justify-content:space-between;"><div><p style="font-size:13px;font-weight:700;color:var(--navy);">Cumplimiento</p><p style="font-size:11.5px;color:var(--amber);margin-top:2px;">1 aviso · 0/3 strikes</p></div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--g4)" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+      <div style="padding:12px 20px 0;"><button onclick="showToast('Sesión cerrada','ok')" style="width:100%;height:46px;border-radius:13px;border:1.5px solid rgba(192,80,64,.25);background:var(--red-bg);color:var(--red);font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">Cerrar sesión</button></div>
+    </div>
+
+    <!-- EDITAR PERFIL -->
+    <div class="scr content" id="s-editar-perfil" style="padding-bottom:110px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Mi perfil</button>
+      <div style="padding:2px 20px 16px;"><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Editar perfil</p></div>
+      <div style="display:flex;flex-direction:column;align-items:center;padding:0 0 20px;">
+        <div style="position:relative;width:92px;height:92px;cursor:pointer;" onclick="openPhotoUpload()">
+          <div id="edit-av" style="width:92px;height:92px;border-radius:50%;background:var(--teal-bg);border:3px solid rgba(91,170,157,.3);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:var(--teal);overflow:hidden;"></div>
+          <div class="av-cam" style="width:30px;height:30px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="13" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+        </div>
+        <p style="font-size:12px;color:var(--g3);margin-top:8px;">Toca para cambiar foto</p>
+      </div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;">
+        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--g3);margin-bottom:14px;">Información personal</p>
+        <div class="field"><p class="inp-label">Nombre completo</p><input class="inp" id="rx-name-input" value="Katheri Aponte" disabled></div>
+        <div class="field"><p class="inp-label">Fecha de nacimiento</p><input class="inp" type="date" id="e-dob"></div>
+        <div class="field"><p class="inp-label">Email</p><input class="inp" type="email" id="e-email" value="katheri@email.com"></div>
+        <div class="field" style="margin-bottom:0;"><p class="inp-label">Teléfono</p><input class="inp" type="tel" id="e-phone" value="+1 786 333 4444"></div>
+      </div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;">
+        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--g3);margin-bottom:14px;">Contacto de emergencia</p>
+        <div class="field"><p class="inp-label">Nombre completo</p><input class="inp" type="text" id="e-emname" placeholder="Ej: Carlos Aponte"></div>
+        <div class="field"><p class="inp-label">Relación</p><input class="inp" type="text" id="e-emrel" placeholder="Ej: Hermano, Mamá, Amigo"></div>
+        <div class="field" style="margin-bottom:0;"><p class="inp-label">Teléfono</p><input class="inp" type="tel" id="e-emphone" placeholder="+1 786 000 0000"></div>
+      </div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;" onclick="toggleCar()">
+          <div><p style="font-size:14px;font-weight:600;color:var(--navy);">Tengo vehículo</p><p style="font-size:11.5px;color:var(--g3);margin-top:2px;">Registra tu auto para el estacionamiento</p></div>
+          <div class="tog-track" id="car-tog"><div class="tog-thumb"></div></div>
+        </div>
+        <div id="car-fields" style="display:none;margin-top:14px;border-top:.5px solid rgba(31,58,95,.07);padding-top:14px;">
+          <div class="field"><p class="inp-label">Marca y modelo</p><input class="inp" type="text" id="e-car-model" placeholder="Ej: Toyota Corolla 2021"></div>
+          <div class="field"><p class="inp-label">Color</p><input class="inp" type="text" id="e-car-color" placeholder="Ej: Blanco"></div>
+          <div class="field" style="margin-bottom:0;"><p class="inp-label">Placa</p><input class="inp" type="text" id="e-car-plate" placeholder="Ej: ABC-123" oninput="this.value=this.value.toUpperCase()"></div>
+        </div>
+      </div>
+      <div style="position:sticky;bottom:90px;padding:0 20px;z-index:10;">
+        <button class="btn-teal" onclick="guardarPerfil()">Guardar cambios</button>
+      </div>
+    </div>
+
+    <!-- CONTRATO -->
+    <div class="scr content" id="s-contrato">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Volver</button>
+      <div style="padding:2px 20px 14px;"><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Mi contrato</p></div>
+      <div style="margin:0 20px;background:linear-gradient(135deg,var(--navy),#2A5A8A);border-radius:22px;padding:22px;position:relative;overflow:hidden;">
+        <div style="position:absolute;top:-30px;right:-30px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none;"></div>
+        <p style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.45);margin-bottom:6px;" id="rx-ctitle">C-11181 · Contrato #2 · Hab. C</p>
+        <div style="display:flex;align-items:baseline;gap:8px;"><p style="font-size:52px;font-weight:800;color:#fff;letter-spacing:-2px;line-height:1;">72</p><p style="font-size:18px;font-weight:500;color:rgba(255,255,255,.6);">días</p></div>
+        <p style="font-size:13px;color:rgba(255,255,255,.5);margin-top:6px;">07 Jun – 06 Sep 2026</p>
+        <div style="height:6px;background:rgba(255,255,255,.15);border-radius:3px;margin-top:16px;overflow:hidden;"><div style="height:100%;width:28%;background:var(--teal);border-radius:3px;"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:5px;"><p style="font-size:10px;color:rgba(255,255,255,.35);">Inicio 7 jun</p><p style="font-size:10px;color:rgba(255,255,255,.35);">28% transcurrido</p><p style="font-size:10px;color:rgba(255,255,255,.35);">Fin 6 sep</p></div>
+      </div>
+      <p class="sechd" style="margin-top:16px;">Detalles</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row"><p style="font-size:12px;color:var(--g3);min-width:130px;">Habitación</p><p style="font-size:13px;font-weight:600;color:var(--navy);text-align:right;flex:1;" id="rx-room-detail">C · Piso 2 · 12m²</p></div>
+        <div class="row"><p style="font-size:12px;color:var(--g3);min-width:130px;">Renta mensual</p><p style="font-size:13px;font-weight:700;color:var(--navy);text-align:right;flex:1;">$760 USD</p></div>
+        <div class="row"><p style="font-size:12px;color:var(--g3);min-width:130px;">Depósito</p><p style="font-size:13px;font-weight:600;color:var(--navy);text-align:right;flex:1;">$0 (no aplica)</p></div>
+        <div class="row"><p style="font-size:12px;color:var(--g3);min-width:130px;">Inicio</p><p style="font-size:13px;font-weight:600;color:var(--navy);text-align:right;flex:1;">07 junio 2026</p></div>
+        <div class="row"><p style="font-size:12px;color:var(--g3);min-width:130px;">Vencimiento</p><p style="font-size:13px;font-weight:600;color:var(--navy);text-align:right;flex:1;">06 septiembre 2026</p></div>
+        <div class="row"><p style="font-size:12px;color:var(--g3);min-width:130px;">Próx. renovación</p><p style="font-size:13px;font-weight:700;color:var(--teal);text-align:right;flex:1;">07 septiembre 2026</p></div>
+      </div>
+      <div style="margin:12px 20px 0;padding:14px;background:linear-gradient(135deg,#FFF3E8,var(--terra-bg));border-radius:16px;border:1.5px solid rgba(224,122,95,.2);"><p style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:4px;">⚠ Aviso de salida requerido</p><p style="font-size:12px;color:var(--g2);line-height:1.5;">Notifica antes del <strong style="color:var(--terra);">23 agosto 2026</strong> si no vas a renovar (15 días antes del vencimiento).</p></div>
+    </div>
+
+    <!-- CUMPLIMIENTO -->
+    <div class="scr content" id="s-cumplimiento">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Volver</button>
+      <div style="padding:2px 20px 14px;"><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Cumplimiento</p></div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:18px;">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;"><div style="position:relative;width:60px;height:60px;flex-shrink:0;"><svg width="60" height="60" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="none" stroke="rgba(31,58,95,.08)" stroke-width="5"/><circle cx="30" cy="30" r="26" fill="none" stroke="var(--teal)" stroke-width="5" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="163.4" transform="rotate(-90 30 30)"/></svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><span style="font-size:17px;font-weight:800;color:var(--navy);">0</span><span style="font-size:8px;color:var(--g3);">strikes</span></div></div><div><p style="font-size:15px;font-weight:700;color:var(--navy);">Excelente conducta</p><p style="font-size:12px;color:var(--g3);margin-top:3px;line-height:1.5;">0/3 strikes · 1 aviso leve · 4 meses</p></div></div>
+        <div style="display:flex;gap:4px;margin-bottom:5px;"><div style="flex:1;height:7px;border-radius:3px;background:rgba(31,58,95,.08);"></div><div style="flex:1;height:7px;border-radius:3px;background:rgba(31,58,95,.08);"></div><div style="flex:1;height:7px;border-radius:3px;background:rgba(31,58,95,.08);"></div></div>
+        <p style="font-size:10.5px;color:var(--g3);">3 strikes = inicio de proceso de rescisión</p>
+      </div>
+      <p class="sechd">Aviso recibido</p>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div style="padding:16px;background:linear-gradient(135deg,#FFF8F0,var(--terra-bg));"><span class="badge" style="background:var(--amber-bg);color:var(--amber);border:1px solid rgba(193,126,26,.2);">⚠ Aviso leve</span><p style="font-size:14px;font-weight:700;color:var(--navy);margin-top:8px;">Cocina sucia</p><p style="font-size:12px;color:var(--g2);margin-top:4px;line-height:1.5;">Cocina sin limpiar después del uso. Utensilios sucios y comida sobre la estufa.</p><div style="display:flex;gap:12px;margin-top:10px;"><p style="font-size:11px;color:var(--g3);display:flex;align-items:center;gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>23 jun 2026</p><p style="font-size:11px;color:var(--g3);display:flex;align-items:center;gap:4px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Administración</p></div><div style="margin-top:10px;padding:10px 12px;background:rgba(255,255,255,.7);border-radius:10px;"><p style="font-size:11.5px;color:var(--g2);line-height:1.5;"><strong style="color:var(--navy);">Acción requerida:</strong> Mantener el área limpia. Una segunda incidencia resultará en un strike.</p></div></div>
+      </div>
+      <div style="margin:12px 20px 0;padding:14px;background:var(--teal-bg);border-radius:14px;border:1px solid rgba(91,170,157,.2);"><p style="font-size:13px;font-weight:600;color:var(--teal);"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg> Sin strikes · ¡4 meses excelentes!</p></div>
+    </div>
+
+    <!-- VISITAS -->
+    <div class="scr content" id="s-visitas" style="padding-bottom:110px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Volver</button>
+      <div style="padding:2px 20px 14px;"><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Agendar visita</p><p style="font-size:12px;color:var(--g3);margin-top:2px;">Registra y autoriza el acceso</p></div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;">
+        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--g3);margin-bottom:14px;">Visitante</p>
+        <div class="field"><p class="inp-label">Nombre completo *</p><input class="inp" id="v-nombre" type="text" placeholder="Ej: María García"></div>
+        <div class="field" style="margin-bottom:0;"><p class="inp-label">Teléfono *</p><input class="inp" id="v-telefono" type="tel" placeholder="+1 786 000 0000"></div>
+      </div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:44px;" onclick="toggleAutoV()"><div><p style="font-size:13.5px;font-weight:600;color:var(--navy);">¿Viene en auto?</p><p style="font-size:11px;color:var(--g3);margin-top:2px;">Registro para estacionamiento</p></div><div class="tog-track" id="v-car-tog"><div class="tog-thumb"></div></div></div>
+        <div id="v-car-fields" style="display:none;margin-top:14px;border-top:.5px solid rgba(31,58,95,.07);padding-top:14px;"><div class="field"><p class="inp-label">Placa *</p><input class="inp" id="v-placa" type="text" placeholder="ABC-123" oninput="this.value=this.value.toUpperCase()"></div><div class="field" style="margin-bottom:0;"><p class="inp-label">Modelo y color</p><input class="inp" id="v-modelo" type="text" placeholder="Ej: Honda Civic azul"></div></div>
+      </div>
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:16px;">
+        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--g3);margin-bottom:14px;">Horario</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;"><div><p class="inp-label">Fecha *</p><input class="inp" id="v-fecha" type="date"></div><div><p class="inp-label">Entrada *</p><input class="inp" id="v-entrada" type="time"></div></div>
+        <div><p class="inp-label">Salida estimada *</p><input class="inp" id="v-salida" type="time"></div>
+      </div>
+      <div style="margin:0 20px 12px;background:linear-gradient(135deg,#F8FFFE,var(--teal-bg));border-radius:18px;border:1.5px solid rgba(91,170,157,.2);padding:15px;cursor:pointer;" onclick="toggleResp()">
+        <div style="display:flex;gap:12px;align-items:flex-start;"><div id="resp-check" style="width:24px;height:24px;border-radius:7px;border:2px solid rgba(31,58,95,.18);background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s;"></div><div><p style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:3px;">Asumo responsabilidad total</p><p style="font-size:11.5px;color:var(--g2);line-height:1.5;">Me hago responsable del comportamiento de mi visitante y de cualquier daño durante su visita.</p></div></div>
+      </div>
+      <div style="position:sticky;bottom:90px;padding:0 20px;z-index:10;"><button class="btn-navy" onclick="registrarVisita()"><span style="display:flex;align-items:center;justify-content:center;gap:8px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>Registrar visita</span></button></div>
+      <p class="sechd" style="margin-top:14px;">Historial</p>
+      <div id="visitas-list" style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div class="row"><div style="width:38px;height:38px;background:var(--teal-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div style="flex:1;min-width:0;"><p style="font-size:13px;font-weight:600;color:var(--navy);">Carlos Aponte</p><p style="font-size:11px;color:var(--g3);margin-top:1px;">Sáb 21 jun · 3:00 pm – 8:00 pm</p></div><span class="badge" style="background:var(--success-bg);color:var(--success);">Completada</span></div>
+        <div class="row"><div style="width:38px;height:38px;background:rgba(31,58,95,.06);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--g3)" stroke-width="1.75" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div style="flex:1;min-width:0;"><p style="font-size:13px;font-weight:600;color:var(--navy);">Familia García · XYZ-456</p><p style="font-size:11px;color:var(--g3);margin-top:1px;">Dom 15 jun · 12:00 pm – 6:00 pm</p></div><span class="badge" style="background:var(--success-bg);color:var(--success);">Completada</span></div>
+      </div>
+    </div>
+
+    <!-- ══ COCINA ══════════════════════════════════════ -->
+    <div class="scr content" id="s-cocina" style="padding-bottom:24px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Áreas</button>
+      <div style="padding:2px 20px 10px;">
+        <p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Cocina</p>
+        <p style="font-size:11.5px;color:var(--g3);margin-top:2px;">6:00 am – 10:30 pm · Bloques de 1h 30min</p>
+      </div>
+      <!-- Contadores semanales -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:0 20px 12px;">
+        <div style="background:#fff;border-radius:13px;border:1px solid var(--border);padding:10px;text-align:center;">
+          <p style="font-size:18px;font-weight:800;color:var(--navy);" id="ck-slots-left">—</p>
+          <p style="font-size:9.5px;color:var(--g3);margin-top:2px;">bloques/sem</p>
+        </div>
+        <div style="background:#fff;border-radius:13px;border:1px solid var(--border);padding:10px;text-align:center;">
+          <p style="font-size:18px;font-weight:800;color:var(--gold);" id="ck-prime-left">—</p>
+          <p style="font-size:9.5px;color:var(--g3);margin-top:2px;">⭐ PRIME/sem</p>
+        </div>
+        <div style="background:#fff;border-radius:13px;border:1px solid var(--border);padding:10px;text-align:center;">
+          <p style="font-size:18px;font-weight:800;color:var(--teal);" id="ck-today-ok">—</p>
+          <p style="font-size:9.5px;color:var(--g3);margin-top:2px;">hoy disponible</p>
+        </div>
+      </div>
+      <!-- Mi reserva activa (si existe) -->
+      <div id="ck-my-booking" style="display:none;margin:0 20px 10px;padding:12px 14px;background:var(--navy);border-radius:15px;color:#fff;">
+        <p style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.5);">Mi reserva activa</p>
+        <p style="font-size:16px;font-weight:700;margin-top:3px;" id="ck-my-booking-text"></p>
+        <button onclick="cancelarCocina()" style="margin-top:8px;padding:5px 12px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.8);font-size:11.5px;font-weight:500;cursor:pointer;font-family:'Poppins',sans-serif;">Liberar turno →</button>
+      </div>
+      <!-- Selector de día -->
+      <div id="ck-day-scroll" style="display:flex;gap:7px;padding:0 20px 12px;overflow-x:auto;scrollbar-width:none;"></div>
+      <!-- Bloques del día -->
+      <p style="font-size:11px;font-weight:700;color:var(--g3);text-transform:uppercase;letter-spacing:.07em;padding:0 20px;margin-bottom:8px;" id="ck-day-label"></p>
+      <div id="ck-blocks" style="padding:0 20px;display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+
+    <!-- ══ LAVANDERÍA ══════════════════════════════════ -->
+    <div class="scr content" id="s-lavanderia" style="padding-bottom:24px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Áreas</button>
+      <div style="padding:2px 20px 10px;">
+        <p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Lavandería</p>
+        <p style="font-size:11.5px;color:var(--g3);margin-top:2px;">Bloques de 2h (1 carga) o 4h (2 cargas) · Máx. 4 cargas/semana</p>
+      </div>
+      <!-- Mi reserva activa -->
+      <div id="lnd-my-booking" style="margin:0 20px 12px;"></div>
+      <!-- Reglas -->
+      <div style="margin:0 20px 12px;padding:12px 14px;background:rgba(31,58,95,.04);border-radius:14px;border:1px solid var(--border);">
+        <p style="font-size:11.5px;font-weight:600;color:var(--navy);margin-bottom:4px;">Reglas de la lavandería</p>
+        <p style="font-size:11px;color:var(--g2);line-height:1.6;">• Máximo <strong>4 cargas por semana</strong> por habitación<br>• 1 carga = 2 horas (lavado + secado)<br>• 2 cargas = 4 horas (2 ciclos completos)<br>• Cancelar con al menos 30 min de anticipación</p>
+      </div>
+      <!-- Selector de día -->
+      <div id="lnd-day-scroll" style="display:flex;gap:7px;padding:0 20px 10px;overflow-x:auto;scrollbar-width:none;"></div>
+      <p style="font-size:11px;font-weight:700;color:var(--g3);text-transform:uppercase;letter-spacing:.07em;padding:0 20px;margin-bottom:8px;" id="lnd-day-label"></p>
+      <!-- Slots -->
+      <div id="lnd-blocks" style="padding:0 20px;display:flex;flex-direction:column;gap:7px;"></div>
+    </div>
+
+    <!-- ══ TICKETS ══════════════════════════════════════ -->
+    <div class="scr content" id="s-tickets" style="padding-bottom:100px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Inicio</button>
+      <div style="padding:2px 20px 6px;display:flex;align-items:center;justify-content:space-between;">
+        <div><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Mis Tickets</p><p style="font-size:12px;color:var(--g3);margin-top:2px;" id="tkt-subtitle">Hab. C · 2 abiertos</p><!-- keep --></div>
+        <button onclick="openNuevoTicket()" style="height:36px;padding:0 14px;border-radius:10px;background:var(--navy);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;">+ Nuevo</button>
+      </div>
+      <!-- Filtro estado -->
+      <div style="display:flex;gap:6px;padding:10px 20px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;">
+        <button onclick="filtrarTickets('todos')" id="tf-todos" style="flex-shrink:0;height:30px;padding:0 14px;border-radius:8px;background:var(--navy);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer;">Todos</button>
+        <button onclick="filtrarTickets('abierto')" id="tf-abierto" style="flex-shrink:0;height:30px;padding:0 14px;border-radius:8px;background:#fff;color:var(--g2);border:1.5px solid var(--border);font-family:'Poppins',sans-serif;font-size:11.5px;font-weight:500;cursor:pointer;">Abiertos</button>
+        <button onclick="filtrarTickets('proceso')" id="tf-proceso" style="flex-shrink:0;height:30px;padding:0 14px;border-radius:8px;background:#fff;color:var(--g2);border:1.5px solid var(--border);font-family:'Poppins',sans-serif;font-size:11.5px;font-weight:500;cursor:pointer;">En proceso</button>
+        <button onclick="filtrarTickets('resuelto')" id="tf-resuelto" style="flex-shrink:0;height:30px;padding:0 14px;border-radius:8px;background:#fff;color:var(--g2);border:1.5px solid var(--border);font-family:'Poppins',sans-serif;font-size:11.5px;font-weight:500;cursor:pointer;">Resueltos</button>
+      </div>
+      <div id="tkt-list" style="padding:0 20px;display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+
+    <!-- ══ POLÍTICAS ═══════════════════════════════════ -->
+    <div class="scr content" id="s-politicas" style="padding-bottom:40px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Inicio</button>
+      <div style="padding:2px 20px 16px;"><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Políticas del hogar</p><p style="font-size:12px;color:var(--g3);margin-top:2px;">LoLô Coliving · Smyrna, TN</p></div>
+
+      <!-- helper local -->
+      <style>
+        .pol-row{display:flex;gap:10px;align-items:flex-start;}
+        .pol-dot{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+        .pol-dot svg{display:block;}
+        .pol-text{font-size:12.5px;color:var(--g2);line-height:1.55;margin:0;}
+        .pol-warn{display:flex;gap:8px;align-items:flex-start;background:var(--amber-bg);border-radius:10px;padding:9px 11px;}
+        .pol-warn svg{flex-shrink:0;margin-top:1px;}
+        .pol-warn p{font-size:11.5px;color:var(--amber);font-weight:600;line-height:1.4;margin:0;}
+      </style>
+
+      <!-- CONVIVENCIA Y CONDUCTA -->
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div style="padding:13px 16px 10px;border-bottom:1px solid rgba(31,58,95,.06);display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;background:var(--teal-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <p style="font-size:14px;font-weight:700;color:var(--navy);margin:0;">Convivencia y conducta</p>
+        </div>
+        <div style="padding:12px 16px;display:flex;flex-direction:column;gap:9px;">
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">No fumar dentro ni fuera de la propiedad — prohibido en todo el terreno.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">No mascotas de ningún tipo.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">No música ni dispositivos a alto volumen en áreas comunes.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Vestimenta apropiada en todas las áreas comunes.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">No violencia física ni verbal. Cero tolerancia.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Prohibido tener, consumir o almacenar drogas ilegales.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">La habitación es para uso exclusivo del ocupante — no se permite subarrendar ni compartir.</p></div>
+        </div>
+      </div>
+
+      <!-- COCINA -->
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div style="padding:13px 16px 10px;border-bottom:1px solid rgba(31,58,95,.06);display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;background:#FFF3E8;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6V3"/><path d="M12 6V3"/><path d="M16 6V3"/><line x1="4" y1="10" x2="20" y2="10"/><path d="M4 6h16v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/></svg></div>
+          <p style="font-size:14px;font-weight:700;color:var(--navy);margin:0;">Cocina</p>
+        </div>
+        <div style="padding:12px 16px;display:flex;flex-direction:column;gap:9px;">
+          <div class="pol-row"><div class="pol-dot" style="background:#FFF3E8;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Uso permitido hasta las <strong>10:30 PM</strong> sin excepción.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:#FFF3E8;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Reserva tu turno desde la app antes de cocinar. Cada bloque dura <strong>1.5 horas</strong>.</p></div>
+          <div style="background:#FFF3E8;border-radius:10px;padding:10px 12px;border-left:3px solid var(--terra);margin-top:2px;">
+            <p style="font-size:12px;font-weight:700;color:var(--terra);margin:0 0 4px;">¿Cómo funciona el sistema de bloques?</p>
+            <p style="font-size:11.5px;color:var(--g2);line-height:1.5;margin:0;"><strong>1 bloque (1.5h)</strong> — ideal si solo cocinas para hoy.<br><strong>2 bloques (3h)</strong> — activa la opción <em>"Cocinaré para varios días"</em> al reservar y el sistema te asigna el siguiente bloque consecutivo disponible.</p>
+          </div>
+          <div class="pol-row"><div class="pol-dot" style="background:#FFF3E8;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Uso obligatorio del extractor de olores al cocinar.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:#FFF3E8;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Usar solo tus utensilios asignados. Lavarlos, secarlos y guardarlos inmediatamente.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:#FFF3E8;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">No dejar objetos en el fregadero ni trastes en remojo o secándose.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:#FFF3E8;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Dejar cocina, superficies y piso completamente limpios al finalizar.</p></div>
+          <div class="pol-warn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+            <p>Dejar la cocina sucia genera un aviso de cumplimiento. La reincidencia es causal de terminación.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISITAS -->
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div style="padding:13px 16px 10px;border-bottom:1px solid rgba(31,58,95,.06);display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;background:var(--teal-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <p style="font-size:14px;font-weight:700;color:var(--navy);margin:0;">Visitas</p>
+        </div>
+        <div style="padding:12px 16px;display:flex;flex-direction:column;gap:9px;">
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Horario permitido: <strong>9:00 AM – 9:00 PM</strong>. Duración máxima 5 horas.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Notificación obligatoria: nombre completo, identificación, teléfono y horario.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--teal-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Pernoctación: máximo <strong>1 noche por mes</strong>, solo con autorización escrita previa.</p></div>
+          <div class="pol-warn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+            <p>Ingreso no notificado = ingreso no autorizado (trespass). Registra la visita desde la app.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAVANDERÍA -->
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div style="padding:13px 16px 10px;border-bottom:1px solid rgba(31,58,95,.06);display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;background:#E8F2FF;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="3"/><circle cx="12" cy="13" r="4"/><circle cx="7" cy="7" r="1" fill="var(--navy)"/><line x1="10" y1="7" x2="14" y2="7"/></svg></div>
+          <p style="font-size:14px;font-weight:700;color:var(--navy);margin:0;">Lavandería</p>
+        </div>
+        <div style="padding:12px 16px;display:flex;flex-direction:column;gap:9px;">
+          <div class="pol-row"><div class="pol-dot" style="background:#E8F2FF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Máximo <strong>4 cargas por semana</strong>. Reserva 1 carga (2h) o 2 cargas (4h) por sesión.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:#E8F2FF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Prohibido dejar ropa dentro de la lavadora o secadora al terminar.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:#E8F2FF;"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Ropa olvidada podrá ser retirada sin responsabilidad de la administración.</p></div>
+        </div>
+      </div>
+
+      <!-- PAGOS -->
+      <div style="margin:0 20px 12px;background:#fff;border-radius:20px;border:1px solid var(--border);overflow:hidden;">
+        <div style="padding:13px 16px 10px;border-bottom:1px solid rgba(31,58,95,.06);display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;background:var(--success-bg);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
+          <p style="font-size:14px;font-weight:700;color:var(--navy);margin:0;">Pagos y renta</p>
+        </div>
+        <div style="padding:12px 16px;display:flex;flex-direction:column;gap:9px;">
+          <div class="pol-row"><div class="pol-dot" style="background:var(--success-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Renta mensual según tu contrato. Pagar entre el <strong>día 28 y 30</strong> de cada mes.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--success-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Métodos aceptados: <strong>Zelle</strong> y <strong>efectivo (Cash)</strong>. No se aceptan otros métodos.</p></div>
+          <div class="pol-row"><div class="pol-dot" style="background:var(--success-bg);"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="3" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div><p class="pol-text">Aviso de salida: <strong>15 días por escrito</strong>. Sin aviso = multa de 15 días de renta.</p></div>
+          <div class="pol-warn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>
+            <p>Mora: $50.00 por día. Con 5 días consecutivos se puede iniciar terminación inmediata.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contacto admin -->
+      <div style="margin:0 20px;background:linear-gradient(135deg,var(--navy),#2A5A8A);border-radius:20px;padding:16px 18px;display:flex;align-items:center;gap:12px;">
+        <div style="width:40px;height:40px;background:rgba(255,255,255,.12);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div style="flex:1;"><p style="font-size:13.5px;font-weight:700;color:#fff;margin:0;">¿Tienes dudas?</p><p style="font-size:11.5px;color:rgba(255,255,255,.55);margin:2px 0 0;">Contacta a tu administrador</p></div>
+        <button onclick="showToast('Abriendo chat con admin…','ok')" style="height:34px;padding:0 14px;border-radius:9px;background:var(--teal);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">Escribir</button>
+      </div>
+    </div>
+
+    <!-- Modal Nuevo Ticket -->
+    <div id="tkt-modal-bg" style="display:none;position:absolute;inset:0;background:rgba(15,25,45,.5);backdrop-filter:blur(4px);z-index:50;align-items:flex-end;">
+      <div style="background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 44px;width:100%;max-height:85%;overflow-y:auto;">
+        <div style="width:36px;height:4px;border-radius:2px;background:rgba(31,58,95,.15);margin:0 auto 18px;"></div>
+        <p style="font-size:17px;font-weight:700;color:var(--navy);margin-bottom:16px;">Reportar problema</p>
+
+        <!-- Categoría -->
+        <p style="font-size:12px;font-weight:600;color:var(--g2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Categoría</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;" id="tkt-cats">
+          <button onclick="selTktCat(this,'Plomería')" class="tkt-cat-btn" style="height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12m0 0a4 4 0 0 0 4-4V4"/><path d="M12 12a4 4 0 0 1-4-4V4"/><path d="M8 4h8"/></svg>Plomería</button>
+          <button onclick="selTktCat(this,'Electricidad')" class="tkt-cat-btn" style="height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Electricidad</button>
+          <button onclick="selTktCat(this,'Climatización')" class="tkt-cat-btn" style="height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.93 4.93l4.24 4.24M19.07 4.93l-4.24 4.24M2 12h20M4.93 19.07l4.24-4.24M18.36 18.36l-4.24-4.24"/></svg>Climatización</button>
+          <button onclick="selTktCat(this,'Limpieza')" class="tkt-cat-btn" style="height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"/></svg>Limpieza</button>
+          <button onclick="selTktCat(this,'Internet')" class="tkt-cat-btn" style="height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Internet</button>
+          <button onclick="selTktCat(this,'Otro')" class="tkt-cat-btn" style="height:52px;padding:0 12px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Otro</button>
+        </div>
+
+        <!-- Urgencia -->
+        <p style="font-size:12px;font-weight:600;color:var(--g2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Urgencia</p>
+        <div style="display:flex;gap:8px;margin-bottom:16px;">
+          <button onclick="selTktUrg(this,'baja')" class="tkt-urg-btn" style="flex:1;height:38px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;">Baja</button>
+          <button onclick="selTktUrg(this,'media')" class="tkt-urg-btn" style="flex:1;height:38px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;">Media</button>
+          <button onclick="selTktUrg(this,'alta')" class="tkt-urg-btn" style="flex:1;height:38px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;">Alta</button>
+        </div>
+
+        <!-- Descripción -->
+        <p style="font-size:12px;font-weight:600;color:var(--g2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;">Descripción</p>
+        <textarea id="tkt-desc" placeholder="Describe el problema con el mayor detalle posible…" style="width:100%;height:80px;border-radius:12px;border:1.5px solid var(--border);padding:10px 12px;font-family:'Poppins',sans-serif;font-size:13px;color:var(--navy);resize:none;box-sizing:border-box;outline:none;"></textarea>
+
+        <div style="display:flex;gap:8px;margin-top:16px;">
+          <button onclick="closeTktModal()" style="flex:1;height:48px;border-radius:13px;border:1.5px solid var(--border);background:#fff;color:var(--navy);font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">Cancelar</button>
+          <button onclick="crearTicket()" style="flex:1.5;height:48px;border-radius:13px;background:var(--navy);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">Enviar reporte</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Cocina: ¿cuántos días? -->
+    <div id="ck-modal-bg" style="display:none;position:absolute;inset:0;background:rgba(15,25,45,.5);backdrop-filter:blur(4px);z-index:50;align-items:flex-end;">
+      <div style="background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 44px;width:100%;">
+        <div style="width:36px;height:4px;border-radius:2px;background:rgba(31,58,95,.15);margin:0 auto 16px;"></div>
+        <p style="font-size:17px;font-weight:700;color:var(--navy);margin-bottom:4px;" id="ck-modal-title">Confirmar reserva</p>
+        <p style="font-size:12.5px;color:var(--g3);margin-bottom:16px;" id="ck-modal-sub"></p>
+        <div style="background:var(--teal-bg);border-radius:12px;padding:12px 14px;margin-bottom:16px;" id="ck-modal-detail"></div>
+        <!-- Pregunta para cuántos días -->
+        <div id="ck-days-question" style="margin-bottom:16px;">
+          <p style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:10px;">¿Para cuántos días cocinarás?</p>
+          <div style="display:flex;gap:8px;">
+            <button id="ck-btn-solo" onclick="setCookDays(false)" style="flex:1;height:40px;border-radius:11px;border:1.5px solid rgba(31,58,95,.15);background:#fff;color:var(--navy);font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;">Solo hoy</button>
+            <button id="ck-btn-varios" onclick="setCookDays(true)" style="flex:1;height:40px;border-radius:11px;border:1.5px solid rgba(31,58,95,.15);background:#fff;color:var(--navy);font-family:'Poppins',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;">Varios días</button>
+          </div>
+          <p id="ck-days-info" style="font-size:11px;color:var(--g3);margin-top:6px;display:none;"></p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="closeCkModal()" style="flex:1;height:48px;border-radius:13px;border:1.5px solid rgba(31,58,95,.15);background:#fff;color:var(--navy);font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">Cancelar</button>
+          <button id="ck-confirm-btn" onclick="confirmarCocina()" style="flex:1.5;height:48px;border-radius:13px;background:var(--navy);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">Confirmar reserva</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Lavandería -->
+    <div id="lnd-modal-bg" style="display:none;position:absolute;inset:0;background:rgba(15,25,45,.5);backdrop-filter:blur(4px);z-index:50;align-items:flex-end;">
+      <div style="background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 44px;width:100%;">
+        <div style="width:36px;height:4px;border-radius:2px;background:rgba(31,58,95,.15);margin:0 auto 16px;"></div>
+        <p style="font-size:17px;font-weight:700;color:var(--navy);margin-bottom:4px;">Confirmar turno</p>
+        <p style="font-size:12.5px;color:var(--g3);margin-bottom:14px;" id="lnd-modal-sub"></p>
+        <div style="background:rgba(31,58,95,.05);border-radius:12px;padding:12px 14px;margin-bottom:8px;" id="lnd-modal-detail"></div>
+        <!-- Selector de cargas -->
+        <div style="margin-bottom:14px;">
+          <p style="font-size:12.5px;font-weight:600;color:var(--navy);margin-bottom:8px;">¿Cuántas cargas?</p>
+          <div style="display:flex;gap:8px;">
+            <button id="lnd-btn-1carga" onclick="selLndCargas(1)" style="flex:1;height:52px;border-radius:12px;border:1.5px solid rgba(31,58,95,.12);background:#fff;font-family:'Poppins',sans-serif;cursor:pointer;">
+              <p style="font-size:13px;font-weight:700;color:var(--navy);margin:0;">1 carga</p>
+              <p style="font-size:10.5px;color:var(--g3);margin:2px 0 0;">2 horas · lavado + secado</p>
+            </button>
+            <button id="lnd-btn-2cargas" onclick="selLndCargas(2)" style="flex:1;height:52px;border-radius:12px;border:1.5px solid rgba(31,58,95,.12);background:#fff;font-family:'Poppins',sans-serif;cursor:pointer;">
+              <p style="font-size:13px;font-weight:700;color:var(--navy);margin:0;">2 cargas</p>
+              <p style="font-size:10.5px;color:var(--g3);margin:2px 0 0;">4 horas · 2 ciclos completos</p>
+            </button>
+          </div>
+          <p id="lnd-cargas-warning" style="font-size:11px;color:var(--amber);margin-top:6px;display:none;"></p>
+        </div>
+        <div id="lnd-cuota-info" style="padding:10px 12px;background:var(--teal-bg);border-radius:10px;margin-bottom:16px;"><p style="font-size:11.5px;color:var(--teal);" id="lnd-cuota-text"></p></div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="closeLndModal()" style="flex:1;height:48px;border-radius:13px;border:1.5px solid rgba(31,58,95,.15);background:#fff;color:var(--navy);font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">Cancelar</button>
+          <button onclick="confirmarLavanderia()" style="flex:1.5;height:48px;border-radius:13px;background:var(--navy);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">Reservar turno</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab bar -->
+    <div class="tabbar">
+      <button class="tab on" id="tab-home" onclick="navTab('home')"><svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Inicio</span></button>
+      <button class="tab" id="tab-pagos" onclick="navTab('pagos')"><svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--g3)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg><span>Pagos</span></button>
+      <button class="tab" id="tab-areas" onclick="navTab('areas')"><svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--g3)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Áreas</span></button>
+      <button class="tab" id="tab-perfil" onclick="navTab('perfil')"><svg class="tab-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--g3)" stroke-width="1.75" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Perfil</span></button>
+    </div>
+    <div class="home-ind"></div>
+    </div><!-- /screen-vp -->
+  </div>
+</div>
+
+<script>
+
+const TABS=['home','pagos','areas','perfil'];
+const DARK_SCREENS=['home','contrato'];
+let hist=[], activeTab='home';
+let carOn=false, vCarOn=false, respOn=false;
+const P={email:'katheri@email.com',phone:'+1 786 333 4444',dob:'',emName:'',emRel:'',emPhone:'',carModel:'',carColor:'',carPlate:'',hasCar:false,photo:null};
+
+/* ── Toast ──────────────────────────────── */
+function showToast(m,t){
+  var el=document.getElementById('toast');
+  el.textContent=m; el.className='toast '+t; el.style.display='block';
+  clearTimeout(el._t); el._t=setTimeout(function(){el.style.display='none';},2800);
+}
+
+/* ── Navegación principal ───────────────── */
+function setSbColor(dark){
+  var sb=document.getElementById('sb');
+  if(!sb) return;
+  if(dark){
+    // Pantalla oscura: el hero no llega al status bar → le ponemos el mismo color del hero
+    sb.style.color='rgba(255,255,255,.92)';
+    sb.style.background='var(--navy)'; // mismo color inicio del gradiente del hero
+  } else {
+    // Pantalla clara: transparente sobre el fondo beige
+    sb.style.color='rgba(31,58,95,.85)';
+    sb.style.background='transparent';
+  }
+  var t=document.getElementById('sb-time');
+  if(t) t.style.color=''; // hereda del padre #sb
+}
+
+function go(s){
+  // guardar pantalla actual en historial
+  var cur=document.querySelector('.scr.on');
+  if(cur) hist.push(cur.id.replace('s-',''));
+
+  // mostrar pantalla objetivo
+  document.querySelectorAll('.scr').forEach(function(x){x.classList.remove('on');});
+  var t=document.getElementById('s-'+s);
+  if(t) t.classList.add('on');
+
+  // color status bar (dark solo en pantallas con fondo oscuro)
+  var dark=DARK_SCREENS.indexOf(s)!==-1;
+  setSbColor(dark);
+
+  // actualizar tab activo
+  if(TABS.indexOf(s)!==-1) activeTab=s;
+  actualizarTabs();
+
+  if(s==='editar-perfil') precargarForm();
+  if(s==='cocina') renderCocina();
+  if(s==='lavanderia') renderLavanderia();
+}
+
+function navTab(t){
+  hist=[];       // limpiar historial al cambiar tab
+  activeTab=t;
+  go(t);
+}
+
+function navBack(){
+  // extraer pantalla anterior sin llamar go() para no re-agregar al historial
+  var p=hist.pop();
+  if(!p){ go('home'); return; }
+  document.querySelectorAll('.scr').forEach(function(x){x.classList.remove('on');});
+  var t=document.getElementById('s-'+p);
+  if(t) t.classList.add('on');
+  var dark=DARK_SCREENS.indexOf(p)!==-1;
+  setSbColor(dark);
+  if(TABS.indexOf(p)!==-1) activeTab=p;
+  actualizarTabs();
+}
+
+function actualizarTabs(){
+  TABS.forEach(function(x){
+    var btn=document.getElementById('tab-'+x);
+    if(!btn) return;
+    var on=x===activeTab;
+    btn.classList.toggle('on',on);
+    var sp=btn.querySelector('span');
+    if(sp){sp.style.color=on?'var(--teal)':'var(--g3)';sp.style.fontWeight=on?'600':'500';}
+  });
+}
+
+/* ── Foto de perfil ─────────────────────── */
+function openPhotoUpload(){
+  document.getElementById('photo-input').click();
+}
+
+function handlePhotoUpload(input){
+  var file=input.files[0]; if(!file) return;
+  showToast('Procesando...','ok');
+  var r=new FileReader();
+  r.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var MAX=400,c=document.createElement('canvas');
+      var w=img.width,h=img.height;
+      if(w>MAX||h>MAX){if(w>=h){h=Math.round(h*MAX/w);w=MAX;}else{w=Math.round(w*MAX/h);h=MAX;}}
+      c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      P.photo=c.toDataURL('image/jpeg',.8);
+      renderAvatars();
+      showToast('Foto actualizada ✓','ok');
+    };
+    img.src=e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function renderAvatars(){
+  ['home-av','perfil-av','edit-av'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    if(P.photo){el.innerHTML='<img src="'+P.photo+'" style="width:100%;height:100%;object-fit:cover;">';}
+    else{el.textContent=ACTIVE_R?ACTIVE_R.initials:'KA';}
+  });
+}
+
+/* ── Toggles ────────────────────────────── */
+function toggleCar(){
+  carOn=!carOn;
+  var t=document.getElementById('car-tog'); if(t) t.className='tog-track'+(carOn?' on':'');
+  var f=document.getElementById('car-fields'); if(f) f.style.display=carOn?'block':'none';
+}
+function toggleAutoV(){
+  vCarOn=!vCarOn;
+  var t=document.getElementById('v-car-tog'); if(t) t.className='tog-track'+(vCarOn?' on':'');
+  var f=document.getElementById('v-car-fields'); if(f) f.style.display=vCarOn?'block':'none';
+}
+function toggleResp(){
+  respOn=!respOn;
+  var b=document.getElementById('resp-check');
+  if(b){
+    b.style.background=respOn?'var(--teal)':'#fff';
+    b.style.borderColor=respOn?'var(--teal)':'rgba(31,58,95,.18)';
+    b.innerHTML=respOn?'<svg width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4.5L4.5 8L11 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';
+  }
+}
+
+/* ── Editar perfil ──────────────────────── */
+function precargarForm(){
+  function f(id,v){var e=document.getElementById(id);if(e)e.value=v||'';}
+  f('e-dob',P.dob); f('e-email',P.email); f('e-phone',P.phone);
+  f('e-emname',P.emName); f('e-emrel',P.emRel); f('e-emphone',P.emPhone);
+  f('e-car-model',P.carModel); f('e-car-color',P.carColor); f('e-car-plate',P.carPlate);
+  // toggle auto si ya tiene
+  if(P.hasCar!==carOn) toggleCar();
+  // foto en edit
+  var ea=document.getElementById('edit-av');
+  if(ea){if(P.photo)ea.innerHTML='<img src="'+P.photo+'" style="width:100%;height:100%;object-fit:cover;">';else ea.textContent='KA';}
+}
+
+function guardarPerfil(){
+  function g(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+  P.dob=g('e-dob'); P.email=g('e-email'); P.phone=g('e-phone');
+  P.emName=g('e-emname'); P.emRel=g('e-emrel'); P.emPhone=g('e-emphone');
+  P.hasCar=carOn;
+  if(carOn){P.carModel=g('e-car-model');P.carColor=g('e-car-color');P.carPlate=g('e-car-plate');}
+
+  function upd(id,v){var e=document.getElementById(id);if(e)e.textContent=v||'—';}
+  upd('d-email',P.email); upd('d-phone',P.phone);
+  if(P.dob){
+    var d=new Date(P.dob+'T12:00:00');
+    upd('d-dob',d.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'}));
+  }
+  upd('d-emname',P.emName?(P.emName+(P.emRel?' ('+P.emRel+')':'')):'');
+  upd('d-emphone',P.emPhone);
+  upd('d-car',P.hasCar&&P.carPlate?(P.carModel+' '+P.carColor+' · '+P.carPlate).trim():'Sin vehículo registrado');
+  renderAvatars();
+  showToast('Perfil guardado ✓','ok');
+  navBack();
+}
+
+/* ── Registrar visita ───────────────────── */
+function registrarVisita(){
+  function g(id){var e=document.getElementById(id);return e?e.value.trim():'';}
+  var nombre=g('v-nombre'),tel=g('v-telefono'),fecha=g('v-fecha'),entrada=g('v-entrada'),salida=g('v-salida');
+  if(!nombre){showToast('Ingresa el nombre del visitante','err');return;}
+  if(!tel){showToast('Ingresa el teléfono','err');return;}
+  if(!fecha){showToast('Selecciona la fecha','err');return;}
+  if(!entrada){showToast('Ingresa la hora de entrada','err');return;}
+  if(!salida){showToast('Ingresa la hora de salida','err');return;}
+  if(vCarOn&&!g('v-placa')){showToast('Ingresa la placa del vehículo','err');return;}
+  if(!respOn){showToast('Acepta la responsabilidad para continuar','err');return;}
+
+  var list=document.getElementById('visitas-list');
+  var placa=vCarOn?(' · '+g('v-placa')+(g('v-modelo')?' · '+g('v-modelo'):'')):'';
+  var item=document.createElement('div');
+  item.className='row';
+  item.innerHTML='<div style="width:38px;height:38px;background:var(--terra-bg);border-radius:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--terra)" stroke-width="1.75" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>'
+    +'<div style="flex:1;min-width:0;"><p style="font-size:13px;font-weight:600;color:var(--navy);">'+nombre+'</p>'
+    +'<p style="font-size:11px;color:var(--g3);margin-top:1px;">'+fecha+' · '+entrada+' – '+salida+placa+'</p></div>'
+    +'<span class="badge" style="background:var(--terra-bg);color:var(--terra);">Pendiente</span>';
+  list.insertBefore(item,list.firstChild);
+
+  ['v-nombre','v-telefono','v-placa','v-modelo','v-fecha','v-entrada','v-salida'].forEach(function(id){
+    var e=document.getElementById(id); if(e)e.value='';
+  });
+  if(vCarOn) toggleAutoV();
+  if(respOn) toggleResp();
+  showToast('✓ Visita registrada','ok');
+}
+
+/* ══════════════════════════════════════════
+   MOTOR DE RESERVAS — COCINA + LAVANDERÍA
+   ══════════════════════════════════════════ */
+
+// ── Configuración global ──────────────────
+var ME = 'C'; // Habitación actual (Katheri)
+var TODAY = '2026-06-26'; // Jueves
+var WEEK = ['2026-06-23','2026-06-24','2026-06-25','2026-06-26','2026-06-27','2026-06-28','2026-06-29'];
+var DAY_NAMES = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+var DAY_FULL = ['Lunes 23 jun','Martes 24 jun','Miércoles 25 jun','Jueves 26 jun','Viernes 27 jun','Sábado 28 jun','Domingo 29 jun'];
+
+// Política de parejas: B y E comparten cuota PRIME
+var COUPLES = {'B':'E','E':'B'};
+var RESIDENT_NAMES = {'A':'Leibniz','B':'Rodolfo','C':'Katheri','D':'Liliana','E':'Rodman','F':'José'};
+
+// ── Bloques de Cocina (11 por día) ────────
+var CK_BLOCKS = [
+  {id:'k0', label:'6:00 – 7:30 am',   prime:false},
+  {id:'k1', label:'7:30 – 9:00 am',   prime:false},
+  {id:'k2', label:'9:00 – 10:30 am',  prime:false},
+  {id:'k3', label:'10:30 am – 12:00', prime:false},
+  {id:'k4', label:'12:00 – 1:30 pm',  prime:false},
+  {id:'k5', label:'1:30 – 3:00 pm',   prime:false},
+  {id:'k6', label:'3:00 – 4:30 pm',   prime:false},
+  {id:'k7', label:'4:30 – 6:00 pm ⭐', prime:true},
+  {id:'k8', label:'6:00 – 7:30 pm ⭐', prime:true},
+  {id:'k9', label:'7:30 – 9:00 pm ⭐', prime:true},
+  {id:'k10',label:'9:00 – 10:30 pm ⭐',prime:true}
+];
+
+// ── Reservas de Cocina ────────────────────
+// Clave: 'fecha_blockId' → habitación
+var CK = {
+  // Lun 23
+  '2026-06-23_k1':'A', '2026-06-23_k4':'D', '2026-06-23_k8':'F',
+  // Mar 24
+  '2026-06-24_k2':'B', '2026-06-24_k4':'A', '2026-06-24_k7':'D', '2026-06-24_k9':'E',
+  // Mié 25
+  '2026-06-25_k1':'F', '2026-06-25_k5':'A', '2026-06-25_k7':'B', '2026-06-25_k8':'C',
+  // Jue 26 (hoy)
+  '2026-06-26_k0':'A', '2026-06-26_k3':'F', '2026-06-26_k9':'D',
+  // Vie 27
+  '2026-06-27_k2':'E', '2026-06-27_k4':'B', '2026-06-27_k8':'A',
+  // Sáb 28
+  '2026-06-28_k1':'D', '2026-06-28_k8':'F', '2026-06-28_k10':'B',
+  // Dom 29
+  '2026-06-29_k4':'A', '2026-06-29_k7':'E'
+};
+
+// ── Bloques de Lavandería (2.5h por bloque) ──
+var LND_BLOCKS = [
+  {id:'l0',label:'8:00 – 10:00 am',   short:'8:00 am',  durationH:2},
+  {id:'l1',label:'10:00 am – 12:00',  short:'10:00 am', durationH:2},
+  {id:'l2',label:'12:00 – 2:00 pm',   short:'12:00 pm', durationH:2},
+  {id:'l3',label:'2:00 – 4:00 pm',    short:'2:00 pm',  durationH:2},
+  {id:'l4',label:'4:00 – 6:00 pm',    short:'4:00 pm',  durationH:2},
+  {id:'l5',label:'6:30 – 8:30 pm',    short:'6:30 pm',  durationH:2},
+];
+// Máx 4 cargas/semana · 1 carga = 1 bloque (2h) · 2 cargas = 2 bloques consecutivos (4h)
+var LND_MAX_CARGAS_SEMANA = 4;
+
+// ── Reservas de Lavandería ────────────────
+// LND: clave 'fecha_blockId' → {room, cargas}
+// cargas=1 (2h) o cargas=2 (4h = 2 bloques consecutivos marcados)
+var LND = {
+  '2026-06-23_l2':{r:'A',c:1}, '2026-06-23_l4':{r:'D',c:1},
+  '2026-06-24_l0':{r:'B',c:2}, '2026-06-24_l1':{r:'B',c:2}, // B reservó 2 cargas (l0+l1)
+  '2026-06-24_l3':{r:'F',c:1},
+  '2026-06-25_l1':{r:'C',c:1},  // Katheri ya tiene Mié
+  '2026-06-25_l4':{r:'E',c:1},
+  '2026-06-26_l0':{r:'A',c:1}, '2026-06-26_l2':{r:'F',c:1},
+  '2026-06-27_l1':{r:'D',c:1}, '2026-06-27_l3':{r:'B',c:1},
+  '2026-06-28_l4':{r:'E',c:1},
+  '2026-06-29_l2':{r:'A',c:1}
+};
+// Helper: get room from LND entry
+function lndRoom(entry){ return entry&&typeof entry==='object'?entry.r:entry; }
+function lndCargas(entry){ return entry&&typeof entry==='object'?entry.c:1; }
+
+// ── Estado de sesión reservas ─────────────
+var ckSelectedDay = TODAY;
+var lndSelectedDay = TODAY;
+var ckPendingBlock = null;
+var ckPendingVarios = false;
+var lndPendingSlot = null;
+var lndPendingCargas = 1; // 1 o 2 cargas
+
+// ══ MOTOR DE EQUIDAD — COCINA ════════════
+
+function ckGetMyBlocks(){
+  // Devuelve todas las reservas de ME esta semana
+  var result = [];
+  WEEK.forEach(function(d){
+    CK_BLOCKS.forEach(function(b){
+      if(CK[d+'_'+b.id]===ME) result.push({date:d,block:b});
+    });
+  });
+  return result;
+}
+
+function ckCountPrimeWeek(room){
+  // Cuenta PRIME esta semana para room (y su pareja si aplica)
+  var rooms = [room];
+  if(COUPLES[room]) rooms.push(COUPLES[room]);
+  var count = 0;
+  WEEK.forEach(function(d){
+    CK_BLOCKS.forEach(function(b){
+      if(b.prime && rooms.indexOf(CK[d+'_'+b.id]) !== -1) count++;
+    });
+  });
+  return count;
+}
+
+function ckHasBookingToday(room, date){
+  return CK_BLOCKS.some(function(b){ return CK[date+'_'+b.id]===room; });
+}
+
+function ckCheckConsecutivePrime(room, date, block){
+  // ¿Tiene el mismo bloque PRIME el día anterior?
+  var dayIdx = WEEK.indexOf(date);
+  if(dayIdx <= 0) return false;
+  var prevDate = WEEK[dayIdx-1];
+  return CK[prevDate+'_'+block.id] === room;
+}
+
+function ckCanBook(date, blockId){
+  // Returns {ok:true} or {ok:false, reason:'...', suggest:[...]}
+  var block = CK_BLOCKS.filter(function(b){return b.id===blockId;})[0];
+  var key = date+'_'+blockId;
+
+  // 1. ¿Ya está tomado?
+  if(CK[key]){
+    var who = RESIDENT_NAMES[CK[key]] || 'otro residente';
+    return {ok:false, reason:'Este turno ya fue reservado por '+who+'.', suggest:ckNextAvailable(date)};
+  }
+
+  // 2. ¿Ya tiene un turno hoy?
+  if(ckHasBookingToday(ME, date)){
+    return {ok:false, reason:'Ya tienes un turno reservado para este día. Solo se permite 1 bloque por día.', suggest:ckNextAvailable(date)};
+  }
+
+  // 3. ¿Es PRIME? Verificar límite semanal (2 PRIME/semana, compartido con pareja)
+  if(block.prime){
+    var primeUsed = ckCountPrimeWeek(ME);
+    if(primeUsed >= 2){
+      return {ok:false, reason:'Ya usaste tus 2 horarios PRIME esta semana'+(COUPLES[ME]?' (compartido con tu habitación pareja)':'')+'.\nPrueba un horario no PRIME.', suggest:ckNextNonPrime(date)};
+    }
+    // 4. ¿PRIME consecutivo mismo bloque?
+    if(ckCheckConsecutivePrime(ME, date, block)){
+      return {ok:false, reason:'No puedes reservar el mismo horario PRIME dos días seguidos.\nElige otro horario PRIME diferente.', suggest:ckNextPrimeDiff(date, blockId)};
+    }
+  }
+
+  // 5. ¿Es una fecha pasada?
+  if(date < TODAY){
+    return {ok:false, reason:'No puedes reservar en fechas pasadas.', suggest:[]};
+  }
+
+  return {ok:true, block:block};
+}
+
+function ckNextAvailable(fromDate){
+  // Sugiere los próximos 2 bloques disponibles
+  var suggestions = [];
+  for(var i=0;i<WEEK.length&&suggestions.length<2;i++){
+    var d = WEEK[i];
+    if(d < fromDate) continue;
+    if(ckHasBookingToday(ME, d)) continue;
+    for(var j=0;j<CK_BLOCKS.length&&suggestions.length<2;j++){
+      var b = CK_BLOCKS[j];
+      if(!CK[d+'_'+b.id]){
+        suggestions.push(DAY_NAMES[i]+' '+b.label.split('–')[0].trim());
+        break;
+      }
+    }
+  }
+  return suggestions;
+}
+
+function ckNextNonPrime(fromDate){
+  var suggestions = [];
+  for(var i=0;i<WEEK.length&&suggestions.length<2;i++){
+    var d = WEEK[i];
+    if(d < fromDate) continue;
+    if(ckHasBookingToday(ME, d)) continue;
+    for(var j=0;j<CK_BLOCKS.length&&suggestions.length<2;j++){
+      var b = CK_BLOCKS[j];
+      if(!b.prime && !CK[d+'_'+b.id]){
+        suggestions.push(DAY_NAMES[i]+' '+b.label.split('–')[0].trim());
+        break;
+      }
+    }
+  }
+  return suggestions;
+}
+
+function ckNextPrimeDiff(fromDate, excludeBlockId){
+  var suggestions = [];
+  for(var i=0;i<WEEK.length&&suggestions.length<2;i++){
+    var d = WEEK[i];
+    if(d < fromDate) continue;
+    if(ckHasBookingToday(ME,d)) continue;
+    for(var j=0;j<CK_BLOCKS.length&&suggestions.length<2;j++){
+      var b = CK_BLOCKS[j];
+      if(b.prime && b.id!==excludeBlockId && !CK[d+'_'+b.id] && !ckCheckConsecutivePrime(ME,d,b)){
+        suggestions.push(DAY_NAMES[i]+' '+b.label.split('–')[0].trim());
+        break;
+      }
+    }
+  }
+  return suggestions;
+}
+
+// ══ RENDER COCINA ═════════════════════════
+
+function renderCocina(){
+  var myBlocks = ckGetMyBlocks();
+  var primeUsed = ckCountPrimeWeek(ME);
+  var primeLeft = Math.max(0, 2 - primeUsed);
+  var todayBooking = ckHasBookingToday(ME, TODAY);
+
+  // Contadores
+  var el = document.getElementById('ck-slots-left');
+  if(el) el.textContent = (WEEK.filter(function(d){return !ckHasBookingToday(ME,d)&&d>=TODAY;}).length)+'/sem';
+  el = document.getElementById('ck-prime-left');
+  if(el){ el.textContent = primeLeft; el.style.color = primeLeft===0?'var(--red)':'var(--prime)'; }
+  el = document.getElementById('ck-today-ok');
+  if(el){ el.textContent = todayBooking?'No':'Sí'; el.style.color = todayBooking?'var(--red)':'var(--teal)'; }
+
+  // Mi reserva activa
+  var booking = null;
+  for(var i=0;i<WEEK.length;i++){
+    var d = WEEK[i];
+    for(var j=0;j<CK_BLOCKS.length;j++){
+      if(CK[d+'_'+CK_BLOCKS[j].id]===ME && d>=TODAY){ booking={date:d,dayName:DAY_NAMES[i],block:CK_BLOCKS[j]}; break; }
+    }
+    if(booking) break;
+  }
+  var mbDiv = document.getElementById('ck-my-booking');
+  if(mbDiv){
+    if(booking){
+      mbDiv.style.display='block';
+      var txt = document.getElementById('ck-my-booking-text');
+      if(txt) txt.textContent = booking.dayName+' · '+booking.block.label;
+    } else {
+      mbDiv.style.display='none';
+    }
+  }
+
+  // Selector de días
+  var scroll = document.getElementById('ck-day-scroll');
+  if(scroll){
+    scroll.innerHTML = '';
+    WEEK.forEach(function(d,i){
+      var isToday = d===TODAY;
+      var isSel = d===ckSelectedDay;
+      var hasMe = ckHasBookingToday(ME,d);
+      var isPast = d<TODAY;
+      var btn = document.createElement('div');
+      btn.style.cssText = 'flex-shrink:0;padding:9px 11px;border-radius:13px;cursor:pointer;text-align:center;min-width:46px;border:1.5px solid '+(isSel?'var(--navy)':'rgba(31,58,95,.12)')+';background:'+(isSel?'var(--navy)':'#fff')+';opacity:'+(isPast?.4:1)+';';
+      btn.innerHTML = '<p style="font-size:9px;font-weight:700;color:'+(isSel?'rgba(255,255,255,.6)':'var(--g3)')+';text-transform:uppercase;letter-spacing:.05em;">'+DAY_NAMES[i]+'</p>'
+        +'<p style="font-size:16px;font-weight:800;color:'+(isSel?'#fff':'var(--navy)')+';">'+d.slice(-2)+'</p>'
+        +'<div style="width:5px;height:5px;border-radius:50%;background:'+(hasMe?(isSel?'rgba(91,170,157,.8)':'var(--teal)'):'transparent')+';margin:3px auto 0;"></div>';
+      btn.onclick = (function(date,idx){ return function(){ ckSelectedDay=date; renderCocinaBlocks(); renderCocinaDayBar(); }; })(d,i);
+      scroll.appendChild(btn);
+    });
+  }
+  renderCocinaBlocks();
+  renderCocinaDayBar();
+}
+
+function renderCocinaDayBar(){
+  var idx = WEEK.indexOf(ckSelectedDay);
+  var lbl = document.getElementById('ck-day-label');
+  if(lbl) lbl.textContent = DAY_FULL[idx] || '';
+}
+
+function renderCocinaBlocks(){
+  var container = document.getElementById('ck-blocks');
+  if(!container) return;
+  container.innerHTML = '';
+  var isPast = ckSelectedDay < TODAY;
+
+  CK_BLOCKS.forEach(function(b){
+    var key = ckSelectedDay+'_'+b.id;
+    var who = CK[key];
+    var isMe = who===ME;
+    var isOther = who && !isMe;
+    var isFree = !who;
+    var isPrime = b.prime;
+
+    var bgColor = isMe?'var(--teal-bg)':isOther?'#fffafa':'#fff';
+    var borderColor = isMe?'var(--teal)':isPrime&&isFree?'rgba(201,144,0,.25)':'rgba(31,58,95,.09)';
+    var leftBar = isPrime?'3px solid '+(isMe?'var(--teal)':'var(--gold)'):'3px solid transparent';
+
+    var div = document.createElement('div');
+    div.style.cssText = 'display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;border:1.5px solid '+borderColor+';background:'+bgColor+';border-left:'+leftBar+';';
+
+    // Time label
+    var timeDiv = '<div style="min-width:90px;"><p style="font-size:13px;font-weight:700;color:'+(isMe?'var(--teal)':isOther?'var(--g3)':'var(--navy)')+';">'+b.label.split('–')[0].trim()+'</p><p style="font-size:10.5px;color:var(--g3);margin-top:1px;">– '+b.label.split('–')[1].trim()+'</p></div>';
+
+    // Status
+    var statusDiv = '<div style="flex:1;">';
+    if(isMe) statusDiv += '<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--navy);color:#fff;">✓ Mi turno</span>';
+    else if(isOther) statusDiv += '<span style="font-size:11px;font-weight:600;color:var(--red-bg);color:var(--g3);">● Reservado</span>';
+    else if(isPrime) statusDiv += '<span style="font-size:11px;font-weight:600;color:var(--prime);">★ PRIME — Disponible</span>';
+    else statusDiv += '<span style="font-size:11px;color:var(--navy);opacity:.6;">○ Disponible</span>';
+    statusDiv += '</div>';
+
+    // Action
+    var actionDiv = '';
+    if(isMe){
+      actionDiv = '<button onclick="ckCancelBlock(\''+ckSelectedDay+'\',\''+b.id+'\')" style="font-size:10.5px;font-weight:600;color:var(--red);background:var(--red-bg);border:none;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:\'Poppins\',sans-serif;">Liberar</button>';
+    } else if(isFree && !isPast){
+      actionDiv = '<button onclick="ckOpenModal(\''+b.id+'\')" style="font-size:11px;font-weight:700;color:#fff;background:'+(isPrime?'var(--gold)':'var(--teal)')+';border:none;padding:5px 12px;border-radius:9px;cursor:pointer;font-family:\'Poppins\',sans-serif;">Reservar</button>';
+    }
+
+    div.innerHTML = timeDiv + statusDiv + actionDiv;
+    container.appendChild(div);
+  });
+}
+
+function ckCancelBlock(date, blockId){
+  if(CK[date+'_'+blockId]===ME){
+    delete CK[date+'_'+blockId];
+    showToast('Turno liberado. El sistema notificará a los demás.','ok');
+    renderCocina();
+  }
+}
+
+function cancelarCocina(){
+  // Cancelar el próximo turno activo
+  var myBlocks = ckGetMyBlocks();
+  if(myBlocks.length>0){
+    var m = myBlocks[0];
+    delete CK[m.date+'_'+m.block.id];
+    showToast('Turno liberado correctamente','ok');
+    renderCocina();
+  }
+}
+
+function ckOpenModal(blockId){
+  var check = ckCanBook(ckSelectedDay, blockId);
+  var b = CK_BLOCKS.filter(function(x){return x.id===blockId;})[0];
+  var dayIdx = WEEK.indexOf(ckSelectedDay);
+
+  if(!check.ok){
+    var msg = check.reason;
+    if(check.suggest && check.suggest.length>0){
+      msg += '\n\nAlternativas disponibles:\n' + check.suggest.join('\n');
+    }
+    showToast(check.reason.split('\n')[0],'err');
+    // Mostrar modal de rechazo
+    var el = document.getElementById('ck-modal-bg');
+    if(el){
+      el.style.display='flex';
+      document.getElementById('ck-modal-title').textContent='No disponible';
+      document.getElementById('ck-modal-sub').textContent=check.reason;
+      document.getElementById('ck-modal-detail').innerHTML=check.suggest&&check.suggest.length?'<p style="font-size:11.5px;font-weight:600;color:var(--teal);margin-bottom:4px;">Alternativas disponibles:</p><p style="font-size:12px;color:var(--navy);">'+check.suggest.join('<br>')+'</p>':'';
+      document.getElementById('ck-days-question').style.display='none';
+      document.getElementById('ck-confirm-btn').style.display='none';
+    }
+    return;
+  }
+
+  ckPendingBlock = blockId;
+  ckPendingVarios = false;
+
+  var el = document.getElementById('ck-modal-bg');
+  if(el){
+    el.style.display='flex';
+    document.getElementById('ck-modal-title').textContent='Reservar turno en Cocina';
+    document.getElementById('ck-modal-sub').textContent=b.prime?'Horario PRIME — Alta demanda':'';
+    document.getElementById('ck-modal-detail').innerHTML='<p style="font-size:13px;font-weight:700;color:var(--navy);">'+DAY_NAMES[dayIdx]+' '+ckSelectedDay.slice(-2)+' jun · '+b.label+'</p><p style="font-size:11.5px;color:var(--g2);margin-top:4px;">Hab. C · Katheri Aponte</p>';
+    document.getElementById('ck-days-question').style.display='block';
+    document.getElementById('ck-confirm-btn').style.display='block';
+    document.getElementById('ck-confirm-btn').textContent='Confirmar reserva';
+    // Reset días
+    var btnS = document.getElementById('ck-btn-solo');
+    var btnV = document.getElementById('ck-btn-varios');
+    if(btnS){btnS.style.background='var(--teal-bg)';btnS.style.color='var(--teal)';btnS.style.borderColor='var(--teal)';}
+    if(btnV){btnV.style.background='#fff';btnV.style.color='var(--navy)';btnV.style.borderColor='rgba(31,58,95,.15)';}
+    document.getElementById('ck-days-info').style.display='none';
+  }
+}
+
+function setCookDays(varios){
+  ckPendingVarios = varios;
+  var btnS = document.getElementById('ck-btn-solo');
+  var btnV = document.getElementById('ck-btn-varios');
+  if(varios){
+    if(btnS){btnS.style.background='#fff';btnS.style.color='var(--navy)';btnS.style.borderColor='rgba(31,58,95,.15)';}
+    if(btnV){btnV.style.background='var(--teal-bg)';btnV.style.color='var(--teal)';btnV.style.borderColor='var(--teal)';}
+    // Verificar si hay bloque consecutivo disponible
+    var blockIdx = CK_BLOCKS.findIndex(function(b){return b.id===ckPendingBlock;});
+    var nextBlock = CK_BLOCKS[blockIdx+1];
+    var infoEl = document.getElementById('ck-days-info');
+    if(infoEl){
+      infoEl.style.display='block';
+      if(nextBlock && !CK[ckSelectedDay+'_'+nextBlock.id]){
+        infoEl.textContent='✓ El sistema reservará también el siguiente bloque ('+nextBlock.label+') para cocina extendida.';
+        infoEl.style.color='var(--teal)';
+        document.getElementById('ck-confirm-btn').textContent='Reservar 2 bloques (3h)';
+      } else {
+        infoEl.textContent='⚠ No hay disponibilidad para un segundo bloque consecutivo. Se reservará solo 1 bloque.';
+        infoEl.style.color='var(--terra)';
+        document.getElementById('ck-confirm-btn').textContent='Confirmar (1 bloque)';
+        ckPendingVarios=false;
+      }
+    }
+  } else {
+    if(btnV){btnV.style.background='#fff';btnV.style.color='var(--navy)';btnV.style.borderColor='rgba(31,58,95,.15)';}
+    if(btnS){btnS.style.background='var(--teal-bg)';btnS.style.color='var(--teal)';btnS.style.borderColor='var(--teal)';}
+    document.getElementById('ck-days-info').style.display='none';
+    document.getElementById('ck-confirm-btn').textContent='Confirmar reserva';
+  }
+}
+
+function confirmarCocina(){
+  if(!ckPendingBlock) return;
+  CK[ckSelectedDay+'_'+ckPendingBlock] = ME;
+  // Si varios días y hay bloque siguiente libre
+  if(ckPendingVarios){
+    var blockIdx = CK_BLOCKS.findIndex(function(b){return b.id===ckPendingBlock;});
+    var nextBlock = CK_BLOCKS[blockIdx+1];
+    if(nextBlock && !CK[ckSelectedDay+'_'+nextBlock.id]){
+      CK[ckSelectedDay+'_'+nextBlock.id] = ME;
+      showToast('✓ 2 bloques reservados (3h) — Cocina para varios días','ok');
+    } else {
+      showToast('✓ Turno reservado en Cocina','ok');
+    }
+  } else {
+    showToast('✓ Turno reservado en Cocina','ok');
+  }
+  closeCkModal();
+  renderCocina();
+  // Actualizar home
+  var hs = document.getElementById('home-cocina-status');
+  if(hs) hs.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Turno confirmado</p>';
+}
+
+function closeCkModal(){
+  var el = document.getElementById('ck-modal-bg');
+  if(el) el.style.display='none';
+  ckPendingBlock=null; ckPendingVarios=false;
+}
+
+// ══ MOTOR LAVANDERÍA ══════════════════════
+
+function lndGetMyLoadsThisWeek(){
+  // Cuenta cargas usadas por ME esta semana
+  var total=0;
+  WEEK.forEach(function(d){
+    LND_BLOCKS.forEach(function(b){
+      var e=LND[d+'_'+b.id];
+      if(lndRoom(e)===ME) total+=lndCargas(e);
+    });
+  });
+  return total;
+}
+
+function lndGetMyBookingsThisWeek(){
+  // Devuelve array de {date,dayName,block,cargas}
+  var found=[];
+  for(var i=0;i<WEEK.length;i++){
+    for(var j=0;j<LND_BLOCKS.length;j++){
+      var e=LND[WEEK[i]+'_'+LND_BLOCKS[j].id];
+      if(lndRoom(e)===ME) found.push({date:WEEK[i],dayName:DAY_NAMES[i],block:LND_BLOCKS[j],cargas:lndCargas(e)});
+    }
+  }
+  return found;
+}
+
+function renderLavanderia(){
+  var myBookings=lndGetMyBookingsThisWeek();
+  var cargasUsadas=lndGetMyLoadsThisWeek();
+  var cargasRestantes=LND_MAX_CARGAS_SEMANA-cargasUsadas;
+  var mbDiv=document.getElementById('lnd-my-booking');
+  if(mbDiv){
+    if(myBookings.length>0){
+      var html='';
+      myBookings.forEach(function(mb){
+        html+='<div style="background:var(--navy);border-radius:18px;padding:14px;color:#fff;margin-bottom:8px;">'
+          +'<p style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.5);margin-bottom:4px;">Mi reserva</p>'
+          +'<p style="font-size:16px;font-weight:800;margin-top:2px;">'+mb.block.label+'</p>'
+          +'<p style="font-size:12.5px;color:rgba(255,255,255,.65);margin-top:3px;">'+mb.dayName+' · '+mb.cargas+' carga'+(mb.cargas>1?'s':'')+' · Hab. C</p>'
+          +'<button data-k="'+mb.date+'_'+mb.block.id+'" onclick="lndCancelBooking(this.dataset.k)" style="margin-top:8px;padding:5px 12px;border-radius:9px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);font-size:11px;font-weight:600;cursor:pointer;;">Cancelar →</button>'
+          +'</div>';
+      });
+      html+='<div style="padding:10px 14px;background:rgba(91,170,157,.1);border-radius:12px;border:1px solid rgba(91,170,157,.2);">'
+        +'<p style="font-size:12px;font-weight:600;color:var(--teal);">'+cargasUsadas+' de 4 cargas usadas esta semana</p>'
+        +'<div style="height:5px;background:rgba(31,58,95,.08);border-radius:3px;margin-top:6px;overflow:hidden;">'
+        +'<div style="height:100%;width:'+(cargasUsadas/4*100)+'%;background:var(--teal);border-radius:3px;transition:width .3s;"></div></div>'
+        +(cargasRestantes>0?'<p style="font-size:11px;color:var(--g3);margin-top:4px;">Te quedan '+cargasRestantes+' carga'+(cargasRestantes>1?'s':'')+' disponibles</p>':'<p style="font-size:11px;color:var(--amber);margin-top:4px;">Has alcanzado el límite semanal</p>')
+        +'</div>';
+      mbDiv.innerHTML=html;
+    } else {
+      mbDiv.innerHTML='<div style="padding:12px 14px;background:var(--teal-bg);border-radius:14px;border:1px solid rgba(91,170,157,.2);">'
+        +'<p style="font-size:13px;font-weight:600;color:var(--teal);">0 de 4 cargas usadas</p>'
+        +'<p style="font-size:11.5px;color:var(--g2);margin-top:2px;">Reserva tu turno abajo. Puedes usar hasta 4 cargas por semana.</p>'
+        +'</div>';
+    }
+  }
+
+  // Day scroll
+  var scroll=document.getElementById('lnd-day-scroll');
+  if(scroll){
+    scroll.innerHTML='';
+    WEEK.forEach(function(d,i){
+      var isSel=d===lndSelectedDay;
+      var hasMe=LND_BLOCKS.some(function(b){return lndRoom(LND[d+'_'+b.id])===ME;});
+      var isPast=d<TODAY;
+      var btn=document.createElement('div');
+      btn.style.cssText='flex-shrink:0;padding:9px 11px;border-radius:13px;cursor:pointer;text-align:center;min-width:46px;border:1.5px solid '+(isSel?'var(--navy)':'rgba(31,58,95,.12)')+';background:'+(isSel?'var(--navy)':'#fff')+';opacity:'+(isPast?.4:1)+';';
+      btn.innerHTML='<p style="font-size:9px;font-weight:700;color:'+(isSel?'rgba(255,255,255,.6)':'var(--g3)')+';text-transform:uppercase;letter-spacing:.05em;">'+DAY_NAMES[i]+'</p><p style="font-size:16px;font-weight:800;color:'+(isSel?'#fff':'var(--navy)')+';">'+d.slice(-2)+'</p><div style="width:5px;height:5px;border-radius:50%;background:'+(hasMe?(isSel?'rgba(91,170,157,.7)':'var(--teal)'):'transparent')+';margin:3px auto 0;"></div>';
+      btn.onclick=(function(date){return function(){lndSelectedDay=date;renderLavanderiaBlocks();var lbl=document.getElementById('lnd-day-label');var idx=WEEK.indexOf(date);if(lbl)lbl.textContent=DAY_FULL[idx]||'';};})(d);
+      scroll.appendChild(btn);
+    });
+  }
+  renderLavanderiaBlocks();
+  var lbl=document.getElementById('lnd-day-label');
+  if(lbl){var idx=WEEK.indexOf(lndSelectedDay);lbl.textContent=DAY_FULL[idx]||'';}
+}
+
+function renderLavanderiaBlocks(){
+  var container=document.getElementById('lnd-blocks');
+  if(!container)return;
+  container.innerHTML='';
+  var cargasUsadas=lndGetMyLoadsThisWeek();
+  var cargasRestantes=LND_MAX_CARGAS_SEMANA-cargasUsadas;
+  var isPast=lndSelectedDay<TODAY;
+
+  LND_BLOCKS.forEach(function(b,idx){
+    var key=lndSelectedDay+'_'+b.id;
+    var entry=LND[key];
+    var who=lndRoom(entry);
+    var isMe=who===ME;
+    var isOther=who&&!isMe;
+    var isFree=!who;
+    // También verificar que el bloque siguiente esté libre para 2 cargas
+    var nextFreeFor2=idx<LND_BLOCKS.length-1&&!LND[lndSelectedDay+'_'+LND_BLOCKS[idx+1].id];
+    var canBook=isFree&&cargasRestantes>0&&!isPast;
+
+    var bg=isMe?'rgba(91,170,157,.08)':isOther?'rgba(31,58,95,.03)':'#fff';
+    var border=isMe?'rgba(91,170,157,.4)':'rgba(31,58,95,.08)';
+
+    var div=document.createElement('div');
+    div.style.cssText='display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid '+border+';background:'+bg+';transition:border-color .12s;';
+
+    // Indicador de estado (color dot)
+    var dotColor=isMe?'var(--teal)':isOther?'var(--g4)':'var(--green)';
+    var dotHtml='<div style="width:8px;height:8px;border-radius:50%;background:'+dotColor+';flex-shrink:0;"></div>';
+
+    // Tiempo
+    var timeHtml='<div style="min-width:120px;">'
+      +'<p style="font-size:13px;font-weight:700;color:'+(isMe?'var(--teal)':isOther?'var(--g3)':'var(--navy)')+';">'+b.short+'</p>'
+      +'<p style="font-size:10.5px;color:var(--g3);margin-top:1px;">'+b.label+'</p>'
+      +'</div>';
+
+    // Estado
+    var statusHtml='<div style="flex:1;">';
+    if(isMe){
+      var myCargas=lndCargas(entry);
+      statusHtml+='<span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--teal);color:#fff;">✓ Mi turno · '+myCargas+' carga'+(myCargas>1?'s':'')+'</span>';
+    } else if(isOther){
+      statusHtml+='<span style="font-size:11px;color:var(--g3);">● Reservado</span>';
+    } else if(cargasRestantes<=0&&!isPast){
+      statusHtml+='<span style="font-size:11px;color:var(--amber);">Límite semanal alcanzado</span>';
+    } else if(isFree&&!isPast){
+      statusHtml+='<span style="font-size:11px;font-weight:600;color:var(--green);">○ Disponible</span>';
+    }
+    statusHtml+='</div>';
+
+    // Acción
+    var actionHtml='';
+    if(isMe){
+      actionHtml='<button data-k="'+key+'" onclick="lndCancelBooking(this.dataset.k)" style="font-size:10.5px;font-weight:600;color:var(--g2);background:rgba(31,58,95,.08);border:none;padding:5px 10px;border-radius:8px;cursor:pointer;">Cancelar</button>';
+    } else if(canBook){
+      actionHtml='<button data-bid="'+b.id+'" onclick="lndOpenModal(this.dataset.bid)" style="font-size:11px;font-weight:700;color:#fff;background:var(--navy);border:none;padding:6px 14px;border-radius:9px;cursor:pointer;">Reservar</button>';
+    }
+
+    div.innerHTML=dotHtml+timeHtml+statusHtml+actionHtml;
+    container.appendChild(div);
+  });
+}
+
+function lndCancelBooking(key){
+  if(key&&LND[key]){
+    delete LND[key];
+    showToast('Reserva de lavandería cancelada','ok');
+    renderLavanderia();
+  }
+}
+
+function selLndCargas(n){
+  lndPendingCargas=n;
+  var dayIdx=WEEK.indexOf(lndSelectedDay);
+  var b=LND_BLOCKS.filter(function(x){return x.id===lndPendingSlot;})[0];
+  var bIdx=LND_BLOCKS.indexOf(b);
+  
+  // Verificar disponibilidad para 2 cargas
+  var warning='';
+  if(n===2){
+    if(bIdx>=LND_BLOCKS.length-1) warning='No hay bloque siguiente disponible para 2 cargas.';
+    else if(LND[lndSelectedDay+'_'+LND_BLOCKS[bIdx+1].id]) warning='El siguiente bloque ya está reservado. Elige otro horario.';
+  }
+  
+  var cargasUsadas=lndGetMyLoadsThisWeek();
+  if(cargasUsadas+n>LND_MAX_CARGAS_SEMANA) warning='Solo te quedan '+(LND_MAX_CARGAS_SEMANA-cargasUsadas)+' carga(s) esta semana.';
+
+  var warnEl=document.getElementById('lnd-cargas-warning');
+  if(warnEl){warnEl.textContent=warning;warnEl.style.display=warning?'':'none';}
+
+  // Style buttons
+  ['lnd-btn-1carga','lnd-btn-2cargas'].forEach(function(id,i){
+    var btn=document.getElementById(id);
+    if(!btn)return;
+    var sel=(i+1)===n&&!warning;
+    btn.style.border='1.5px solid '+(sel?'var(--teal)':'rgba(31,58,95,.12)');
+    btn.style.background=sel?'var(--teal-bg)':'#fff';
+  });
+
+  // Update cuota info
+  var cuotaEl=document.getElementById('lnd-cuota-text');
+  if(cuotaEl){
+    var nextB=bIdx<LND_BLOCKS.length-1?LND_BLOCKS[bIdx+1]:null;
+    if(n===1){
+      cuotaEl.textContent='Reservarás '+b.label+' (2 horas · lavado + secado)';
+    } else if(nextB&&!warning){
+      cuotaEl.textContent='Reservarás '+b.label+' + '+nextB.label+' (4 horas · 2 ciclos completos)';
+    }
+  }
+}
+
+function lndOpenModal(blockId){
+  var b=LND_BLOCKS.filter(function(x){return x.id===blockId;})[0];
+  var dayIdx=WEEK.indexOf(lndSelectedDay);
+  lndPendingSlot=blockId;
+  lndPendingCargas=1;
+  var cargasUsadas=lndGetMyLoadsThisWeek();
+  var cargasRestantes=LND_MAX_CARGAS_SEMANA-cargasUsadas;
+
+  var el=document.getElementById('lnd-modal-bg');
+  if(el){
+    el.style.display='flex';
+    var sub=document.getElementById('lnd-modal-sub');
+    if(sub)sub.textContent=DAY_NAMES[dayIdx]+' '+lndSelectedDay.slice(-2)+' jun · '+b.label;
+    var det=document.getElementById('lnd-modal-detail');
+    if(det)det.innerHTML='<p style="font-size:12.5px;color:var(--navy);">Te quedan <strong style="color:var(--teal);">'+cargasRestantes+' cargas</strong> disponibles esta semana.</p>';
+    // Reset UI
+    selLndCargas(1);
+  }
+}
+
+function confirmarLavanderia(){
+  if(!lndPendingSlot)return;
+  var b=LND_BLOCKS.filter(function(x){return x.id===lndPendingSlot;})[0];
+  var bIdx=LND_BLOCKS.indexOf(b);
+  var cargasUsadas=lndGetMyLoadsThisWeek();
+
+  if(cargasUsadas+lndPendingCargas>LND_MAX_CARGAS_SEMANA){
+    showToast('Has alcanzado el límite de '+LND_MAX_CARGAS_SEMANA+' cargas esta semana','err');
+    return;
+  }
+
+  // Reservar 1 o 2 bloques
+  LND[lndSelectedDay+'_'+b.id]={r:ME,c:lndPendingCargas};
+  if(lndPendingCargas===2&&bIdx<LND_BLOCKS.length-1){
+    LND[lndSelectedDay+'_'+LND_BLOCKS[bIdx+1].id]={r:ME,c:0}; // c=0 = bloque de extensión
+  }
+
+  showToast('✓ Lavandería reservada · '+lndPendingCargas+' carga'+(lndPendingCargas>1?'s':''),'ok');
+  closeLndModal();
+  renderLavanderia();
+  var hs=document.getElementById('home-lnd-status');
+  if(hs) hs.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Turno confirmado</p>';
+}
+
+function closeLndModal(){
+  var el=document.getElementById('lnd-modal-bg');
+  if(el) el.style.display='none';
+  lndPendingSlot=null;
+  lndPendingCargas=1;
+}
+
+
+/* ── Tickets ────────────────────────────── */
+var TICKETS=[
+  {id:1,cat:'Climatización',urg:'alta',desc:'Aire acondicionado dañado, no enfría.',estado:'proceso',fecha:'22 jun',nota:'Asignado: Handyman Pro · Piezas en camino'},
+  {id:2,cat:'Plomería',urg:'media',desc:'Fuga en llave del baño.',estado:'proceso',fecha:'24 jun',nota:''},
+  {id:3,cat:'Electricidad',urg:'baja',desc:'Tomacorriente del cuarto no funciona.',estado:'resuelto',fecha:'18 jun',nota:'Reparado por electricista'}
+];
+var tktFiltro='todos';
+var tktCatSel='';
+var tktUrgSel='';
+
+function renderTickets(){
+  var list=document.getElementById('tkt-list'); if(!list) return;
+  var items=TICKETS.filter(function(t){ return tktFiltro==='todos'||t.estado===tktFiltro; });
+  if(!items.length){
+    list.innerHTML='<div style="text-align:center;padding:40px 0;"><p style="font-size:14px;color:var(--g3);">No hay tickets en esta categoría</p></div>';
+    return;
+  }
+  list.innerHTML=items.map(function(t){
+    var urgColor=t.urg==='alta'?'var(--red)':t.urg==='media'?'var(--amber)':'var(--teal)';
+    var urgBg=t.urg==='alta'?'var(--red-bg)':t.urg==='media'?'var(--amber-bg)':'var(--teal-bg)';
+    var estadoLabel=t.estado==='proceso'?'En proceso':t.estado==='resuelto'?'Resuelto':'Abierto';
+    var estadoColor=t.estado==='resuelto'?'var(--success)':t.estado==='proceso'?'var(--amber)':'var(--g3)';
+    var estadoBg=t.estado==='resuelto'?'var(--success-bg)':t.estado==='proceso'?'var(--amber-bg)':'rgba(31,58,95,.07)';
+    var nota=t.nota?'<div style="margin-top:8px;padding:7px 10px;background:rgba(31,58,95,.04);border-radius:9px;"><p style="font-size:11px;color:var(--g2);">'+t.nota+'</p></div>':'';
+    return '<div style="background:#fff;border-radius:16px;border:1px solid var(--border);padding:14px;">'
+      +'<div style="display:flex;align-items:flex-start;gap:10px;">'
+      +'<div style="width:36px;height:36px;border-radius:10px;background:'+urgBg+';display:flex;align-items:center;justify-content:center;flex-shrink:0;">'
+      +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+urgColor+'" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>'
+      +'<div style="flex:1;min-width:0;">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;">'
+      +'<p style="font-size:13px;font-weight:700;color:var(--navy);">'+t.cat+'</p>'
+      +'<span style="font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:6px;background:'+estadoBg+';color:'+estadoColor+';flex-shrink:0;">'+estadoLabel+'</span>'
+      +'</div>'
+      +'<p style="font-size:12px;color:var(--g2);line-height:1.4;">'+t.desc+'</p>'
+      +'<p style="font-size:11px;color:var(--g4);margin-top:4px;">'+t.fecha+' · '+t.urg.charAt(0).toUpperCase()+t.urg.slice(1)+' prioridad</p>'
+      +nota
+      +'</div></div></div>';
+  }).join('');
+  var abiertos=TICKETS.filter(function(t){return t.estado!=='resuelto';}).length;
+  var sub=document.getElementById('tkt-subtitle');
+  if(sub) sub.textContent='Hab. C · '+abiertos+' abierto'+(abiertos!==1?'s':'');
+}
+
+function filtrarTickets(f){
+  tktFiltro=f;
+  var btns=['todos','abierto','proceso','resuelto'];
+  btns.forEach(function(k){
+    var b=document.getElementById('tf-'+k); if(!b) return;
+    var on=k===f;
+    b.style.background=on?'var(--navy)':'#fff';
+    b.style.color=on?'#fff':'var(--g2)';
+    b.style.border=on?'none':'1.5px solid var(--border)';
+    b.style.fontWeight=on?'600':'500';
+  });
+  renderTickets();
+}
+
+function openNuevoTicket(){
+  tktCatSel=''; tktUrgSel='';
+  document.querySelectorAll('.tkt-cat-btn').forEach(function(b){
+    b.style.background='#fff'; b.style.color='var(--g2)'; b.style.border='1.5px solid var(--border)';
+  });
+  document.querySelectorAll('.tkt-urg-btn').forEach(function(b){
+    b.style.background='#fff'; b.style.color='var(--g2)'; b.style.border='1.5px solid var(--border)';
+  });
+  var d=document.getElementById('tkt-desc'); if(d) d.value='';
+  var m=document.getElementById('tkt-modal-bg');
+  if(m){m.style.display='flex';}
+}
+
+function closeTktModal(){
+  var m=document.getElementById('tkt-modal-bg'); if(m) m.style.display='none';
+}
+
+function selTktCat(btn,cat){
+  tktCatSel=cat;
+  document.querySelectorAll('.tkt-cat-btn').forEach(function(b){
+    b.style.background='#fff'; b.style.color='var(--g2)'; b.style.border='1.5px solid var(--border)';
+  });
+  btn.style.background='var(--navy)'; btn.style.color='#fff'; btn.style.border='1.5px solid var(--navy)';
+}
+
+function selTktUrg(btn,urg){
+  tktUrgSel=urg;
+  document.querySelectorAll('.tkt-urg-btn').forEach(function(b){
+    b.style.background='#fff'; b.style.color='var(--g2)'; b.style.border='1.5px solid var(--border)';
+  });
+  var col=urg==='alta'?'var(--red)':urg==='media'?'var(--amber)':'var(--teal)';
+  var bg=urg==='alta'?'var(--red-bg)':urg==='media'?'var(--amber-bg)':'var(--teal-bg)';
+  btn.style.background=bg; btn.style.color=col; btn.style.border='1.5px solid '+col;
+}
+
+function crearTicket(){
+  if(!tktCatSel){showToast('Selecciona una categoría','err');return;}
+  if(!tktUrgSel){showToast('Selecciona la urgencia','err');return;}
+  var d=document.getElementById('tkt-desc');
+  var desc=d?d.value.trim():'';
+  if(!desc){showToast('Describe el problema','err');return;}
+  var meses=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var now=new Date();
+  var fecha=now.getDate()+' '+meses[now.getMonth()];
+  TICKETS.unshift({id:Date.now(),cat:tktCatSel,urg:tktUrgSel,desc:desc,estado:'abierto',fecha:fecha,nota:''});
+  closeTktModal();
+  tktFiltro='todos';
+  filtrarTickets('todos');
+  renderTickets();
+  showToast('Ticket enviado ✓ · Te notificaremos pronto','ok');
+}
+
+
+/* ── Residents map ──────────────────────────────────────────── */
+var RESIDENTS={
+  'A':{fname:'Leibniz', lname:'Sandoval', initials:'LS', room:'A', floor:1, size:'14m²', rent:900,  contract:'C-10001', cnum:1, expire:'15 Sep 2026', notice:'20 ago 2026', daysLeft:79},
+  'B':{fname:'Rodolfo',  lname:'Méndez',   initials:'RM', room:'B', floor:1, size:'12m²', rent:760,  contract:'C-10002', cnum:1, expire:'15 Sep 2026', notice:'20 ago 2026', daysLeft:79},
+  'C':{fname:'Katheri',  lname:'Aponte',   initials:'KA', room:'C', floor:2, size:'12m²', rent:760,  contract:'C-11181', cnum:2, expire:'06 Sep 2026', notice:'23 ago 2026', daysLeft:72},
+  'D':{fname:'Liliana',  lname:'Barrios',  initials:'LB', room:'D', floor:2, size:'12m²', rent:760,  contract:'C-10004', cnum:1, expire:'29 Jun 2026', notice:'14 jun 2026', daysLeft:1},
+  'E':{fname:'Rodman',   lname:'Torres',   initials:'RT', room:'E', floor:1, size:'12m²', rent:760,  contract:'C-10005', cnum:1, expire:'15 Sep 2026', notice:'20 ago 2026', daysLeft:79}
+};
+var ACTIVE_R = RESIDENTS['C']; // default
+
+function applyResident(){
+  var h=window.location.hash.replace('#room=','').replace('#','');
+  var r=(h&&RESIDENTS[h])?h:'C';
+  if(!RESIDENTS[r]) r='C';
+  var R=RESIDENTS[r];
+  ACTIVE_R=R;
+  // Title
+  document.title='LoLô · '+R.fname+' '+R.lname;
+  // initials
+  P.initials=R.initials;
+  // DOM patches
+  function set(id,v){var e=document.getElementById(id);if(e)e.textContent=v;}
+  function setV(id,v){var e=document.getElementById(id);if(e)e.value=v;}
+  set('rx-fname', R.fname);
+  set('rx-home-sub','Raspberry Lane · Hab. '+R.room+' · $'+R.rent+'/mes');
+  set('rx-cnum', R.contract+' · Contrato #'+R.cnum);
+  set('rx-pagos-sub','Hab. '+R.room+' · $'+R.rent+'/mes · '+R.contract);
+  set('rx-rent-big','$'+R.rent);
+  set('rx-fullname', R.fname+' '+R.lname);
+  set('rx-profile-sub','Habitación '+R.room+' · Piso '+R.floor+' · $'+R.rent+'/mes');
+  set('rx-ctitle', R.contract+' · Contrato #'+R.cnum+' · Hab. '+R.room);
+  set('rx-room-detail', R.room+' · Piso '+R.floor+' · '+R.size);
+  setV('rx-name-input', R.fname+' '+R.lname);
+  // Tickets subtitle base
+  var tsub=document.getElementById('tkt-subtitle');
+  if(tsub) tsub.textContent='Hab. '+R.room+' · 2 abiertos';
+}
+
+/* ── Sync con Admin (localStorage) ─────── */
+function procesarSync(data){
+  if(!data||!ACTIVE_R) return;
+  if(data.room!==ACTIVE_R.room) return;
+
+  if(data.type==='PAYMENT'){
+    // Actualizar badge de actividad en home
+    var act=document.getElementById('act-pago-txt');
+    if(act) act.textContent='Renta '+data.date.slice(0,7)+' confirmada · $'+data.amount;
+    var actSub=document.getElementById('act-pago-sub');
+    if(actSub) actSub.textContent=(data.method||'ZELLE')+' · '+new Date().toLocaleDateString('es-MX',{day:'numeric',month:'short'});
+    // Actualizar badge próximo pago en home
+    var nextBadge=document.getElementById('home-pay-status');
+    if(nextBadge){nextBadge.textContent='Pagado ✓';nextBadge.style.background='var(--success-bg)';nextBadge.style.color='var(--success)';}
+    showToast('✓ Pago de $'+data.amount+' confirmado por administrador','ok');
+  }
+
+  if(data.type==='TICKET_UPDATE'){
+    showToast('Tu ticket fue actualizado: '+data.status,'ok');
+    renderTickets();
+  }
+
+  if(data.type==='RENT_CHANGE'){
+    ACTIVE_R.rent=data.amount;
+    var rentEl=document.getElementById('rx-rent-big');
+    if(rentEl) rentEl.textContent='$'+data.amount;
+    var homeSub=document.getElementById('rx-home-sub');
+    if(homeSub) homeSub.textContent='Raspberry Lane · Hab. '+ACTIVE_R.room+' · $'+data.amount+'/mes';
+    showToast('Tu renta fue actualizada a $'+data.amount+' por el administrador','ok');
+  }
+
+  if(data.type==='COMPLIANCE'){
+    showToast('Nuevo aviso de cumplimiento: '+data.msg,'err');
+  }
+}
+
+// Escuchar cambios del admin en tiempo real
+window.addEventListener('storage',function(e){
+  if(e.key==='lolo_sync_'+(ACTIVE_R?ACTIVE_R.room:'') && e.newValue){
+    try{ procesarSync(JSON.parse(e.newValue)); }catch(x){}
+  }
+});
+
+// Ticket creado por residente → notificar admin
+var _origCrearTicket=crearTicket;
+crearTicket=function(){
+  _origCrearTicket();
+  if(ACTIVE_R && TICKETS[0]){
+    localStorage.setItem('lolo_res_ticket_'+ACTIVE_R.room, JSON.stringify({
+      type:'NEW_TICKET', room:ACTIVE_R.room, name:ACTIVE_R.fname,
+      cat:TICKETS[0].cat, urg:TICKETS[0].urg, desc:TICKETS[0].desc, ts:Date.now()
+    }));
+  }
+};
+
+/* ── Init ───────────────────────────────── */
+var h=new Date().getHours();
+var greetEl=document.getElementById('greeting');
+if(greetEl) greetEl.textContent=h<12?'Buenos días':h<19?'Buenas tardes':'Buenas noches';
+setSbColor(true);
+applyResident();
+renderAvatars();
+actualizarTabs();
+renderTickets();
+</script>
+</body>
+</html>

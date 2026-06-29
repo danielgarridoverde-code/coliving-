@@ -1,0 +1,363 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ══════════════════════════════════════════════════════════════
+   LoLô Design System — idéntico al demo HTML lolo-admin.html
+   ══════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  /* ── Paleta oficial LoLô ── */
+  --navy:      #1F3A5F;
+  --teal:      #5BAA9D;
+  --teal-d:    #3D8C81;
+  --teal-bg:   #EBF5F3;
+  --terra:     #E07A5F;
+  --terra-d:   #C05040;
+  --terra-bg:  #FDF0EC;
+  --beige:     #F7F3EF;
+  --beige-d:   #EDE8E3;
+  --white:     #FFFFFF;
+
+  /* Estados semánticos */
+  --green:     #3DAA6E;
+  --green-bg:  #E6F7EE;
+  --red:       #C05040;
+  --red-bg:    #FAEAE6;
+  --amber:     #C17E1A;
+  --amber-bg:  #FDF3E0;
+
+  /* Jerarquía de texto */
+  --g1: #1F3A5F;
+  --g2: #4A5E73;
+  --g3: #7D94A8;
+  --g4: #B0C0CC;
+
+  --border: rgba(31,58,95,.08);
+  --border-md: rgba(31,58,95,.14);
+  --shadow: 0 1px 3px rgba(31,58,95,.07);
+  --shadow-md: 0 4px 16px rgba(31,58,95,.10);
+  --shadow-lg: 0 8px 32px rgba(31,58,95,.14);
+
+  --radius: 14px;
+
+  /* shadcn compatibility */
+  --background: 30 33% 95%;
+  --foreground: 215 50% 25%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 50% 25%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 50% 25%;
+  --primary: 170 32% 51%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 170 30% 93%;
+  --secondary-foreground: 215 50% 25%;
+  --muted: 30 20% 91%;
+  --muted-foreground: 215 20% 47%;
+  --accent: 13 63% 62%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 6 65% 45%;
+  --destructive-foreground: 0 0% 100%;
+  --border-hsl: 215 30% 87%;
+  --input: 215 25% 90%;
+  --ring: 170 32% 51%;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  background: var(--beige);
+  color: var(--navy);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── CARD ── */
+.lolo-card {
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+/* ── BADGE ── */
+.lolo-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+}
+
+/* ── BUTTONS ── */
+.lolo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  font-family: 'Poppins', sans-serif;
+  transition: all .12s;
+  white-space: nowrap;
+}
+.lolo-btn-primary { background: var(--teal); color: #fff; }
+.lolo-btn-primary:hover { background: var(--teal-d); }
+.lolo-btn-outline { background: #fff; color: var(--navy); border: 1px solid rgba(31,58,95,.15); }
+.lolo-btn-outline:hover { background: var(--beige); }
+.lolo-btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(192,80,64,.2); }
+.lolo-btn-danger:hover { background: #f0d8d4; }
+.lolo-btn-ghost { background: transparent; color: var(--g2); border: none; }
+.lolo-btn-ghost:hover { background: var(--beige-d); }
+
+/* ── PAGE HEADER ── */
+.lolo-ph {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.lolo-ph-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -.2px;
+}
+.lolo-ph-sub {
+  font-size: 11.5px;
+  color: var(--g3);
+  margin-top: 2px;
+}
+
+/* ── SECTION LABEL ── */
+.lolo-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--g3);
+  margin-bottom: 10px;
+}
+
+/* ── KPI ROW ── */
+.lolo-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.lolo-kpi {
+  padding: 14px 16px;
+}
+.lolo-kpi-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--g3);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  margin-bottom: 4px;
+}
+.lolo-kpi-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -.5px;
+  line-height: 1.1;
+}
+.lolo-kpi-sub {
+  font-size: 11px;
+  color: var(--g3);
+  margin-top: 3px;
+}
+
+/* ── ALERTS ROW ── */
+.lolo-alerts {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.lolo-alert {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.lolo-alert-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ── PANELS ── */
+.lolo-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+.lolo-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 15px;
+  border-bottom: 1px solid rgba(31,58,95,.06);
+}
+.lolo-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--navy);
+}
+.lolo-panel-link {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--teal);
+  text-decoration: none;
+}
+.lolo-panel-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  border-bottom: .5px solid rgba(31,58,95,.05);
+  cursor: pointer;
+  transition: background .12s;
+  text-decoration: none;
+}
+.lolo-panel-row:last-child { border-bottom: none; }
+.lolo-panel-row:hover { background: var(--beige); }
+.lolo-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ── PROPERTY CARD METRICS ── */
+.lolo-prop-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: .5px solid var(--border);
+}
+.lolo-prop-metric {
+  padding: 14px 10px;
+  text-align: center;
+  border-right: .5px solid var(--border);
+  cursor: pointer;
+  transition: background .12s;
+  text-decoration: none;
+  display: block;
+}
+.lolo-prop-metric:last-child { border-right: none; }
+.lolo-prop-metric:hover { background: var(--beige); }
+.lolo-prop-metric-val {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.lolo-prop-metric-sub {
+  font-size: 9.5px;
+  color: var(--g3);
+  margin-top: 2px;
+}
+
+/* ── TABLE ── */
+.lolo-table { width: 100%; border-collapse: collapse; }
+.lolo-table th {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--g3);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.lolo-table td {
+  font-size: 12.5px;
+  color: var(--navy);
+  padding: 11px 14px;
+  border-bottom: .5px solid rgba(31,58,95,.05);
+}
+.lolo-table tr:last-child td { border-bottom: none; }
+.lolo-table tr:hover td { background: rgba(247,243,239,.7); }
+
+/* ── FORM ── */
+.lolo-form-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--g3);
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  margin-bottom: 5px;
+  display: block;
+}
+.lolo-form-input {
+  width: 100%;
+  height: 38px;
+  border: 1.5px solid rgba(31,58,95,.15);
+  border-radius: 9px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: var(--navy);
+  font-family: 'Poppins', sans-serif;
+  outline: none;
+  background: #fff;
+  transition: border-color .15s;
+}
+.lolo-form-input:focus { border-color: var(--teal); }
+
+/* ── SHIMMER SKELETON ── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+.animate-shimmer {
+  background: linear-gradient(90deg, #EDE8E3 25%, #E5DFD9 50%, #EDE8E3 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s linear infinite;
+  border-radius: 8px;
+}
+
+/* ── ROW SEPARATOR ── */
+.lolo-row-sep { position: relative; }
+.lolo-row-sep:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 56px; right: 0;
+  height: 1px;
+  background: rgba(31,58,95,.06);
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(31,58,95,.15); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(31,58,95,.25); }
+
+/* ── FOCUS ── */
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* ── SHADCN BORDER COMPAT ── */
+* { border-color: rgba(31,58,95,.08); }
+
+/* ── TAILWIND LOLO SHORTCUTS ── */
+.shadow-lolo-sm  { box-shadow: var(--shadow); }
+.shadow-lolo-md  { box-shadow: var(--shadow-md); }
+.shadow-lolo-lg  { box-shadow: var(--shadow-lg); }

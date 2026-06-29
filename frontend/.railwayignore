@@ -1,0 +1,4 @@
+node_modules
+.next/cache
+tsconfig.tsbuildinfo
+.env.local

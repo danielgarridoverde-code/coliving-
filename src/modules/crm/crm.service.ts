@@ -315,9 +315,9 @@ export class CrmService {
   async listSlots(roomId?: string, from?: string) {
     return this.db.withTenantReadClient(async (client) => {
       const params: unknown[] = [this.tenant.companyId];
-      let where = `company_id=$1 AND status IN ('AVAILABLE','BOOKED') AND slot_datetime >= now()`;
-      if (roomId) { params.push(roomId); where += ` AND room_id=$${params.length}`; }
-      if (from)   { params.push(from);   where += ` AND slot_datetime >= $${params.length}`; }
+      let where = `s.company_id=$1 AND s.status IN ('AVAILABLE','BOOKED') AND s.slot_datetime >= now()`;
+      if (roomId) { params.push(roomId); where += ` AND s.room_id=$${params.length}`; }
+      if (from)   { params.push(from);   where += ` AND s.slot_datetime >= $${params.length}`; }
       const { rows } = await client.query(
         `SELECT s.*, r.name AS room_name
            FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id

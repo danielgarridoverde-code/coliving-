@@ -208,6 +208,10 @@ tr:hover td{background:rgba(31,58,95,.015);}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="12" y1="11" x2="12" y2="15"/><line x1="10" y1="13" x2="14" y2="13"/></svg>
         Prospectos
       </button>
+      <button class="ni" data-page="agenda">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Agenda de Visitas
+      </button>
     </div>
     <div class="ng">
       <p class="nl">Operaciones</p>
@@ -771,11 +775,11 @@ function go(page, pushHistory=false){
   currentPage=page;
   const titles={dashboard:'Dashboard',propiedades:'Propiedades',residentes:'Residentes',
     prospectos:'Prospectos',tickets:'Tickets',mantenimiento:'Mantenimiento',
-    pagos:'Pagos',gastos:'Gastos',config:'Configuración',areas:'Áreas Comunes'};
+    pagos:'Pagos',gastos:'Gastos',config:'Configuración',areas:'Áreas Comunes',agenda:'Agenda de Visitas'};
   setBreadcrumb([{label:titles[page]||page}]);
   const fn={dashboard:pgDashboard,propiedades:pgPropiedades,residentes:pgResidentes,
     prospectos:pgProspectos,tickets:pgTickets,mantenimiento:pgMantenimiento,
-    pagos:pgPagos,gastos:pgGastos,config:pgConfig,areas:pgAreas,schedule:pgSchedule};
+    pagos:pgPagos,gastos:pgGastos,config:pgConfig,areas:pgAreas,schedule:pgSchedule,agenda:pgAgenda};
   if(fn[page]) document.getElementById('content').innerHTML=fn[page]();
   updateBackBtn();
 }
@@ -3595,6 +3599,11 @@ var _crmProspectos = null;
 var _crmLoading = false;
 var API_BACKEND = 'https://coliving-production.up.railway.app';
 
+function getCookie(name) {
+  const match = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+  return match ? decodeURIComponent(match[2]) : null;
+}
+
 async function loadProspectos(force=false) {
   if (_crmProspectos && !force) return _crmProspectos;
   _crmLoading = true;
@@ -3632,6 +3641,121 @@ function crmStatusLabel(s) {
     REJECTED:'<span style="background:rgba(224,122,95,.15);color:#c05030;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;">Rechazado</span>',
   };
   return map[s] || `<span style="background:rgba(31,58,95,.06);color:#1F3A5F;padding:3px 9px;border-radius:999px;font-size:10.5px;">${s}</span>`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// AGENDA DE VISITAS — admin crea/gestiona horarios disponibles
+// ══════════════════════════════════════════════════════════════════
+var _agendaSlots = null;
+
+async function loadAgendaSlots(force=false) {
+  if (_agendaSlots && !force) return _agendaSlots;
+  try {
+    const jwt = getCookie('coliving_session') || '';
+    const r = await fetch(API_BACKEND+'/api/v1/visit-slots', { headers: { Authorization: 'Bearer '+jwt } });
+    _agendaSlots = r.ok ? await r.json() : [];
+  } catch(e) { _agendaSlots = []; }
+  return _agendaSlots;
+}
+
+function pgAgenda(){
+  loadAgendaSlots().then(data => {
+    const el = document.getElementById('agenda-body');
+    if (el) el.innerHTML = buildAgendaList(data);
+  });
+
+  return `
+  <div class="ph">
+    <div>
+      <p class="ph-title">Agenda de Visitas</p>
+      <p class="ph-sub" id="agenda-count">Cargando...</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-o" onclick="loadAgendaSlots(true).then(d=>{document.getElementById('agenda-body').innerHTML=buildAgendaList(d);})">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
+        Actualizar
+      </button>
+      <button class="btn btn-p" onclick="openAddSlot()">+ Agregar slot de visita</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:16px 20px;margin-bottom:18px;background:rgba(91,170,157,.06);border:1.5px solid rgba(91,170,157,.15);">
+    <p style="font-size:12.5px;color:var(--dark);line-height:1.6;margin:0;">
+      <strong>¿Cómo funciona?</strong> Solo los aplicantes con <strong>score ≥ 65</strong> en el CRM ven estos horarios disponibles
+      en el formulario público para agendar su visita. Crea slots para los días y horas que puedas recibir gente —
+      idealmente cuando la habitación ya esté lista (limpia, pintada, sin residente).
+    </p>
+  </div>
+
+  <div id="agenda-body" style="display:flex;flex-direction:column;gap:10px;">
+    <div style="display:flex;gap:12px;align-items:center;justify-content:center;padding:40px;">
+      <div style="width:28px;height:28px;border:3px solid var(--primary);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
+      <span style="font-size:13px;color:var(--g2);">Cargando agenda...</span>
+    </div>
+  </div>`;
+}
+
+function buildAgendaList(slots) {
+  const cnt = document.getElementById('agenda-count');
+  const available = slots.filter(s=>s.status==='AVAILABLE').length;
+  const booked = slots.filter(s=>s.status==='BOOKED').length;
+  if (cnt) cnt.textContent = `${slots.length} slots · ${available} disponibles · ${booked} reservados`;
+
+  if (!slots.length) {
+    return `<div class="card" style="padding:40px;text-align:center;">
+      <p style="font-size:13px;color:var(--g2);margin-bottom:12px;">No hay slots de visita creados todavía</p>
+      <button class="btn btn-p" onclick="openAddSlot()">+ Crear el primer slot</button>
+    </div>`;
+  }
+
+  // Agrupar por fecha
+  const byDate = {};
+  slots.forEach(s => {
+    const d = new Date(s.slot_datetime);
+    const key = d.toISOString().slice(0,10);
+    if (!byDate[key]) byDate[key] = [];
+    byDate[key].push(s);
+  });
+
+  return Object.keys(byDate).sort().map(dateKey => {
+    const d = new Date(dateKey+'T12:00:00');
+    const dateLabel = d.toLocaleDateString('es-US', {weekday:'long', month:'long', day:'numeric'});
+    const daySlots = byDate[dateKey].sort((a,b)=> new Date(a.slot_datetime) - new Date(b.slot_datetime));
+
+    return `<div class="card" style="padding:16px 20px;">
+      <p style="font-size:13px;font-weight:700;color:var(--dark);margin-bottom:10px;text-transform:capitalize;">${dateLabel}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        ${daySlots.map(s => {
+          const t = new Date(s.slot_datetime);
+          const timeLabel = t.toLocaleTimeString('es-US', {hour:'numeric', minute:'2-digit'});
+          const isBooked = s.status === 'BOOKED';
+          return `<div style="display:flex;align-items:center;gap:8px;background:${isBooked?'rgba(224,122,95,.08)':'rgba(91,170,157,.08)'};border:1.5px solid ${isBooked?'rgba(224,122,95,.25)':'rgba(91,170,157,.25)'};border-radius:10px;padding:8px 12px;">
+            <div>
+              <p style="font-size:12.5px;font-weight:700;color:var(--dark);margin:0;">${timeLabel}</p>
+              <p style="font-size:10px;color:${isBooked?'#c05030':'#2a7a5a'};margin:1px 0 0;font-weight:600;">${isBooked?'Reservado':'Disponible'}${s.room_name?' · '+s.room_name:''}</p>
+            </div>
+            ${!isBooked?`<button onclick="deleteAgendaSlot('${s.id}')" style="background:none;border:none;cursor:pointer;color:rgba(31,58,95,.3);padding:2px;" title="Eliminar slot">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>`:''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function deleteAgendaSlot(id) {
+  openConfirm('¿Eliminar este slot?', 'Los aplicantes ya no podrán reservarlo.', async () => {
+    const jwt = getCookie('coliving_session')||'';
+    try {
+      await fetch(API_BACKEND+'/api/v1/visit-slots/'+id, { method:'DELETE', headers:{Authorization:'Bearer '+jwt} });
+      toast('Slot eliminado');
+    } catch(e) { toast('Error al eliminar'); }
+    loadAgendaSlots(true).then(d=>{
+      const el = document.getElementById('agenda-body');
+      if (el) el.innerHTML = buildAgendaList(d);
+    });
+  });
 }
 
 function pgProspectos(){
@@ -3808,6 +3932,12 @@ function openAddSlot() {
       });
       toast('Slot de visita agregado');
     } catch(e){ toast('Error al crear slot'); }
+    if (typeof loadAgendaSlots === 'function') {
+      loadAgendaSlots(true).then(d=>{
+        const el = document.getElementById('agenda-body');
+        if (el) el.innerHTML = buildAgendaList(d);
+      });
+    }
   });
 }
 

@@ -82,6 +82,8 @@ export class AppModule implements NestModule {
       .exclude(
         'api/v1/auth/login',
         { path: 'api/v1/apply', method: RequestMethod.POST },
+        { path: 'api/v1/company/default', method: RequestMethod.GET },
+        { path: 'api/v1/visit-slots/public', method: RequestMethod.GET },
       )
       .forRoutes('api/v1');
   }

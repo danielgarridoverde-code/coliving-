@@ -91,6 +91,31 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
   }
 }
 
+async function sendAdminSms(prospect: Record<string, unknown>, scored: ScoreResult): Promise<void> {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_SMS_FROM;
+  const to = process.env.ADMIN_SMS_TO;
+  if (!sid || !token || !from || !to) return; // silently skip until configured
+
+  const statusLabel = scored.auto_discard
+    ? `Descartado (${scored.discard_reason})`
+    : scored.qualified ? 'CALIFICADO' : 'Lista de espera';
+
+  const body = `LoLô Co-Living: Nueva aplicación de ${prospect.first_name} ${prospect.last_name}. Score: ${scored.score}/100 (${statusLabel}). Revisa el CRM en lolocoliving.com/admin-V1F.html`;
+
+  try {
+    const auth = Buffer.from(`${sid}:${token}`).toString('base64');
+    await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ From: from, To: to, Body: body }),
+    });
+  } catch (_) {
+    // Non-blocking — SMS failure never breaks the application submission
+  }
+}
+
 async function sendApplicantEmail(prospect: Record<string, unknown>, scored: ScoreResult): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || !prospect.email) return;
@@ -209,8 +234,9 @@ export class ApplyController {
       return rows[0];
     });
 
-    // Non-blocking emails — admin + applicant
+    // Non-blocking notifications — email + SMS to admin, email to applicant
     sendAdminEmail(prospect, scored).catch(() => {});
+    sendAdminSms(prospect, scored).catch(() => {});
     sendApplicantEmail(prospect, scored).catch(() => {});
 
     return {

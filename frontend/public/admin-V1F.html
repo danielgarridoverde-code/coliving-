@@ -3590,61 +3590,224 @@ function pgMantenimiento(){
   </div>`;
 }
 
-function pgProspectos(){
-  const statusOrder={APPROVED:0,VISITED:1,APPROVED_FOR_VISIT:2,NEW:3};
-  const sorted=[...D.prospectos].sort((a,b)=>(statusOrder[a.status]||9)-(statusOrder[b.status]||9));
-  return `
-  <div class="ph"><div><p class="ph-title">Prospectos</p><p class="ph-sub">${D.prospectos.length} en pipeline</p></div>
-    <button class="btn btn-p" onclick="addProspecto()">+ Nuevo prospecto</button></div>
-  <div class="card table-wrap">
-    <table>
-      <thead><tr><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Estado</th><th>Hab. interés</th><th>Notas</th><th>Acciones</th></tr></thead>
-      <tbody>${sorted.map(p=>`<tr>
-        <td style="font-weight:600;font-size:12.5px;">${p.name}</td>
-        <td style="font-size:12px;">${p.email}</td>
-        <td style="font-size:12px;">${p.phone}</td>
-        <td>${statusBadge(p.status)}</td>
-        <td>${p.room?roomBadge(p.room):'<span style="font-size:11px;color:var(--g3)">Por definir</span>'}</td>
-        <td style="font-size:11.5px;color:var(--g2);max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.notes}</td>
-        <td><div style="display:flex;gap:4px;">
-          <button class="btn btn-o" style="height:27px;font-size:11px;padding:0 9px;" onclick="editProspecto('${p.id}')">Editar</button>
-          <button class="btn btn-d" style="height:27px;font-size:11px;padding:0 9px;" onclick="deleteProspecto('${p.id}')">✕</button>
-        </div></td>
-      </tr>`).join('')}</tbody>
-    </table>
+// ── CRM: cache de prospectos cargados desde la API ──
+var _crmProspectos = null;
+var _crmLoading = false;
+var API_BACKEND = 'https://coliving-production.up.railway.app';
+
+async function loadProspectos(force=false) {
+  if (_crmProspectos && !force) return _crmProspectos;
+  _crmLoading = true;
+  try {
+    const jwt = getCookie('coliving_session') || '';
+    const r = await fetch(API_BACKEND+'/api/v1/prospects?limit=100', {
+      headers: { Authorization: 'Bearer '+jwt }
+    });
+    if (r.ok) { _crmProspectos = await r.json(); }
+    else { _crmProspectos = D.prospectos.map(p=>({...p,first_name:p.name?.split(' ')[0]||p.name,last_name:p.name?.split(' ').slice(1).join(' ')||'',score:p.score||50})); }
+  } catch(e) {
+    _crmProspectos = D.prospectos.map(p=>({...p,first_name:p.name?.split(' ')[0]||p.name,last_name:p.name?.split(' ').slice(1).join(' ')||'',score:p.score||50}));
+  }
+  _crmLoading = false;
+  return _crmProspectos;
+}
+
+function crmScoreBar(score, autoDiscard) {
+  if (autoDiscard) return '<span style="font-size:10px;font-weight:700;color:#E07A5F;">DESCARTADO</span>';
+  const s = Math.round(score||0);
+  const color = s>=65?'#5BAA9D':s>=40?'#F5C840':'#E07A5F';
+  const filled = Math.round(s/10);
+  return `<div style="display:flex;align-items:center;gap:6px;">
+    <span style="font-size:12px;font-weight:700;color:${color};">${s}</span>
+    <div style="display:flex;gap:2px;">${Array.from({length:10},(_,i)=>`<div style="width:5px;height:10px;border-radius:1px;background:${i<filled?color:'rgba(31,58,95,.1)'};"></div>`).join('')}</div>
   </div>`;
 }
 
-function addProspecto(){
-  openModal('Nuevo prospecto',`
-    <div class="form-row"><p class="form-label">Nombre completo</p><input class="form-input" id="np-name" placeholder="Nombre"></div>
-    <div class="form-grid">
-      <div class="form-row"><p class="form-label">Email</p><input class="form-input" id="np-email" placeholder="email@mail.com"></div>
-      <div class="form-row"><p class="form-label">Teléfono</p><input class="form-input" id="np-phone" placeholder="+1 786..."></div>
-    </div>
-    <div class="form-row"><p class="form-label">Notas</p><input class="form-input" id="np-notes" placeholder="Intereses, comentarios..."></div>
-  `,()=>{
-    D.prospectos.push({id:uid(),name:document.getElementById('np-name').value,email:document.getElementById('np-email').value,phone:document.getElementById('np-phone').value,status:'NEW',room:null,notes:document.getElementById('np-notes').value});
-    go('prospectos'); toast('Prospecto creado');
-  });
+function crmStatusLabel(s) {
+  const map = {
+    NEW:'<span style="background:rgba(31,58,95,.08);color:#1F3A5F;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;">Nuevo</span>',
+    APPROVED_FOR_VISIT:'<span style="background:rgba(245,200,70,.15);color:#8a6800;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;">Visita agend.</span>',
+    VISITED:'<span style="background:rgba(91,170,157,.15);color:#2a7a5a;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;">Visitado</span>',
+    APPROVED:'<span style="background:rgba(91,170,157,.25);color:#1a5a3a;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;">Aprobado</span>',
+    REJECTED:'<span style="background:rgba(224,122,95,.15);color:#c05030;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;">Rechazado</span>',
+  };
+  return map[s] || `<span style="background:rgba(31,58,95,.06);color:#1F3A5F;padding:3px 9px;border-radius:999px;font-size:10.5px;">${s}</span>`;
 }
 
-function editProspecto(id){
-  const p=D.prospectos.find(x=>x.id===id);
-  openModal('Editar prospecto',`
-    <div class="form-row"><p class="form-label">Nombre</p><input class="form-input" id="ep2-name" value="${p.name}"></div>
-    <div class="form-row"><p class="form-label">Estado</p><select class="form-select" id="ep2-status">
-      <option value="NEW" ${p.status==='NEW'?'selected':''}>Nuevo</option>
-      <option value="APPROVED_FOR_VISIT" ${p.status==='APPROVED_FOR_VISIT'?'selected':''}>Visita agendada</option>
-      <option value="VISITED" ${p.status==='VISITED'?'selected':''}>Visitado</option>
-      <option value="APPROVED" ${p.status==='APPROVED'?'selected':''}>Aprobado</option>
-    </select></div>
-    <div class="form-row"><p class="form-label">Notas</p><input class="form-input" id="ep2-notes" value="${p.notes}"></div>
-  `,()=>{
-    p.name=document.getElementById('ep2-name').value;
-    p.status=document.getElementById('ep2-status').value;
-    p.notes=document.getElementById('ep2-notes').value;
-    go('prospectos'); toast('Prospecto actualizado');
+function pgProspectos(){
+  // Inicia carga async y muestra skeleton
+  loadProspectos().then(data => {
+    const el = document.getElementById('crm-body');
+    if (!el) return;
+    el.innerHTML = buildCrmKanban(data);
+  });
+
+  const cols = [
+    {key:'NEW', label:'Nuevos', color:'#1F3A5F'},
+    {key:'APPROVED_FOR_VISIT', label:'Visita agendada', color:'#F5C840'},
+    {key:'VISITED', label:'Visitados', color:'#5BAA9D'},
+    {key:'APPROVED', label:'Aprobados', color:'#2a7a5a'},
+    {key:'REJECTED', label:'Rechazados', color:'#E07A5F'},
+  ];
+
+  return `
+  <div class="ph">
+    <div>
+      <p class="ph-title">CRM — Aplicantes</p>
+      <p class="ph-sub" id="crm-count">Cargando...</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-o" onclick="loadProspectos(true).then(d=>{document.getElementById('crm-body').innerHTML=buildCrmKanban(d);})">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
+        Actualizar
+      </button>
+      <button class="btn btn-p" onclick="openAddSlot()">+ Agregar slot de visita</button>
+    </div>
+  </div>
+
+  <!-- Resumen rápido -->
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px;" id="crm-summary">
+    ${cols.map(c=>`<div class="card" style="padding:12px 14px;">
+      <p style="font-size:11px;color:var(--g2);margin-bottom:4px;">${c.label}</p>
+      <p style="font-size:22px;font-weight:800;color:${c.color};" id="crm-cnt-${c.key}">—</p>
+    </div>`).join('')}
+  </div>
+
+  <!-- Kanban body -->
+  <div id="crm-body" style="display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;min-height:300px;">
+    <div style="display:flex;gap:12px;align-items:center;justify-content:center;width:100%;">
+      <div style="width:28px;height:28px;border:3px solid var(--primary);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
+      <span style="font-size:13px;color:var(--g2);">Cargando prospectos...</span>
+    </div>
+  </div>`;
+}
+
+function buildCrmKanban(data) {
+  const cols = [
+    {key:'NEW', label:'Nuevos', color:'#1F3A5F', bg:'rgba(31,58,95,.05)'},
+    {key:'APPROVED_FOR_VISIT', label:'Visita agendada', color:'#F5C840', bg:'rgba(245,200,70,.06)'},
+    {key:'VISITED', label:'Visitados', color:'#5BAA9D', bg:'rgba(91,170,157,.06)'},
+    {key:'APPROVED', label:'Aprobados', color:'#2a7a5a', bg:'rgba(91,170,157,.1)'},
+    {key:'REJECTED', label:'Rechazados', color:'#E07A5F', bg:'rgba(224,122,95,.05)'},
+  ];
+
+  // Actualizar contadores
+  cols.forEach(c=>{
+    const cnt=document.getElementById('crm-cnt-'+c.key);
+    if(cnt) cnt.textContent=data.filter(p=>p.status===c.key).length;
+  });
+  const el=document.getElementById('crm-count');
+  if(el) el.textContent=`${data.length} en pipeline · ${data.filter(p=>p.score>=65&&!p.auto_discard).length} calificados`;
+
+  return cols.map(col=>{
+    const prospects = data.filter(p=>p.status===col.key);
+    return `<div style="flex:0 0 230px;background:${col.bg};border-radius:14px;padding:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+        <span style="font-size:11.5px;font-weight:700;color:${col.color};letter-spacing:.4px;text-transform:uppercase;">${col.label}</span>
+        <span style="background:${col.color};color:white;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;">${prospects.length}</span>
+      </div>
+      ${prospects.length===0
+        ? '<p style="font-size:11px;color:var(--g3);text-align:center;padding:20px 0;">Sin prospectos</p>'
+        : prospects.map(p=>`
+        <div style="background:white;border-radius:12px;padding:12px;margin-bottom:8px;box-shadow:0 1px 4px rgba(31,58,95,.07);cursor:pointer;" onclick="openProspectDetail('${p.id}')">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px;">
+            <p style="font-size:12.5px;font-weight:700;color:var(--dark);line-height:1.3;">${p.first_name||p.name} ${p.last_name||''}</p>
+            ${p.occupancy_type==='COUPLE'?'<span style="font-size:9px;background:rgba(91,170,157,.15);color:#2a7a5a;padding:2px 7px;border-radius:999px;font-weight:700;flex-shrink:0;margin-left:4px;">Pareja</span>':''}
+          </div>
+          ${p.employer?`<p style="font-size:11px;color:var(--g2);margin-bottom:6px;">${p.employer}</p>`:''}
+          ${crmScoreBar(p.score, p.auto_discard)}
+          ${p.auto_discard?`<p style="font-size:10px;color:#E07A5F;margin-top:4px;font-weight:600;">Motivo: ${p.discard_reason||'—'}</p>`:''}
+          <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;">
+            ${col.key==='NEW'&&!p.auto_discard&&(p.score||0)>=65?`<button class="btn btn-p" style="height:24px;font-size:10px;padding:0 8px;" onclick="event.stopPropagation();crmSetStatus('${p.id}','APPROVED_FOR_VISIT')">Ofrecer visita</button>`:''}
+            ${col.key==='NEW'||col.key==='APPROVED_FOR_VISIT'?`<button class="btn btn-d" style="height:24px;font-size:10px;padding:0 8px;" onclick="event.stopPropagation();crmSetStatus('${p.id}','REJECTED')">Rechazar</button>`:''}
+            ${col.key==='VISITED'?`<button class="btn btn-p" style="height:24px;font-size:10px;padding:0 8px;" onclick="event.stopPropagation();crmSetStatus('${p.id}','APPROVED')">Aprobar</button>`:''}
+          </div>
+        </div>`).join('')}
+    </div>`;
+  }).join('');
+}
+
+async function crmSetStatus(id, status) {
+  const jwt = getCookie('coliving_session')||'';
+  try {
+    await fetch(API_BACKEND+'/api/v1/prospects/'+id+'/status', {
+      method:'PATCH',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt},
+      body:JSON.stringify({status})
+    });
+  } catch(e){}
+  _crmProspectos=null;
+  loadProspectos(true).then(d=>{
+    const el=document.getElementById('crm-body');
+    if(el) el.innerHTML=buildCrmKanban(d);
+  });
+  toast('Estado actualizado');
+}
+
+function openProspectDetail(id) {
+  if(!_crmProspectos) return;
+  const p=_crmProspectos.find(x=>x.id===id);
+  if(!p) return;
+  const bk=p.score_breakdown||{};
+  const bkRows=Object.entries(bk).map(([k,v])=>`<tr><td style="font-size:12px;color:var(--g2);padding:4px 0;">${k}</td><td style="font-size:12px;font-weight:700;color:${v>0?'#2a7a5a':'#E07A5F'};text-align:right;">+${v} pts</td></tr>`).join('');
+  openModal(`${p.first_name||p.name} ${p.last_name||''}`,`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+      <div><p style="font-size:10.5px;color:var(--g2);margin-bottom:3px;">EMAIL</p><p style="font-size:13px;font-weight:600;">${p.email||'—'}</p></div>
+      <div><p style="font-size:10.5px;color:var(--g2);margin-bottom:3px;">TELÉFONO</p><p style="font-size:13px;font-weight:600;">${p.phone||'—'}</p></div>
+      <div><p style="font-size:10.5px;color:var(--g2);margin-bottom:3px;">EMPLEADOR</p><p style="font-size:13px;font-weight:600;">${p.employer||'—'}</p></div>
+      <div><p style="font-size:10.5px;color:var(--g2);margin-bottom:3px;">INGRESO/MES</p><p style="font-size:13px;font-weight:600;">${p.monthly_income?'$'+p.monthly_income:'—'}</p></div>
+      <div><p style="font-size:10.5px;color:var(--g2);margin-bottom:3px;">OCUPACIÓN</p><p style="font-size:13px;font-weight:600;">${p.occupancy_type||'SINGLE'}</p></div>
+      <div><p style="font-size:10.5px;color:var(--g2);margin-bottom:3px;">ENTRADA DESEADA</p><p style="font-size:13px;font-weight:600;">${p.desired_move_in||'—'}</p></div>
+    </div>
+    <div style="background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:10px;">
+      <p style="font-size:11px;font-weight:700;color:var(--g2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">Desglose del score</p>
+      <table style="width:100%;">${bkRows||'<tr><td style="font-size:12px;color:var(--g3);">No disponible</td></tr>'}</table>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(31,58,95,.08);display:flex;align-items:center;gap:8px;">
+        <span style="font-size:14px;font-weight:800;color:${(p.score||0)>=65?'#2a7a5a':'#E07A5F'};">${p.score||0}/100</span>
+        <span style="font-size:11px;color:var(--g2);">${(p.score||0)>=65?'Calificado para visita':'No calificado'}</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      ${(p.score||0)>=65&&!p.auto_discard&&p.status==='NEW'?`<button class="btn btn-p" onclick="crmSetStatus('${p.id}','APPROVED_FOR_VISIT');closeModal()">Ofrecer visita</button>`:''}
+      ${p.status!=='REJECTED'?`<button class="btn btn-d" onclick="crmSetStatus('${p.id}','REJECTED');closeModal()">Rechazar</button>`:''}
+      ${p.status==='VISITED'?`<button class="btn btn-p" onclick="crmSetStatus('${p.id}','APPROVED');closeModal()">Aprobar residencia</button>`:''}
+    </div>
+  `);
+}
+
+function openAddSlot() {
+  // Generar opciones de fecha (próximos 30 días)
+  const opts=[];
+  for(let i=1;i<=30;i++){
+    const d=new Date(); d.setDate(d.getDate()+i);
+    if(d.getDay()===0) continue; // skip sundays
+    const iso=d.toISOString().slice(0,10);
+    opts.push(`<option value="${iso}">${d.toLocaleDateString('es-US',{weekday:'short',month:'short',day:'numeric'})}</option>`);
+  }
+  openModal('Agregar slot de visita',`
+    <div class="form-grid">
+      <div class="form-row"><p class="form-label">Fecha</p><select class="form-select" id="sl-date">${opts.join('')}</select></div>
+      <div class="form-row"><p class="form-label">Hora</p><select class="form-select" id="sl-time">
+        <option value="10:00">10:00 AM</option><option value="11:00">11:00 AM</option>
+        <option value="14:00">2:00 PM</option><option value="15:00">3:00 PM</option>
+        <option value="17:00">5:00 PM</option><option value="18:00">6:00 PM</option>
+        <option value="19:00">7:00 PM</option>
+      </select></div>
+    </div>
+    <div class="form-row"><p class="form-label">Notas (opcional)</p><input class="form-input" id="sl-notes" placeholder="Ej. Habitación A disponible"></div>
+  `,async ()=>{
+    const date=document.getElementById('sl-date').value;
+    const time=document.getElementById('sl-time').value;
+    const notes=document.getElementById('sl-notes').value;
+    const jwt=getCookie('coliving_session')||'';
+    try {
+      await fetch(API_BACKEND+'/api/v1/visit-slots',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt},
+        body:JSON.stringify({slot_datetime:`${date}T${time}:00`,notes})
+      });
+      toast('Slot de visita agregado');
+    } catch(e){ toast('Error al crear slot'); }
   });
 }
 

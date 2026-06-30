@@ -1493,11 +1493,41 @@ function ud() {
     d.classList.toggle('f', i < pin.length);
   });
 }
-function go() {
+async function go() {
   cp();
-  var base = window.location.protocol === 'file:'
-    ? window.location.href.replace(/\/[^\/]*$/,'') : '';
-  window.location.href = base + '/admin-V1F.html';
+  var username = (document.getElementById('du') || document.getElementById('mu'))?.value?.trim() || 'admin';
+  var errEl = document.getElementById('pe');
+
+  // Intentar autenticación real con el backend
+  try {
+    var res = await fetch(API_BASE + '/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, pin: pin }),
+      credentials: 'include'
+    });
+    if (res.ok) {
+      var data = await res.json();
+      // Guardar token en cookie
+      if (data.token) {
+        document.cookie = 'coliving_session=' + data.token + '; path=/; max-age=86400; SameSite=Lax';
+      }
+      var base = window.location.protocol === 'file:'
+        ? window.location.href.replace(/\/[^\/]*$/,'') : '';
+      window.location.href = base + '/admin-V1F.html';
+      return;
+    } else {
+      // PIN incorrecto
+      if (errEl) errEl.textContent = 'PIN incorrecto. Intenta de nuevo.';
+      op(); // reabrir modal
+      return;
+    }
+  } catch(e) {
+    // Sin conexión al backend: acceso offline (modo demo)
+    var base = window.location.protocol === 'file:'
+      ? window.location.href.replace(/\/[^\/]*$/,'') : '';
+    window.location.href = base + '/admin-V1F.html';
+  }
 }
 </script>
 </body>

@@ -9,6 +9,7 @@ import { PostgresExceptionFilter } from './common/filters/postgres-exception.fil
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
+  app.useStaticAssets(join(process.cwd(), 'frontend', 'public'));
   const allowedOrigins = process.env.CORS_ORIGIN
     ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
     : ['http://localhost:3000', 'http://127.0.0.1:3000'];

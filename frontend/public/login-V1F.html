@@ -1496,8 +1496,14 @@ function ud() {
 async function go() {
   var submittedPin = pin;
   cp();
-  var username = (document.getElementById('du') || document.getElementById('mu'))?.value?.trim() || 'admin';
+  var usernameEl = document.getElementById('du') || document.getElementById('mu');
+  var username = usernameEl ? usernameEl.value.trim() : '';
   var errEl = document.getElementById('pe');
+  if (!username) {
+    if (errEl) errEl.textContent = 'Ingresa tu usuario o correo.';
+    op();
+    return;
+  }
 
   try {
     var res = await fetch(API_BASE + '/api/v1/auth/login', {

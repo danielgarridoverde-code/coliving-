@@ -4648,6 +4648,32 @@ function cerrarSesion(){
   );
 }
 
+// ── Auth Guard ─────────────────────────────────────────────────
+(function checkAdminAuth(){
+  var jwt = getCookie('coliving_session') || '';
+  if (!jwt) {
+    window.location.replace('/login-V1F.html');
+    return;
+  }
+  // Decode JWT payload to verify role (no signature check — backend validates on each API call)
+  try {
+    var payload = JSON.parse(atob(jwt.split('.')[1]));
+    // Check expiry
+    if (payload.exp && Date.now() / 1000 > payload.exp) {
+      window.location.replace('/login-V1F.html');
+      return;
+    }
+    // Only ADMIN and OWNER can access this panel
+    if (payload.role !== 'ADMIN' && payload.role !== 'OWNER') {
+      window.location.replace('/login-V1F.html');
+      return;
+    }
+  } catch(e) {
+    window.location.replace('/login-V1F.html');
+    return;
+  }
+})();
+
 // INIT
 go('dashboard');
 

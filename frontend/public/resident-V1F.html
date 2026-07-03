@@ -891,16 +891,95 @@ function registrarVisita(){
    MOTOR DE RESERVAS — COCINA + LAVANDERÍA
    ══════════════════════════════════════════ */
 
-// ── Configuración global ──────────────────
-var ME = 'C'; // Habitación actual (Katheri)
-var TODAY = '2026-06-26'; // Jueves
-var WEEK = ['2026-06-23','2026-06-24','2026-06-25','2026-06-26','2026-06-27','2026-06-28','2026-06-29'];
+// ── API ───────────────────────────────────
+var API_BASE = 'https://coliving-production.up.railway.app';
+function getToken(){try{var id=JSON.parse(localStorage.getItem('lolo_identity')||'null');return id&&id.token?id.token:null;}catch(e){return null;}}
+
+// ── Configuración global (se sobreescribe en initResidentPortal) ──
+var ME = '';
+var TODAY = '';
+var WEEK = [];
 var DAY_NAMES = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-var DAY_FULL = ['Lunes 23 jun','Martes 24 jun','Miércoles 25 jun','Jueves 26 jun','Viernes 27 jun','Sábado 28 jun','Domingo 29 jun'];
+var DAY_FULL = [];
 
 // Política de parejas: B y E comparten cuota PRIME
 var COUPLES = {'B':'E','E':'B'};
 var RESIDENT_NAMES = {'A':'Leibniz','B':'Rodolfo','C':'Katheri','D':'Liliana','E':'Rodman','F':'José'};
+
+// IDs de reservas activas → necesarios para cancelar via API
+var CK_IDS = {};
+var LND_IDS = {};
+
+function _padD(n){return String(n).padStart(2,'0');}
+function _todayStr(){var d=new Date();return d.getFullYear()+'-'+_padD(d.getMonth()+1)+'-'+_padD(d.getDate());}
+function _computeWeek(){
+  var now=new Date(),day=now.getDay(),mon=new Date(now);
+  mon.setDate(now.getDate()-((day+6)%7));
+  var MNAMES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  var DN=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+  var DF=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+  var week=[],dayNames=[],dayFull=[];
+  for(var i=0;i<7;i++){
+    var d=new Date(mon);d.setDate(mon.getDate()+i);
+    week.push(d.getFullYear()+'-'+_padD(d.getMonth()+1)+'-'+_padD(d.getDate()));
+    dayNames.push(DN[i]);
+    dayFull.push(DF[i]+' '+d.getDate()+' '+MNAMES[d.getMonth()]);
+  }
+  return {week:week,dayNames:dayNames,dayFull:dayFull};
+}
+
+async function refreshBookings(){
+  var token=getToken();
+  if(!token||!ME) return;
+  var weekStart=WEEK[0]||_todayStr();
+  try{
+    var ckRes=await fetch(API_BASE+'/api/v1/resource-bookings?resource_type=KITCHEN&week_start='+weekStart,{headers:{Authorization:'Bearer '+token}});
+    if(ckRes.ok){
+      var ckRows=await ckRes.json();
+      CK={};CK_IDS={};
+      ckRows.forEach(function(r){
+        var date=r.start_time.slice(0,10),key=date+'_'+r.block_id;
+        CK[key]=r.room_name;CK_IDS[key]=r.id;
+        if(r.room_name&&r.resident_first_name) RESIDENT_NAMES[r.room_name]=r.resident_first_name;
+      });
+    }
+    var lndRes=await fetch(API_BASE+'/api/v1/resource-bookings?resource_type=LAUNDRY&week_start='+weekStart,{headers:{Authorization:'Bearer '+token}});
+    if(lndRes.ok){
+      var lndRows=await lndRes.json();
+      LND={};LND_IDS={};
+      lndRows.forEach(function(r){
+        var date=r.start_time.slice(0,10),key=date+'_'+r.block_id;
+        LND[key]={r:r.room_name,c:r.load_count};LND_IDS[key]=r.id;
+        if(r.room_name&&r.resident_first_name) RESIDENT_NAMES[r.room_name]=r.resident_first_name;
+      });
+    }
+  }catch(e){console.warn('refreshBookings error',e);}
+}
+
+async function initResidentPortal(){
+  // Leer identidad guardada en login
+  try{
+    var identity=JSON.parse(localStorage.getItem('lolo_identity')||'null');
+    if(identity&&identity.room_name){
+      ME=identity.room_name;
+      if(identity.first_name&&RESIDENTS[ME]) RESIDENTS[ME].fname=identity.first_name;
+      // Redirigir a login si no hay token válido
+      if(!identity.token){window.location.href='/login-V1F.html';return;}
+    } else {
+      // Sin identidad: redirigir al login
+      window.location.href='/login-V1F.html';return;
+    }
+  }catch(e){window.location.href='/login-V1F.html';return;}
+
+  // Computar semana real
+  var computed=_computeWeek();
+  WEEK=computed.week;DAY_NAMES=computed.dayNames;DAY_FULL=computed.dayFull;
+  TODAY=_todayStr();
+  ckSelectedDay=TODAY;lndSelectedDay=TODAY;
+
+  // Cargar reservas reales desde backend
+  await refreshBookings();
+}
 
 // ── Bloques de Cocina (11 por día) ────────
 var CK_BLOCKS = [
@@ -917,24 +996,8 @@ var CK_BLOCKS = [
   {id:'k10',label:'9:00 – 10:30 pm ⭐',prime:true}
 ];
 
-// ── Reservas de Cocina ────────────────────
-// Clave: 'fecha_blockId' → habitación
-var CK = {
-  // Lun 23
-  '2026-06-23_k1':'A', '2026-06-23_k4':'D', '2026-06-23_k8':'F',
-  // Mar 24
-  '2026-06-24_k2':'B', '2026-06-24_k4':'A', '2026-06-24_k7':'D', '2026-06-24_k9':'E',
-  // Mié 25
-  '2026-06-25_k1':'F', '2026-06-25_k5':'A', '2026-06-25_k7':'B', '2026-06-25_k8':'C',
-  // Jue 26 (hoy)
-  '2026-06-26_k0':'A', '2026-06-26_k3':'F', '2026-06-26_k9':'D',
-  // Vie 27
-  '2026-06-27_k2':'E', '2026-06-27_k4':'B', '2026-06-27_k8':'A',
-  // Sáb 28
-  '2026-06-28_k1':'D', '2026-06-28_k8':'F', '2026-06-28_k10':'B',
-  // Dom 29
-  '2026-06-29_k4':'A', '2026-06-29_k7':'E'
-};
+// ── Reservas de Cocina (cargadas desde API en initResidentPortal) ─
+var CK = {};
 
 // ── Bloques de Lavandería (2.5h por bloque) ──
 var LND_BLOCKS = [
@@ -948,27 +1011,15 @@ var LND_BLOCKS = [
 // Máx 4 cargas/semana · 1 carga = 1 bloque (2h) · 2 cargas = 2 bloques consecutivos (4h)
 var LND_MAX_CARGAS_SEMANA = 4;
 
-// ── Reservas de Lavandería ────────────────
-// LND: clave 'fecha_blockId' → {room, cargas}
-// cargas=1 (2h) o cargas=2 (4h = 2 bloques consecutivos marcados)
-var LND = {
-  '2026-06-23_l2':{r:'A',c:1}, '2026-06-23_l4':{r:'D',c:1},
-  '2026-06-24_l0':{r:'B',c:2}, '2026-06-24_l1':{r:'B',c:2}, // B reservó 2 cargas (l0+l1)
-  '2026-06-24_l3':{r:'F',c:1},
-  '2026-06-25_l1':{r:'C',c:1},  // Katheri ya tiene Mié
-  '2026-06-25_l4':{r:'E',c:1},
-  '2026-06-26_l0':{r:'A',c:1}, '2026-06-26_l2':{r:'F',c:1},
-  '2026-06-27_l1':{r:'D',c:1}, '2026-06-27_l3':{r:'B',c:1},
-  '2026-06-28_l4':{r:'E',c:1},
-  '2026-06-29_l2':{r:'A',c:1}
-};
+// ── Reservas de Lavandería (cargadas desde API en initResidentPortal) ─
+var LND = {};
 // Helper: get room from LND entry
 function lndRoom(entry){ return entry&&typeof entry==='object'?entry.r:entry; }
 function lndCargas(entry){ return entry&&typeof entry==='object'?entry.c:1; }
 
 // ── Estado de sesión reservas ─────────────
-var ckSelectedDay = TODAY;
-var lndSelectedDay = TODAY;
+var ckSelectedDay = '';
+var lndSelectedDay = '';
 var ckPendingBlock = null;
 var ckPendingVarios = false;
 var lndPendingSlot = null;
@@ -1209,23 +1260,24 @@ function renderCocinaBlocks(){
   });
 }
 
-function ckCancelBlock(date, blockId){
-  if(CK[date+'_'+blockId]===ME){
-    delete CK[date+'_'+blockId];
-    showToast('Turno liberado. El sistema notificará a los demás.','ok');
-    renderCocina();
-  }
+async function ckCancelBlock(date, blockId){
+  var key=date+'_'+blockId;
+  if(CK[key]!==ME) return;
+  var id=CK_IDS[key];
+  if(!id){showToast('No se encontró la reserva','err');return;}
+  var token=getToken();
+  try{
+    var res=await fetch(API_BASE+'/api/v1/resource-bookings/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+token}});
+    if(res.ok){await refreshBookings();renderCocina();showToast('Turno liberado. El espacio quedó disponible.','ok');}
+    else showToast('Error al cancelar','err');
+  }catch(e){showToast('Error de conexión','err');}
 }
 
-function cancelarCocina(){
-  // Cancelar el próximo turno activo
-  var myBlocks = ckGetMyBlocks();
-  if(myBlocks.length>0){
-    var m = myBlocks[0];
-    delete CK[m.date+'_'+m.block.id];
-    showToast('Turno liberado correctamente','ok');
-    renderCocina();
-  }
+async function cancelarCocina(){
+  var myBlocks=ckGetMyBlocks();
+  if(myBlocks.length===0) return;
+  var m=myBlocks[0];
+  await ckCancelBlock(m.date,m.block.id);
 }
 
 function ckOpenModal(blockId){
@@ -1305,27 +1357,26 @@ function setCookDays(varios){
   }
 }
 
-function confirmarCocina(){
+async function confirmarCocina(){
   if(!ckPendingBlock) return;
-  CK[ckSelectedDay+'_'+ckPendingBlock] = ME;
-  // Si varios días y hay bloque siguiente libre
-  if(ckPendingVarios){
-    var blockIdx = CK_BLOCKS.findIndex(function(b){return b.id===ckPendingBlock;});
-    var nextBlock = CK_BLOCKS[blockIdx+1];
-    if(nextBlock && !CK[ckSelectedDay+'_'+nextBlock.id]){
-      CK[ckSelectedDay+'_'+nextBlock.id] = ME;
-      showToast('✓ 2 bloques reservados (3h) — Cocina para varios días','ok');
-    } else {
-      showToast('✓ Turno reservado en Cocina','ok');
-    }
-  } else {
-    showToast('✓ Turno reservado en Cocina','ok');
-  }
+  var token=getToken();
+  if(!token){showToast('Sesión expirada, vuelve a iniciar sesión','err');return;}
+  var wasVarios=ckPendingVarios;
   closeCkModal();
-  renderCocina();
-  // Actualizar home
-  var hs = document.getElementById('home-cocina-status');
-  if(hs) hs.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Turno confirmado</p>';
+  try{
+    var res=await fetch(API_BASE+'/api/v1/resource-bookings',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({resource_type:'KITCHEN',date:ckSelectedDay,block_id:ckPendingBlock,extended:wasVarios})
+    });
+    var data=await res.json();
+    if(!res.ok){showToast(data.message||'Error al reservar','err');return;}
+    await refreshBookings();
+    renderCocina();
+    showToast(wasVarios&&data.extension?'✓ 2 bloques reservados (3h)':'✓ Turno reservado en Cocina','ok');
+    var hs=document.getElementById('home-cocina-status');
+    if(hs) hs.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Turno confirmado</p>';
+  }catch(e){showToast('Error de conexión','err');}
 }
 
 function closeCkModal(){
@@ -1473,12 +1524,15 @@ function renderLavanderiaBlocks(){
   });
 }
 
-function lndCancelBooking(key){
-  if(key&&LND[key]){
-    delete LND[key];
-    showToast('Reserva de lavandería cancelada','ok');
-    renderLavanderia();
-  }
+async function lndCancelBooking(key){
+  var id=LND_IDS[key];
+  if(!id){showToast('No se encontró la reserva','err');return;}
+  var token=getToken();
+  try{
+    var res=await fetch(API_BASE+'/api/v1/resource-bookings/'+id,{method:'DELETE',headers:{Authorization:'Bearer '+token}});
+    if(res.ok){await refreshBookings();renderLavanderia();showToast('Reserva de lavandería cancelada','ok');}
+    else showToast('Error al cancelar','err');
+  }catch(e){showToast('Error de conexión','err');}
 }
 
 function selLndCargas(n){
@@ -1541,28 +1595,26 @@ function lndOpenModal(blockId){
   }
 }
 
-function confirmarLavanderia(){
+async function confirmarLavanderia(){
   if(!lndPendingSlot)return;
-  var b=LND_BLOCKS.filter(function(x){return x.id===lndPendingSlot;})[0];
-  var bIdx=LND_BLOCKS.indexOf(b);
-  var cargasUsadas=lndGetMyLoadsThisWeek();
-
-  if(cargasUsadas+lndPendingCargas>LND_MAX_CARGAS_SEMANA){
-    showToast('Has alcanzado el límite de '+LND_MAX_CARGAS_SEMANA+' cargas esta semana','err');
-    return;
-  }
-
-  // Reservar 1 o 2 bloques
-  LND[lndSelectedDay+'_'+b.id]={r:ME,c:lndPendingCargas};
-  if(lndPendingCargas===2&&bIdx<LND_BLOCKS.length-1){
-    LND[lndSelectedDay+'_'+LND_BLOCKS[bIdx+1].id]={r:ME,c:0}; // c=0 = bloque de extensión
-  }
-
-  showToast('✓ Lavandería reservada · '+lndPendingCargas+' carga'+(lndPendingCargas>1?'s':''),'ok');
+  var token=getToken();
+  if(!token){showToast('Sesión expirada, vuelve a iniciar sesión','err');return;}
+  var cargas=lndPendingCargas;
   closeLndModal();
-  renderLavanderia();
-  var hs=document.getElementById('home-lnd-status');
-  if(hs) hs.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Turno confirmado</p>';
+  try{
+    var res=await fetch(API_BASE+'/api/v1/resource-bookings',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({resource_type:'LAUNDRY',date:lndSelectedDay,block_id:lndPendingSlot,extended:cargas===2})
+    });
+    var data=await res.json();
+    if(!res.ok){showToast(data.message||'Error al reservar','err');return;}
+    await refreshBookings();
+    renderLavanderia();
+    showToast('✓ Lavandería reservada · '+cargas+' carga'+(cargas>1?'s':''),'ok');
+    var hs=document.getElementById('home-lnd-status');
+    if(hs) hs.innerHTML='<div style="width:5px;height:5px;border-radius:50%;background:var(--teal);"></div><p style="font-size:10.5px;font-weight:500;color:var(--teal);">Turno confirmado</p>';
+  }catch(e){showToast('Error de conexión','err');}
 }
 
 function closeLndModal(){
@@ -1694,10 +1746,12 @@ var RESIDENTS={
 var ACTIVE_R = RESIDENTS['C']; // default
 
 function applyResident(){
-  var h=window.location.hash.replace('#room=','').replace('#','');
-  var r=(h&&RESIDENTS[h])?h:'C';
-  if(!RESIDENTS[r]) r='C';
+  // Prioridad: identity de localStorage → hash de URL → fallback C
+  var r='C';
+  try{var id=JSON.parse(localStorage.getItem('lolo_identity')||'null');if(id&&id.room_name&&RESIDENTS[id.room_name])r=id.room_name;}catch(e){}
+  if(r==='C'){var h=window.location.hash.replace('#room=','').replace('#','');if(h&&RESIDENTS[h])r=h;}
   var R=RESIDENTS[r];
+  ME=r;
   ACTIVE_R=R;
   // Title
   document.title='LoLô · '+R.fname+' '+R.lname;
@@ -1785,6 +1839,8 @@ applyResident();
 renderAvatars();
 actualizarTabs();
 renderTickets();
+// Conectar con backend: cargar semana real + reservas desde API
+initResidentPortal();
 </script>
 </body>
 </html>

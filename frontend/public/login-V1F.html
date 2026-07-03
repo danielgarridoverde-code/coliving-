@@ -1270,7 +1270,7 @@ function apEmailSync() {
 var applyCurrentStep = 1;
 var applyTotalSteps = 4;
 var COMPANY_ID = '';
-var API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3001' : 'https://jgvkhkck.up.railway.app';
+var API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3001' : 'https://coliving-production.up.railway.app';
 
 // Cargar COMPANY_ID dinámicamente al iniciar
 fetch(API_BASE + '/api/v1/company/default')
@@ -1498,7 +1498,6 @@ async function go() {
   var username = (document.getElementById('du') || document.getElementById('mu'))?.value?.trim() || 'admin';
   var errEl = document.getElementById('pe');
 
-  // Intentar autenticación real con el backend
   try {
     var res = await fetch(API_BASE + '/api/v1/auth/login', {
       method: 'POST',
@@ -1508,25 +1507,34 @@ async function go() {
     });
     if (res.ok) {
       var data = await res.json();
-      // Guardar token en cookie
-      if (data.token) {
-        document.cookie = 'coliving_session=' + data.token + '; path=/; max-age=86400; SameSite=Lax';
-      }
+      var token = data.access_token || data.token || '';
+      // Guardar JWT en cookie (leído por admin-V1F.html vía getCookie)
+      document.cookie = 'coliving_session=' + token + '; path=/; max-age=86400; SameSite=Lax';
+      // Guardar identidad en localStorage para que el portal residente sepa quién es
+      localStorage.setItem('lolo_identity', JSON.stringify({
+        token: token,
+        role: data.role,
+        first_name: data.first_name,
+        resident_id: data.resident_id,
+        room_name: data.room_name
+      }));
       var base = window.location.protocol === 'file:'
         ? window.location.href.replace(/\/[^\/]*$/,'') : '';
-      window.location.href = base + '/admin-V1F.html';
+      // Residentes van al portal, admins al panel
+      if (data.role === 'RESIDENT') {
+        window.location.href = base + '/resident-V1F.html';
+      } else {
+        window.location.href = base + '/admin-V1F.html';
+      }
       return;
     } else {
-      // PIN incorrecto
       if (errEl) errEl.textContent = 'PIN incorrecto. Intenta de nuevo.';
-      op(); // reabrir modal
+      op();
       return;
     }
   } catch(e) {
-    // Sin conexión al backend: acceso offline (modo demo)
-    var base = window.location.protocol === 'file:'
-      ? window.location.href.replace(/\/[^\/]*$/,'') : '';
-    window.location.href = base + '/admin-V1F.html';
+    if (errEl) errEl.textContent = 'Sin conexión al servidor.';
+    op();
   }
 }
 </script>

@@ -21,7 +21,13 @@ export class IdentityService {
 
     return this.db.withSystemClient(async (client) => {
       const { rows } = await client.query(
-        `SELECT id, company_id, role, pin_hash FROM users WHERE username=$1 AND status='ACTIVE' AND deleted_at IS NULL ORDER BY last_login DESC NULLS LAST, created_at DESC LIMIT 1`,
+        `SELECT u.id, u.company_id, u.role, u.pin_hash, u.first_name, u.last_name,
+                r.id AS resident_id, rm.name AS room_name
+           FROM users u
+           LEFT JOIN residents r ON r.user_id = u.id AND r.deleted_at IS NULL
+           LEFT JOIN rooms rm ON rm.id = r.room_id
+          WHERE u.username=$1 AND u.status='ACTIVE' AND u.deleted_at IS NULL
+          ORDER BY u.last_login DESC NULLS LAST, u.created_at DESC LIMIT 1`,
         [dto.username],
       );
       const user = rows[0];
@@ -45,7 +51,13 @@ export class IdentityService {
       );
 
       const access_token = this.jwt.sign({ sub: user.id, company_id: user.company_id, role: user.role, sid: session[0].id });
-      return { access_token };
+      return {
+        access_token,
+        role: user.role,
+        first_name: user.first_name ?? null,
+        resident_id: user.resident_id ?? null,
+        room_name: user.room_name ?? null,
+      };
     });
   }
 

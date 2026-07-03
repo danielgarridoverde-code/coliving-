@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>LoLô Co-Living · Aplica ahora</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --navy:#1F3A5F; --teal:#5BAA9D; --teal-bg:#EBF5F3;
+  --terra:#E07A5F; --terra-bg:#FDF0EC; --beige:#F7F3EF;
+  --g2:#5A6A7A; --g3:#8FA0B0; --g4:#B8C5D0; --red:#B02B1A; --red-bg:#FBE9E7;
+  --green:#2E8B6E; --green-bg:#E8F5F1;
+  --border:rgba(31,58,95,.1); --shadow:0 4px 20px rgba(31,58,95,.1);
+}
+html,body{min-height:100%;background:var(--beige);font-family:'Poppins',sans-serif;-webkit-font-smoothing:antialiased;}
+body{display:flex;flex-direction:column;align-items:center;padding:0 0 60px;min-height:100vh;}
+
+/* Header */
+.header{width:100%;background:var(--navy);padding:20px 24px 18px;text-align:center;position:sticky;top:0;z-index:10;}
+.logo{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.5px;}
+.logo span{color:var(--teal);}
+.header-sub{font-size:11px;color:rgba(255,255,255,.5);margin-top:1px;}
+
+/* Progress */
+.progress-wrap{width:100%;max-width:520px;padding:20px 24px 0;}
+.progress-label{font-size:11px;font-weight:600;color:var(--g3);letter-spacing:.06em;margin-bottom:10px;}
+.progress-bar{height:4px;background:rgba(31,58,95,.1);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--teal);border-radius:99px;transition:width .4s ease;}
+.step-dots{display:flex;gap:6px;margin-top:10px;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:rgba(31,58,95,.12);transition:all .2s;}
+.step-dot.done{background:var(--teal);}
+.step-dot.active{width:24px;background:var(--terra);}
+
+/* Card */
+.card{width:100%;max-width:520px;background:#fff;border-radius:20px;box-shadow:var(--shadow);border:1px solid var(--border);margin:16px 0 0;overflow:hidden;}
+.card-head{padding:20px 24px 0;}
+.step-num{font-size:11px;font-weight:700;color:var(--terra);letter-spacing:.08em;margin-bottom:4px;}
+.step-title{font-size:20px;font-weight:800;color:var(--navy);line-height:1.2;}
+.step-sub{font-size:13px;color:var(--g2);margin-top:4px;line-height:1.5;}
+.card-body{padding:20px 24px 24px;}
+
+/* Fields */
+.field{margin-bottom:14px;}
+.field:last-child{margin-bottom:0;}
+.label{font-size:11px;font-weight:700;color:var(--navy);letter-spacing:.04em;margin-bottom:5px;display:block;}
+.inp{width:100%;height:48px;border:1.5px solid var(--border);border-radius:13px;padding:0 14px;font-size:14px;font-family:'Poppins',sans-serif;color:var(--navy);background:#fff;outline:none;transition:border-color .15s;}
+.inp:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(91,170,157,.12);}
+.inp.err{border-color:var(--red);}
+textarea.inp{height:88px;padding:14px;resize:none;line-height:1.5;}
+select.inp{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='7'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238FA0B0' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* Toggle yes/no */
+.toggle-group{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.toggle-btn{height:44px;border-radius:12px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;color:var(--g2);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent;}
+.toggle-btn.selected-yes{background:var(--green-bg);border-color:var(--green);color:var(--green);}
+.toggle-btn.selected-no{background:var(--red-bg);border-color:var(--red);color:var(--red);}
+
+/* Occupancy selector */
+.occ-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.occ-card{border:1.5px solid var(--border);border-radius:14px;padding:14px 12px;cursor:pointer;text-align:center;transition:all .15s;-webkit-tap-highlight-color:transparent;}
+.occ-card.sel{border-color:var(--teal);background:var(--teal-bg);}
+.occ-icon{font-size:24px;margin-bottom:6px;}
+.occ-label{font-size:13px;font-weight:700;color:var(--navy);}
+.occ-sub{font-size:11px;color:var(--g3);margin-top:2px;}
+
+/* Arrival time cards */
+.arr-grid{display:flex;flex-direction:column;gap:8px;}
+.arr-card{border:1.5px solid var(--border);border-radius:14px;padding:12px 16px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:all .15s;-webkit-tap-highlight-color:transparent;}
+.arr-card.sel{border-color:var(--teal);background:var(--teal-bg);}
+.arr-icon{font-size:20px;flex-shrink:0;}
+.arr-text p{font-size:13px;font-weight:600;color:var(--navy);margin-bottom:1px;}
+.arr-text span{font-size:11px;color:var(--g3);}
+
+/* Duration slider-like pills */
+.dur-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.dur-pill{padding:8px 16px;border-radius:99px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:12px;font-weight:600;color:var(--g2);cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent;}
+.dur-pill.sel{background:var(--teal);border-color:var(--teal);color:#fff;}
+
+/* Navigation */
+.nav{width:100%;max-width:520px;display:flex;gap:10px;margin-top:14px;}
+.btn-back{flex:1;height:50px;border-radius:14px;background:transparent;border:1.5px solid var(--border);font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;color:var(--g2);cursor:pointer;}
+.btn-next{flex:2;height:50px;border-radius:14px;background:var(--terra);color:#fff;border:none;font-family:'Poppins',sans-serif;font-size:15px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.btn-next:active{opacity:.88;}
+.btn-next:disabled{opacity:.5;cursor:not-allowed;}
+
+/* Error msg */
+.err-msg{font-size:11px;color:var(--red);margin-top:4px;font-weight:600;}
+
+/* Result */
+.result-card{width:100%;max-width:520px;background:#fff;border-radius:20px;box-shadow:var(--shadow);border:1px solid var(--border);margin:20px 0 0;overflow:hidden;display:none;}
+.result-head{padding:28px 24px 20px;text-align:center;}
+.score-ring{width:100px;height:100px;margin:0 auto 14px;position:relative;}
+.score-ring svg{transform:rotate(-90deg);}
+.score-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:24px;font-weight:800;color:var(--navy);}
+.score-val span{font-size:11px;font-weight:400;color:var(--g3);}
+.result-title{font-size:19px;font-weight:800;color:var(--navy);}
+.result-sub{font-size:13px;color:var(--g2);margin-top:4px;line-height:1.5;}
+.result-body{padding:0 24px 28px;}
+.result-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.result-item:last-child{border-bottom:none;}
+.ri-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.ri-text p{font-size:13px;font-weight:600;color:var(--navy);}
+.ri-text span{font-size:11px;color:var(--g3);}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:12px;font-size:13px;font-weight:600;color:#fff;z-index:100;display:none;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.18);}
+.toast.ok{background:var(--teal);}
+.toast.err{background:var(--red);}
+
+/* Loading overlay */
+.overlay{position:fixed;inset:0;background:rgba(247,243,239,.85);display:flex;align-items:center;justify-content:center;z-index:200;display:none;}
+.spinner{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--teal);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:540px){
+  .row2{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Lo<span>Lô</span> Co-Living</div>
+  <div class="header-sub">116 Raspberry Lane · Smyrna, TN</div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-label" id="prog-label">PASO 1 DE 5</div>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:20%"></div></div>
+  <div class="step-dots" id="step-dots">
+    <div class="step-dot active"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+    <div class="step-dot"></div>
+  </div>
+</div>
+
+<!-- ── STEP 1: Datos personales ── -->
+<div class="card" id="step-1">
+  <div class="card-head">
+    <div class="step-num">PASO 1</div>
+    <div class="step-title">Cuéntanos sobre ti</div>
+    <div class="step-sub">Información básica de contacto.</div>
+  </div>
+  <div class="card-body">
+    <div class="row2">
+      <div class="field">
+        <label class="label">Nombre *</label>
+        <input class="inp" id="s1-first" type="text" placeholder="Tu nombre" autocomplete="given-name">
+      </div>
+      <div class="field">
+        <label class="label">Apellido *</label>
+        <input class="inp" id="s1-last" type="text" placeholder="Tu apellido" autocomplete="family-name">
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">Correo electrónico</label>
+      <input class="inp" id="s1-email" type="email" placeholder="tu@correo.com" autocomplete="email" inputmode="email">
+    </div>
+    <div class="field">
+      <label class="label">Teléfono</label>
+      <input class="inp" id="s1-phone" type="tel" placeholder="+1 786 000 0000" autocomplete="tel" inputmode="tel">
+    </div>
+    <div class="field">
+      <label class="label">Fecha de nacimiento</label>
+      <input class="inp" id="s1-dob" type="date">
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 2: Ocupación ── -->
+<div class="card" id="step-2" style="display:none;">
+  <div class="card-head">
+    <div class="step-num">PASO 2</div>
+    <div class="step-title">¿Cómo planeas vivir?</div>
+    <div class="step-sub">Nuestros cuartos son para una o dos personas (pareja).</div>
+  </div>
+  <div class="card-body">
+    <div class="field">
+      <label class="label">Tipo de ocupación *</label>
+      <div class="occ-grid">
+        <div class="occ-card sel" id="occ-single" onclick="selectOcc('SINGLE')">
+          <div class="occ-icon">🧍</div>
+          <div class="occ-label">Solo yo</div>
+          <div class="occ-sub">Ocupación individual</div>
+        </div>
+        <div class="occ-card" id="occ-couple" onclick="selectOcc('COUPLE')">
+          <div class="occ-icon">👫</div>
+          <div class="occ-label">En pareja</div>
+          <div class="occ-sub">Dos personas</div>
+        </div>
+      </div>
+    </div>
+    <div id="partner-fields" style="display:none;">
+      <div class="field">
+        <label class="label">Nombre de tu pareja</label>
+        <input class="inp" id="s2-partner" type="text" placeholder="Nombre completo">
+      </div>
+      <div class="field">
+        <label class="label">¿En qué trabaja tu pareja?</label>
+        <input class="inp" id="s2-partner-emp" type="text" placeholder="Empleador o actividad">
+      </div>
+    </div>
+    <div class="field" style="margin-top:14px;">
+      <label class="label">¿Tienes hijos? *</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="ch-no" onclick="setToggle('children','no')">✅ No</button>
+        <button class="toggle-btn" id="ch-yes" onclick="setToggle('children','yes')">❌ Sí</button>
+      </div>
+      <div id="ch-warn" style="display:none;margin-top:8px;padding:10px 12px;background:var(--red-bg);border-radius:10px;font-size:12px;color:var(--red);font-weight:600;">LoLô Co-Living es un espacio para adultos sin menores. No podemos aceptar aplicaciones con hijos.</div>
+    </div>
+    <div class="field">
+      <label class="label">¿Tienes mascotas? *</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="pet-no" onclick="setToggle('pets','no')">✅ No</button>
+        <button class="toggle-btn" id="pet-yes" onclick="setToggle('pets','yes')">❌ Sí</button>
+      </div>
+      <div id="pet-warn" style="display:none;margin-top:8px;padding:10px 12px;background:var(--red-bg);border-radius:10px;font-size:12px;color:var(--red);font-weight:600;">No aceptamos mascotas en la propiedad.</div>
+    </div>
+    <div class="field">
+      <label class="label">¿Fumas? *</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="sm-no" onclick="setToggle('smoker','no')">✅ No</button>
+        <button class="toggle-btn" id="sm-yes" onclick="setToggle('smoker','yes')">❌ Sí</button>
+      </div>
+      <div id="sm-warn" style="display:none;margin-top:8px;padding:10px 12px;background:var(--red-bg);border-radius:10px;font-size:12px;color:var(--red);font-weight:600;">LoLô Co-Living es un espacio 100% libre de humo.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 3: Empleo e ingresos ── -->
+<div class="card" id="step-3" style="display:none;">
+  <div class="card-head">
+    <div class="step-num">PASO 3</div>
+    <div class="step-title">Empleo e ingresos</div>
+    <div class="step-sub">La renta mínima es $760/mes. Se requiere ingreso de 2×–3× la renta.</div>
+  </div>
+  <div class="card-body">
+    <div class="field">
+      <label class="label">Tipo de ingreso *</label>
+      <select class="inp" id="s3-income-type">
+        <option value="">Selecciona...</option>
+        <option value="EMPLOYED">Empleado (empresa)</option>
+        <option value="SELF_EMPLOYED">Trabajador independiente</option>
+        <option value="OTHER">Otro</option>
+      </select>
+    </div>
+    <div class="field">
+      <label class="label">Empleador / empresa</label>
+      <input class="inp" id="s3-employer" type="text" placeholder="Nombre de empresa o cliente principal">
+    </div>
+    <div class="field">
+      <label class="label">Cargo / profesión</label>
+      <input class="inp" id="s3-title" type="text" placeholder="Ej. Enfermera, Programador, Chef">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label class="label">Antigüedad (meses)</label>
+        <input class="inp" id="s3-tenure" type="number" min="0" placeholder="Ej. 12" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label class="label">Ingreso mensual ($)</label>
+        <input class="inp" id="s3-income" type="number" min="0" step="50" placeholder="Ej. 2500" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">¿Tienes vehículo?</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="veh-no" onclick="setToggle('vehicle','no')">No</button>
+        <button class="toggle-btn" id="veh-yes" onclick="setToggle('vehicle','yes')">Sí</button>
+      </div>
+    </div>
+    <div id="vehicle-fields" style="display:none;">
+      <div class="row2">
+        <div class="field">
+          <label class="label">Marca / modelo</label>
+          <input class="inp" id="s3-vehicle" type="text" placeholder="Ej. Toyota Camry">
+        </div>
+        <div class="field">
+          <label class="label">Placa</label>
+          <input class="inp" id="s3-plate" type="text" placeholder="Ej. ABC-1234">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 4: Mudanza ── -->
+<div class="card" id="step-4" style="display:none;">
+  <div class="card-head">
+    <div class="step-num">PASO 4</div>
+    <div class="step-title">Tu mudanza</div>
+    <div class="step-sub">Cuéntanos cuándo y por cuánto tiempo.</div>
+  </div>
+  <div class="card-body">
+    <div class="field">
+      <label class="label">Fecha deseada de entrada</label>
+      <input class="inp" id="s4-movein" type="date">
+    </div>
+    <div class="field">
+      <label class="label">¿Por cuánto tiempo?</label>
+      <div class="dur-grid" id="dur-pills">
+        <button class="dur-pill" data-val="3" onclick="selectDur(3)">3 meses</button>
+        <button class="dur-pill" data-val="6" onclick="selectDur(6)">6 meses</button>
+        <button class="dur-pill" data-val="9" onclick="selectDur(9)">9 meses</button>
+        <button class="dur-pill" data-val="12" onclick="selectDur(12)">12 meses</button>
+        <button class="dur-pill" data-val="18" onclick="selectDur(18)">18+ meses</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">¿A qué hora sueles llegar a casa?</label>
+      <div class="arr-grid">
+        <div class="arr-card" id="arr-evening" onclick="selectArr('EVENING_REGULAR')">
+          <div class="arr-icon">🌆</div>
+          <div class="arr-text"><p>Tarde-noche</p><span>Entre 6pm y 11pm regularmente</span></div>
+        </div>
+        <div class="arr-card" id="arr-daytime" onclick="selectArr('DAYTIME')">
+          <div class="arr-icon">☀️</div>
+          <div class="arr-text"><p>Trabajo remoto / en casa</p><span>Paso la mayoría del día aquí</span></div>
+        </div>
+        <div class="arr-card" id="arr-varies" onclick="selectArr('VARIES')">
+          <div class="arr-icon">🔄</div>
+          <div class="arr-text"><p>Varía</p><span>Horario irregular</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="label">¿Por qué quieres mudarte? (opcional)</label>
+      <textarea class="inp" id="s4-reason" placeholder="Cuéntanos brevemente tu situación actual y por qué LoLô te interesa..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ── STEP 5: Confirmación ── -->
+<div class="card" id="step-5" style="display:none;">
+  <div class="card-head">
+    <div class="step-num">PASO 5</div>
+    <div class="step-title">Confirma tu solicitud</div>
+    <div class="step-sub">Revisa tu información antes de enviar.</div>
+  </div>
+  <div class="card-body" id="confirm-body">
+    <!-- Filled by JS -->
+  </div>
+</div>
+
+<!-- Result -->
+<div class="result-card" id="result-card">
+  <div class="result-head">
+    <div class="score-ring">
+      <svg width="100" height="100" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(31,58,95,.1)" stroke-width="8"/>
+        <circle id="score-arc" cx="50" cy="50" r="42" fill="none" stroke="#5BAA9D" stroke-width="8" stroke-linecap="round"
+          stroke-dasharray="264" stroke-dashoffset="264"/>
+      </svg>
+      <div class="score-val"><strong id="score-num">—</strong><span>/100</span></div>
+    </div>
+    <div class="result-title" id="res-title">Procesando...</div>
+    <div class="result-sub" id="res-sub"></div>
+  </div>
+  <div class="result-body" id="res-items"></div>
+</div>
+
+<div class="nav" id="nav-bar">
+  <button class="btn-back" id="btn-back" onclick="prevStep()" style="display:none;">← Atrás</button>
+  <button class="btn-next" id="btn-next" onclick="nextStep()">Continuar →</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+</div>
+
+<script>
+var API = 'https://coliving-production.up.railway.app';
+var step = 1;
+var totalSteps = 5;
+var companyId = null;
+var occType = 'SINGLE';
+var toggles = { children: null, pets: null, smoker: null, vehicle: null };
+var durVal = null;
+var arrVal = null;
+
+// Load company ID on start
+fetch(API + '/api/v1/company/default')
+  .then(function(r){ return r.json(); })
+  .then(function(d){ companyId = d && d.id; })
+  .catch(function(){});
+
+function toast(msg, t){
+  var el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast ' + (t || 'ok'); el.style.display = 'block';
+  clearTimeout(el._t); el._t = setTimeout(function(){ el.style.display = 'none'; }, 3500);
+}
+function setLoading(v){ document.getElementById('overlay').style.display = v ? 'flex' : 'none'; }
+
+function updateProgress(){
+  var pct = Math.round((step / totalSteps) * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = 'PASO ' + step + ' DE ' + totalSteps;
+  var dots = document.getElementById('step-dots').children;
+  for(var i = 0; i < dots.length; i++){
+    dots[i].className = 'step-dot';
+    if(i + 1 < step) dots[i].classList.add('done');
+    else if(i + 1 === step) dots[i].classList.add('active');
+  }
+  document.getElementById('btn-back').style.display = step > 1 ? 'block' : 'none';
+  document.getElementById('btn-next').textContent = step === totalSteps ? 'Enviar solicitud ✓' : 'Continuar →';
+}
+
+function showStep(n){
+  for(var i = 1; i <= totalSteps; i++){
+    var el = document.getElementById('step-' + i);
+    if(el) el.style.display = i === n ? 'block' : 'none';
+  }
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('nav-bar').style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgress();
+}
+
+// ── Occupancy ──
+function selectOcc(val){
+  occType = val;
+  document.getElementById('occ-single').className = 'occ-card' + (val === 'SINGLE' ? ' sel' : '');
+  document.getElementById('occ-couple').className = 'occ-card' + (val === 'COUPLE' ? ' sel' : '');
+  document.getElementById('partner-fields').style.display = val === 'COUPLE' ? 'block' : 'none';
+}
+
+// ── Toggles ──
+function setToggle(key, val){
+  toggles[key] = val;
+  var map = { children: 'ch', pets: 'pet', smoker: 'sm', vehicle: 'veh' };
+  var prefix = map[key];
+  document.getElementById(prefix + '-no').className = 'toggle-btn' + (val === 'no' ? ' selected-yes' : '');
+  document.getElementById(prefix + '-yes').className = 'toggle-btn' + (val === 'yes' ? ' selected-no' : '');
+  // show warnings for disqualifiers
+  if(key === 'children' && document.getElementById('ch-warn'))
+    document.getElementById('ch-warn').style.display = val === 'yes' ? 'block' : 'none';
+  if(key === 'pets' && document.getElementById('pet-warn'))
+    document.getElementById('pet-warn').style.display = val === 'yes' ? 'block' : 'none';
+  if(key === 'smoker' && document.getElementById('sm-warn'))
+    document.getElementById('sm-warn').style.display = val === 'yes' ? 'block' : 'none';
+  if(key === 'vehicle')
+    document.getElementById('vehicle-fields').style.display = val === 'yes' ? 'block' : 'none';
+}
+
+// ── Duration ──
+function selectDur(val){
+  durVal = val;
+  document.querySelectorAll('.dur-pill').forEach(function(p){
+    p.className = 'dur-pill' + (parseInt(p.dataset.val) === val ? ' sel' : '');
+  });
+}
+
+// ── Arrival ──
+function selectArr(val){
+  arrVal = val;
+  ['evening','daytime','varies'].forEach(function(k){
+    document.getElementById('arr-' + k).className = 'arr-card';
+  });
+  var map = { EVENING_REGULAR: 'evening', DAYTIME: 'daytime', VARIES: 'varies' };
+  if(map[val]) document.getElementById('arr-' + map[val]).classList.add('sel');
+}
+
+// ── Validation ──
+function validateStep(){
+  if(step === 1){
+    var f = document.getElementById('s1-first').value.trim();
+    var l = document.getElementById('s1-last').value.trim();
+    if(!f || !l){ toast('Nombre y apellido son requeridos', 'err'); return false; }
+    return true;
+  }
+  if(step === 2){
+    if(toggles.children === null || toggles.pets === null || toggles.smoker === null){
+      toast('Por favor responde todas las preguntas', 'err'); return false;
+    }
+    return true;
+  }
+  if(step === 3) return true;
+  if(step === 4) return true;
+  return true;
+}
+
+// ── Build confirm summary ──
+function buildConfirm(){
+  var f = document.getElementById('s1-first').value.trim();
+  var l = document.getElementById('s1-last').value.trim();
+  var email = document.getElementById('s1-email').value.trim();
+  var phone = document.getElementById('s1-phone').value.trim();
+  var income = document.getElementById('s3-income').value;
+  var employer = document.getElementById('s3-employer').value.trim();
+  var movein = document.getElementById('s4-movein').value;
+  var occ = occType === 'COUPLE' ? 'Pareja (2 personas)' : 'Individual (1 persona)';
+  var qualifiers = [
+    toggles.children === 'no' ? '✅ Sin hijos' : '❌ Con hijos',
+    toggles.pets === 'no' ? '✅ Sin mascotas' : '❌ Con mascotas',
+    toggles.smoker === 'no' ? '✅ No fumador' : '❌ Fumador',
+  ].join(' · ');
+
+  document.getElementById('confirm-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="background:var(--beige);border-radius:12px;padding:14px 16px;">
+        <p style="font-size:11px;color:var(--g3);font-weight:700;letter-spacing:.06em;margin-bottom:8px;">DATOS PERSONALES</p>
+        <p style="font-size:15px;font-weight:700;color:var(--navy);">${f} ${l}</p>
+        ${email ? `<p style="font-size:12px;color:var(--g2);margin-top:2px;">${email}</p>` : ''}
+        ${phone ? `<p style="font-size:12px;color:var(--g2);">${phone}</p>` : ''}
+      </div>
+      <div style="background:var(--beige);border-radius:12px;padding:14px 16px;">
+        <p style="font-size:11px;color:var(--g3);font-weight:700;letter-spacing:.06em;margin-bottom:6px;">OCUPACIÓN</p>
+        <p style="font-size:13px;font-weight:600;color:var(--navy);">${occ}</p>
+        <p style="font-size:12px;color:var(--g3);margin-top:4px;">${qualifiers}</p>
+      </div>
+      ${employer || income ? `<div style="background:var(--beige);border-radius:12px;padding:14px 16px;">
+        <p style="font-size:11px;color:var(--g3);font-weight:700;letter-spacing:.06em;margin-bottom:6px;">EMPLEO</p>
+        ${employer ? `<p style="font-size:13px;font-weight:600;color:var(--navy);">${employer}</p>` : ''}
+        ${income ? `<p style="font-size:12px;color:var(--g2);">Ingreso: $${income}/mes</p>` : ''}
+      </div>` : ''}
+      ${movein || durVal ? `<div style="background:var(--beige);border-radius:12px;padding:14px 16px;">
+        <p style="font-size:11px;color:var(--g3);font-weight:700;letter-spacing:.06em;margin-bottom:6px;">MUDANZA</p>
+        ${movein ? `<p style="font-size:13px;font-weight:600;color:var(--navy);">Entrada: ${movein}</p>` : ''}
+        ${durVal ? `<p style="font-size:12px;color:var(--g2);">Estadía: ${durVal} meses</p>` : ''}
+      </div>` : ''}
+      <p style="font-size:11px;color:var(--g3);text-align:center;padding:4px 0;line-height:1.6;">
+        Al enviar, recibirás una respuesta por correo. Nuestro equipo revisará tu perfil y te contactará pronto.
+      </p>
+    </div>`;
+}
+
+function nextStep(){
+  if(!validateStep()) return;
+  if(step < totalSteps){
+    step++;
+    if(step === totalSteps) buildConfirm();
+    showStep(step);
+  } else {
+    submitForm();
+  }
+}
+
+function prevStep(){
+  if(step > 1){ step--; showStep(step); }
+}
+
+// ── Submit ──
+async function submitForm(){
+  if(!companyId){
+    toast('Error de conexión. Intenta de nuevo.', 'err'); return;
+  }
+  setLoading(true);
+  var payload = {
+    company_id: companyId,
+    first_name: document.getElementById('s1-first').value.trim(),
+    last_name: document.getElementById('s1-last').value.trim(),
+    email: document.getElementById('s1-email').value.trim() || undefined,
+    phone: document.getElementById('s1-phone').value.trim() || undefined,
+    dob: document.getElementById('s1-dob').value || undefined,
+    occupancy_type: occType,
+    children: toggles.children === 'yes',
+    pets: toggles.pets === 'yes',
+    smoker: toggles.smoker === 'yes',
+    has_vehicle: toggles.vehicle === 'yes',
+    vehicle: document.getElementById('s3-vehicle') ? (document.getElementById('s3-vehicle').value.trim() || undefined) : undefined,
+    plate: document.getElementById('s3-plate') ? (document.getElementById('s3-plate').value.trim() || undefined) : undefined,
+    income_type: document.getElementById('s3-income-type').value || undefined,
+    employer: document.getElementById('s3-employer').value.trim() || undefined,
+    job_title: document.getElementById('s3-title').value.trim() || undefined,
+    tenure_months: parseInt(document.getElementById('s3-tenure').value) || undefined,
+    monthly_income: parseFloat(document.getElementById('s3-income').value) || undefined,
+    partner_name: document.getElementById('s2-partner') ? (document.getElementById('s2-partner').value.trim() || undefined) : undefined,
+    partner_employer: document.getElementById('s2-partner-emp') ? (document.getElementById('s2-partner-emp').value.trim() || undefined) : undefined,
+    desired_move_in: document.getElementById('s4-movein').value || undefined,
+    stay_duration_months: durVal || undefined,
+    visit_arrival_time: arrVal || undefined,
+    move_reason: document.getElementById('s4-reason').value.trim() || undefined,
+    source: 'ONLINE_FORM',
+  };
+  // clean undefined
+  Object.keys(payload).forEach(function(k){ if(payload[k] === undefined) delete payload[k]; });
+
+  try {
+    var res = await fetch(API + '/api/v1/apply', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var data = await res.json();
+    setLoading(false);
+    if(!res.ok) throw new Error(data.message || 'Error al enviar');
+    showResult(data);
+  } catch(e){
+    setLoading(false);
+    toast(e.message || 'Error al enviar. Intenta de nuevo.', 'err');
+  }
+}
+
+function showResult(data){
+  // Hide form + nav
+  for(var i = 1; i <= totalSteps; i++){
+    var el = document.getElementById('step-' + i);
+    if(el) el.style.display = 'none';
+  }
+  document.getElementById('nav-bar').style.display = 'none';
+
+  // Progress → complete
+  document.getElementById('prog-fill').style.width = '100%';
+  document.getElementById('prog-label').textContent = '¡SOLICITUD ENVIADA!';
+  document.querySelectorAll('.step-dot').forEach(function(d){ d.className = 'step-dot done'; });
+
+  // Score ring
+  var score = data.score || 0;
+  var arc = document.getElementById('score-arc');
+  var circumference = 264;
+  var offset = circumference - (score / 100) * circumference;
+  var color = data.auto_discard ? '#E07A5F' : score >= 65 ? '#5BAA9D' : '#9FB0BF';
+  arc.style.stroke = color;
+  arc.style.strokeDashoffset = offset;
+
+  document.getElementById('score-num').textContent = score;
+  document.getElementById('score-num').style.color = color;
+
+  var title, sub, items;
+  if(data.auto_discard){
+    title = 'Tu perfil no califica';
+    sub = data.message || 'En este momento no contamos con espacios que se ajusten a tu perfil.';
+    items = '<div class="result-item"><div class="ri-icon" style="background:var(--red-bg);color:var(--red);">✕</div><div class="ri-text"><p>Aplicación no proceesada</p><span>' + (data.discard_reason || 'No califica para este espacio') + '</span></div></div>';
+  } else if(data.qualified){
+    title = '¡Tu perfil encaja con LoLô! 🎉';
+    sub = 'Nuestro equipo se contactará contigo pronto para agendar una visita.';
+    items = [
+      '<div class="result-item"><div class="ri-icon" style="background:var(--green-bg);color:var(--green);">✓</div><div class="ri-text"><p>Perfil calificado</p><span>Score: ' + score + '/100 — por encima del umbral mínimo (65)</span></div></div>',
+      '<div class="result-item"><div class="ri-icon" style="background:var(--teal-bg);color:var(--teal);">📧</div><div class="ri-text"><p>Correo enviado</p><span>Revisa tu bandeja de entrada</span></div></div>',
+      '<div class="result-item"><div class="ri-icon" style="background:var(--teal-bg);color:var(--teal);">📅</div><div class="ri-text"><p>Próximo paso: visita</p><span>Te contactaremos para agendar</span></div></div>',
+    ].join('');
+  } else {
+    title = 'Solicitud recibida';
+    sub = 'Tu perfil está en lista de espera. Te avisaremos cuando haya disponibilidad.';
+    items = [
+      '<div class="result-item"><div class="ri-icon" style="background:var(--beige);color:var(--navy);">⏳</div><div class="ri-text"><p>En lista de espera</p><span>Score: ' + score + '/100</span></div></div>',
+      '<div class="result-item"><div class="ri-icon" style="background:var(--teal-bg);color:var(--teal);">📧</div><div class="ri-text"><p>Recibirás una confirmación por correo</p><span>Revisa tu bandeja de entrada</span></div></div>',
+    ].join('');
+  }
+
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-sub').textContent = sub;
+  document.getElementById('res-items').innerHTML = items;
+  document.getElementById('result-card').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// init
+showStep(1);
+</script>
+</body>
+</html>

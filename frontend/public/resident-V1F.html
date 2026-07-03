@@ -892,7 +892,7 @@ function registrarVisita(){
    ══════════════════════════════════════════ */
 
 // ── API ───────────────────────────────────
-var API_BASE = 'https://coliving-production.up.railway.app';
+var API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '' : 'https://coliving-production.up.railway.app';
 function getToken(){try{var id=JSON.parse(localStorage.getItem('lolo_identity')||'null');return id&&id.token?id.token:null;}catch(e){return null;}}
 
 // ── Configuración global (se sobreescribe en initResidentPortal) ──
@@ -1362,12 +1362,13 @@ async function confirmarCocina(){
   var token=getToken();
   if(!token){showToast('Sesión expirada, vuelve a iniciar sesión','err');return;}
   var wasVarios=ckPendingVarios;
+  var pendingBlock=ckPendingBlock;
   closeCkModal();
   try{
     var res=await fetch(API_BASE+'/api/v1/resource-bookings',{
       method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({resource_type:'KITCHEN',date:ckSelectedDay,block_id:ckPendingBlock,extended:wasVarios})
+      body:JSON.stringify({resource_type:'KITCHEN',date:ckSelectedDay,block_id:pendingBlock,extended:wasVarios})
     });
     var data=await res.json();
     if(!res.ok){showToast(data.message||'Error al reservar','err');return;}
@@ -1600,12 +1601,13 @@ async function confirmarLavanderia(){
   var token=getToken();
   if(!token){showToast('Sesión expirada, vuelve a iniciar sesión','err');return;}
   var cargas=lndPendingCargas;
+  var pendingSlot=lndPendingSlot;
   closeLndModal();
   try{
     var res=await fetch(API_BASE+'/api/v1/resource-bookings',{
       method:'POST',
       headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
-      body:JSON.stringify({resource_type:'LAUNDRY',date:lndSelectedDay,block_id:lndPendingSlot,extended:cargas===2})
+      body:JSON.stringify({resource_type:'LAUNDRY',date:lndSelectedDay,block_id:pendingSlot,extended:cargas===2})
     });
     var data=await res.json();
     if(!res.ok){showToast(data.message||'Error al reservar','err');return;}

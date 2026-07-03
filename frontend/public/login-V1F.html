@@ -1494,6 +1494,7 @@ function ud() {
   });
 }
 async function go() {
+  var submittedPin = pin;
   cp();
   var username = (document.getElementById('du') || document.getElementById('mu'))?.value?.trim() || 'admin';
   var errEl = document.getElementById('pe');
@@ -1502,7 +1503,7 @@ async function go() {
     var res = await fetch(API_BASE + '/api/v1/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: username, pin: pin }),
+      body: JSON.stringify({ username: username, pin: submittedPin }),
       credentials: 'include'
     });
     if (res.ok) {

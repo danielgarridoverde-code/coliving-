@@ -108,6 +108,50 @@ body{font-family:'Poppins',sans-serif;background:radial-gradient(ellipse at 35% 
 .tog-thumb{width:22px;height:22px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.25);}
 .tog-track.on .tog-thumb{transform:translateX(18px);}
 .av-cam{position:absolute;bottom:0;right:0;width:28px;height:28px;border-radius:50%;background:var(--teal);border:2.5px solid #1F3A5F;display:flex;align-items:center;justify-content:center;}
+
+/* ── Mobile: strip phone frame, render as native app ── */
+@media (max-width:767px){
+  body{
+    background:var(--beige);
+    display:block;
+    padding:0;
+    min-height:100svh;
+  }
+  .phone{
+    width:100%;
+    min-height:100svh;
+    background:var(--beige);
+    border-radius:0;
+    box-shadow:none;
+    position:relative;
+  }
+  .phone::before,.phone::after{display:none;}
+  .screen{
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    border-radius:0;
+    overflow:hidden;
+  }
+  .screen-vp{
+    width:100%;
+    height:100%;
+    transform:none;
+    transform-origin:top left;
+  }
+  .di{display:none;}
+  .sb{display:none;}
+  .content{
+    top:0;
+    bottom:72px;
+  }
+  .tabbar{
+    height:72px;
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .home-ind{display:none;}
+  .toast{top:16px;}
+  /* Modals use position:absolute on screen-vp — keep as-is */
+}
 </style>
 </head>
 <body>
@@ -285,7 +329,10 @@ body{font-family:'Poppins',sans-serif;background:radial-gradient(ellipse at 35% 
         <div class="row"><div style="width:34px;height:34px;background:rgba(31,58,95,.07);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.75" stroke-linecap="round"><rect x="1" y="8" width="22" height="12" rx="2"/><path d="M5 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v2"/><circle cx="7" cy="17" r="1"/><circle cx="17" cy="17" r="1"/></svg></div><div style="flex:1;"><p style="font-size:13.5px;font-weight:500;color:var(--g3);" id="d-car">Sin vehículo registrado</p></div><button onclick="go('editar-perfil')" style="font-size:11.5px;font-weight:600;color:var(--teal);border:none;background:none;cursor:pointer;padding:4px 8px;min-height:44px;">Agregar</button></div>
       </div>
       <div style="margin:12px 20px 0;padding:13px 16px;background:linear-gradient(135deg,#FFF8F0,var(--terra-bg));border-radius:16px;border:1px solid rgba(224,122,95,.2);cursor:pointer;" onclick="go('cumplimiento')"><div style="display:flex;align-items:center;justify-content:space-between;"><div><p style="font-size:13px;font-weight:700;color:var(--navy);">Cumplimiento</p><p style="font-size:11.5px;color:var(--amber);margin-top:2px;">1 aviso · 0/3 strikes</p></div><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--g4)" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
-      <div style="padding:12px 20px 0;"><button onclick="showToast('Sesión cerrada','ok')" style="width:100%;height:46px;border-radius:13px;border:1.5px solid rgba(192,80,64,.25);background:var(--red-bg);color:var(--red);font-family:'Poppins',sans-serif;font-size:14px;font-weight:600;cursor:pointer;">Cerrar sesión</button></div>
+      <div style="padding:12px 20px 0;display:flex;gap:8px;">
+        <button onclick="go('cambiar-pin')" style="flex:1;height:46px;border-radius:13px;border:1.5px solid rgba(31,58,95,.15);background:#fff;color:var(--navy);font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Cambiar PIN</button>
+        <button onclick="doLogout()" style="flex:1;height:46px;border-radius:13px;border:1.5px solid rgba(192,80,64,.25);background:var(--red-bg);color:var(--red);font-family:'Poppins',sans-serif;font-size:13px;font-weight:600;cursor:pointer;">Cerrar sesión</button>
+      </div>
     </div>
 
     <!-- EDITAR PERFIL -->
@@ -582,6 +629,35 @@ body{font-family:'Poppins',sans-serif;background:radial-gradient(ellipse at 35% 
       </div>
     </div>
 
+    <!-- CAMBIAR PIN -->
+    <div class="scr content" id="s-cambiar-pin" style="padding-bottom:24px;">
+      <button class="back" onclick="navBack()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>Perfil</button>
+      <div style="padding:2px 20px 16px;"><p style="font-size:22px;font-weight:700;color:var(--navy);letter-spacing:-.3px;">Cambiar PIN</p></div>
+      <div style="margin:0 20px;background:#fff;border-radius:20px;border:1px solid var(--border);padding:20px;">
+        <p style="font-size:13px;color:var(--g2);margin-bottom:16px;" id="cp-step-label">Ingresa tu PIN actual</p>
+        <div style="display:flex;justify-content:center;gap:12px;margin-bottom:20px;" id="cp-dots">
+          <div id="cp-d0" style="width:14px;height:14px;border-radius:50%;border:2px solid var(--g4);transition:all .15s;"></div>
+          <div id="cp-d1" style="width:14px;height:14px;border-radius:50%;border:2px solid var(--g4);transition:all .15s;"></div>
+          <div id="cp-d2" style="width:14px;height:14px;border-radius:50%;border:2px solid var(--g4);transition:all .15s;"></div>
+          <div id="cp-d3" style="width:14px;height:14px;border-radius:50%;border:2px solid var(--g4);transition:all .15s;"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:0 auto;">
+          <button onclick="cpKey('1')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">1</button>
+          <button onclick="cpKey('2')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">2</button>
+          <button onclick="cpKey('3')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">3</button>
+          <button onclick="cpKey('4')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">4</button>
+          <button onclick="cpKey('5')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">5</button>
+          <button onclick="cpKey('6')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">6</button>
+          <button onclick="cpKey('7')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">7</button>
+          <button onclick="cpKey('8')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">8</button>
+          <button onclick="cpKey('9')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">9</button>
+          <div></div>
+          <button onclick="cpKey('0')" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:18px;font-weight:600;color:var(--navy);cursor:pointer;-webkit-tap-highlight-color:transparent;">0</button>
+          <button onclick="cpDel()" style="height:56px;border-radius:14px;border:1.5px solid var(--border);background:#fff;font-family:'Poppins',sans-serif;font-size:14px;color:var(--g3);cursor:pointer;-webkit-tap-highlight-color:transparent;">⌫</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Modal Nuevo Ticket -->
     <div id="tkt-modal-bg" style="display:none;position:absolute;inset:0;background:rgba(15,25,45,.5);backdrop-filter:blur(4px);z-index:50;align-items:flex-end;">
       <div style="background:#fff;border-radius:24px 24px 0 0;padding:24px 20px 44px;width:100%;max-height:85%;overflow-y:auto;">
@@ -736,6 +812,7 @@ function go(s){
   if(s==='editar-perfil') precargarForm();
   if(s==='cocina') renderCocina();
   if(s==='lavanderia') renderLavanderia();
+  if(s==='cambiar-pin'){ cpReset(); document.getElementById('cp-step-label').textContent='Ingresa tu PIN actual'; }
 }
 
 function navTab(t){
@@ -894,6 +971,81 @@ function registrarVisita(){
 // ── API ───────────────────────────────────
 var API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? '' : 'https://coliving-production.up.railway.app';
 function getToken(){try{var id=JSON.parse(localStorage.getItem('lolo_identity')||'null');return id&&id.token?id.token:null;}catch(e){return null;}}
+
+/* ── Logout ─────────────────────────────── */
+async function doLogout(){
+  var token=getToken();
+  try{
+    if(token) await fetch(API_BASE+'/api/v1/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}});
+  }catch(e){}
+  localStorage.removeItem('lolo_identity');
+  window.location.href='/login-V1F.html';
+}
+
+/* ── Cambiar PIN ─────────────────────────── */
+var cpPhase=1; // 1=current, 2=new, 3=confirm
+var cpCurrent='', cpNew='', cpConfirm='';
+function cpReset(){cpPhase=1;cpCurrent='';cpNew='';cpConfirm='';cpUpdateDots('');}
+function cpUpdateDots(val){
+  for(var i=0;i<4;i++){
+    var el=document.getElementById('cp-d'+i);
+    if(el) el.style.background=i<val.length?'var(--navy)':'transparent';
+  }
+}
+function cpKey(d){
+  var cur=cpPhase===1?cpCurrent:cpPhase===2?cpNew:cpConfirm;
+  if(cur.length>=4) return;
+  cur+=d;
+  if(cpPhase===1){cpCurrent=cur;}else if(cpPhase===2){cpNew=cur;}else{cpConfirm=cur;}
+  cpUpdateDots(cur);
+  if(cur.length===4){
+    setTimeout(function(){
+      if(cpPhase===1){
+        cpPhase=2; cpNew='';
+        document.getElementById('cp-step-label').textContent='Elige tu nuevo PIN';
+        cpUpdateDots('');
+      } else if(cpPhase===2){
+        cpPhase=3; cpConfirm='';
+        document.getElementById('cp-step-label').textContent='Confirma tu nuevo PIN';
+        cpUpdateDots('');
+      } else {
+        if(cpNew!==cpConfirm){
+          showToast('Los PINs no coinciden. Intenta de nuevo.','err');
+          cpPhase=2; cpNew=''; cpConfirm='';
+          document.getElementById('cp-step-label').textContent='Elige tu nuevo PIN';
+          cpUpdateDots('');
+        } else {
+          submitChangePIN();
+        }
+      }
+    },120);
+  }
+}
+function cpDel(){
+  if(cpPhase===1){cpCurrent=cpCurrent.slice(0,-1);cpUpdateDots(cpCurrent);}
+  else if(cpPhase===2){cpNew=cpNew.slice(0,-1);cpUpdateDots(cpNew);}
+  else{cpConfirm=cpConfirm.slice(0,-1);cpUpdateDots(cpConfirm);}
+}
+async function submitChangePIN(){
+  var token=getToken();
+  if(!token){showToast('Sesión expirada','err');return;}
+  try{
+    var res=await fetch(API_BASE+'/api/v1/auth/change-pin',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+      body:JSON.stringify({current_pin:cpCurrent,new_pin:cpNew})
+    });
+    var data=await res.json();
+    if(!res.ok) throw new Error(data.message||'Error');
+    showToast('✓ PIN actualizado correctamente','ok');
+    cpReset();
+    setTimeout(function(){navBack();},1500);
+  }catch(e){
+    showToast(e.message||'PIN actual incorrecto','err');
+    cpReset();
+    document.getElementById('cp-step-label').textContent='Ingresa tu PIN actual';
+  }
+}
 
 // ── Configuración global (se sobreescribe en initResidentPortal) ──
 var ME = '';

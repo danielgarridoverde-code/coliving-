@@ -33,6 +33,7 @@ import { AmenitiesModule } from './modules/amenities/amenities.module';
 import { EvaluationsModule } from './modules/evaluations/evaluations.module';
 import { AcquisitionsModule } from './modules/acquisitions/acquisitions.module';
 import { NotifyModule } from './common/notify/notify.module';
+import { EmailModule } from './common/email/email.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { NotifyModule } from './common/notify/notify.module';
     ]),
     DatabaseModule,
     NotifyModule,
+    EmailModule,
     TenancyModule,
     EventsModule,
     AuthModule,
@@ -81,6 +83,10 @@ export class AppModule implements NestModule {
       .apply(TenantMiddleware)
       .exclude(
         'api/v1/auth/login',
+        { path: 'api/v1/auth/claim-info/:token', method: RequestMethod.GET },
+        { path: 'api/v1/auth/claim-account', method: RequestMethod.POST },
+        { path: 'api/v1/auth/request-pin-reset', method: RequestMethod.POST },
+        { path: 'api/v1/auth/reset-pin', method: RequestMethod.POST },
         { path: 'api/v1/apply', method: RequestMethod.POST },
         { path: 'api/v1/company/default', method: RequestMethod.GET },
         { path: 'api/v1/visit-slots/public', method: RequestMethod.GET },

@@ -38,3 +38,52 @@ export class GrantModulePermissionDto {
   @IsString()
   module!: string;
 }
+
+export class ClaimAccountDto {
+  @IsString()
+  token!: string;
+
+  @IsEmail()
+  email!: string;
+
+  @IsOptional() @IsString()
+  phone?: string;
+
+  @IsString() @MinLength(4)
+  pin!: string;
+}
+
+export class RequestPinResetDto {
+  @IsString()
+  identifier!: string; // email or phone
+}
+
+export class ResetPinDto {
+  @IsString()
+  token!: string;
+
+  @IsString() @MinLength(4)
+  pin!: string;
+}
+
+export class UpdateProfileDto {
+  @IsOptional() @IsEmail()
+  email?: string;
+
+  @IsOptional() @IsString()
+  phone?: string;
+
+  @IsOptional() @IsString()
+  first_name?: string;
+
+  @IsOptional() @IsString()
+  last_name?: string;
+}
+
+export class ChangePinDto {
+  @IsString() @MinLength(4)
+  current_pin!: string;
+
+  @IsString() @MinLength(4)
+  new_pin!: string;
+}

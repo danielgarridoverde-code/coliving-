@@ -3,6 +3,7 @@ import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
+import { EmailService } from '../../common/email/email.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { CreateResourceBookingDto } from './dto/create-resource-booking.dto';
 
@@ -53,7 +54,36 @@ export class SharedResourcesService {
     private readonly db: DatabaseService,
     private readonly tenant: TenantContext,
     private readonly bus: DomainEventBus,
+    private readonly email: EmailService,
   ) {}
+
+  private async sendBookingEmail(
+    client: import('pg').PoolClient,
+    residentId: string,
+    resource: string,
+    date: string,
+    blockLabel: string,
+  ) {
+    try {
+      const { rows } = await client.query(
+        `SELECT u.email, u.first_name FROM residents r JOIN users u ON u.id=r.user_id WHERE r.id=$1`,
+        [residentId],
+      );
+      if (rows[0]?.email) {
+        const dateLabel = new Date(date + 'T12:00:00').toLocaleDateString('es-US', { weekday: 'long', month: 'long', day: 'numeric' });
+        await this.email.send({
+          to: rows[0].email,
+          subject: `LoLô — Reserva confirmada: ${resource}`,
+          html: this.email.bookingConfirmHtml({
+            firstName: rows[0].first_name ?? 'Residente',
+            resource,
+            date: dateLabel,
+            block: blockLabel,
+          }),
+        });
+      }
+    } catch { /* non-blocking */ }
+  }
 
   private actor() { return { user_id: this.tenant.userId, role: this.tenant.role }; }
 
@@ -202,6 +232,9 @@ export class SharedResourcesService {
       { reservation_id: reservation.id, resource_id: resource.id, start_time: start, end_time: end, is_premium: block.prime },
     );
 
+    const blockLabel = `${pad(block.startH)}:${pad(block.startM)} – ${pad(block.endH)}:${pad(block.endM)}`;
+    this.sendBookingEmail(client, residentId, 'Cocina', date, blockLabel + (block.prime ? ' ⭐ PRIME' : ''));
+
     // Optional extension — book the next consecutive block (3h total). Silently skips if next is taken.
     let extension = null;
     if (extended) {
@@ -286,6 +319,9 @@ export class SharedResourcesService {
       { resident_id: residentId },
       { reservation_id: reservation.id, resource_id: resource.id, start_time: start, end_time: end, is_premium: false },
     );
+
+    const lndLabel = `${pad(block.startH)}:${pad(block.startM)} – ${pad(block.endH)}:${pad(block.endM)} · ${requestedLoads} carga(s)`;
+    this.sendBookingEmail(client, residentId, 'Lavandería', date, lndLabel);
 
     let extension = null;
     if (extended && nextBlock) {

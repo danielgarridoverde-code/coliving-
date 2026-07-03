@@ -336,7 +336,7 @@ export class IdentityService {
     }
     return this.db.withTenantReadClient(async (client) => {
       const { rows } = await client.query(
-        `SELECT id, company_id, username, email, phone, role, status, last_login, created_at FROM users WHERE id=$1`,
+        `SELECT id, company_id, username, first_name, last_name, email, phone, role, status, last_login, created_at FROM users WHERE id=$1`,
         [id],
       );
       if (!rows[0]) throw new NotFoundException('User not found');

@@ -779,7 +779,8 @@ function go(page, pushHistory=false){
   setBreadcrumb([{label:titles[page]||page}]);
   const fn={dashboard:pgDashboard,propiedades:pgPropiedades,residentes:pgResidentes,
     prospectos:pgProspectos,tickets:pgTickets,mantenimiento:pgMantenimiento,
-    pagos:pgPagos,gastos:pgGastos,config:pgConfig,areas:pgAreas,schedule:pgSchedule,agenda:pgAgenda};
+    pagos:pgPagos,gastos:pgGastos,config:pgConfig,areas:pgAreas,schedule:pgSchedule,agenda:pgAgenda,
+    'cambiar-pin-admin':go_cambiarPinAdmin};
   if(fn[page]) document.getElementById('content').innerHTML=fn[page]();
   updateBackBtn();
 }
@@ -1954,7 +1955,34 @@ function editResidente(id){
     if(ac) ac.rent=r.rent;
     if(currentRoom) renderRoom(); else go('residentes');
     toast('Residente actualizado');
+    if(r.apiId){
+      fetch(API_BACKEND+'/api/v1/residents/'+r.apiId,{
+        method:'PATCH',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+(getCookie('coliving_session')||'')},
+        body:JSON.stringify({first_name:r.first,last_name:r.last,email:r.email,phone:r.phone})
+      }).catch(function(){});
+    }
   });
+}
+
+async function genClaimLink(id){
+  var r=D.residents.find(x=>x.id===id);
+  if(!r||!r.userId){toast('Carga la página para sincronizar datos del residente','error');return;}
+  var jwt=getCookie('coliving_session')||'';
+  try{
+    var res=await fetch(API_BACKEND+'/api/v1/users/'+r.userId+'/claim-token',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt}
+    });
+    var data=await res.json();
+    if(!res.ok) throw new Error(data.message||'Error');
+    var url=location.origin+'/claim-V1F.html?token='+data.token;
+    openModal('Enlace de activación — '+r.first+' '+r.last,
+      `<p style="font-size:13px;color:var(--g2);margin-bottom:14px;">Comparte este enlace con <strong>${r.first}</strong> para que active su cuenta. Válido por 30 días.</p>
+       <div style="background:var(--beige);border-radius:10px;padding:12px 14px;word-break:break-all;font-size:12px;font-weight:600;color:var(--navy);margin-bottom:14px;user-select:all;">${url}</div>
+       <button class="btn btn-p" style="width:100%;" onclick="navigator.clipboard.writeText('${url}').then(()=>toast('Enlace copiado'))">Copiar enlace</button>`,
+      null,'Cerrar');
+  }catch(e){ toast(e.message||'Error al generar enlace','error'); }
 }
 
 function deleteResidente(id){
@@ -2784,6 +2812,7 @@ function pgResidentes(){
         <td><div style="display:flex;gap:4px;">
           <button class="btn btn-o" style="height:27px;font-size:11px;padding:0 9px;" onclick="openRoom('${r.room}')">Ver hab.</button>
           <button class="btn btn-o" style="height:27px;font-size:11px;padding:0 9px;" onclick="editResidente('${r.id}')">Editar</button>
+          <button class="btn btn-p" style="height:27px;font-size:11px;padding:0 9px;background:var(--teal);" onclick="genClaimLink('${r.id}')">Enlace</button>
           <button class="btn btn-d" style="height:27px;font-size:11px;padding:0 9px;" onclick="deleteResidente('${r.id}')">✕</button>
         </div></td>
       </tr>`).join('')}</tbody>
@@ -4595,6 +4624,12 @@ function deleteArea(id){
 }
 
 function pgConfig(){
+  var ap = window._adminProfile || {};
+  var username  = ap.username   || 'admin';
+  var firstName = ap.first_name || '';
+  var lastName  = ap.last_name  || '';
+  var email     = ap.email      || '';
+  var phone     = ap.phone      || '';
   return `
   <div class="ph"><div><p class="ph-title">Configuración</p><p class="ph-sub">Sistema · Raspberry Lane</p></div></div>
   <div class="card" style="padding:20px;margin-bottom:12px;">
@@ -4609,11 +4644,111 @@ function pgConfig(){
   </div>
   <div class="card" style="padding:20px;">
     <p style="font-size:13px;font-weight:600;margin-bottom:14px;">Cuenta de administrador</p>
-    <div class="detail-row"><span class="dr-label">Usuario</span><span class="dr-val">staff.laura</span></div>
+    <div class="form-grid">
+      <div class="form-row"><p class="form-label">Nombre</p><input class="form-input" id="cfg-first" value="${firstName}" placeholder="Nombre"></div>
+      <div class="form-row"><p class="form-label">Apellido</p><input class="form-input" id="cfg-last" value="${lastName}" placeholder="Apellido"></div>
+    </div>
+    <div class="form-row" style="margin-bottom:8px;"><p class="form-label">Email</p><input class="form-input" id="cfg-email" type="email" value="${email}" placeholder="correo@example.com"></div>
+    <div class="form-row" style="margin-bottom:14px;"><p class="form-label">Teléfono</p><input class="form-input" id="cfg-phone" value="${phone}" placeholder="+1 786 000 0000"></div>
+    <div class="detail-row"><span class="dr-label">Usuario</span><span class="dr-val">${username}</span></div>
     <div class="detail-row"><span class="dr-label">Rol</span><span class="dr-val">${statusBadge('ACTIVE')} ADMIN</span></div>
-    <div class="detail-row"><span class="dr-label">Empresa</span><span class="dr-val">LoLô Platform</span></div>
-    <div style="margin-top:12px;"><button class="btn btn-d" onclick="toast('Sesión cerrada','info')">Cerrar sesión</button></div>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-direction:column;">
+      <button class="btn btn-p" onclick="saveAdminProfile()">Guardar perfil</button>
+      <button class="btn btn-o" onclick="go('cambiar-pin-admin')">Cambiar PIN</button>
+      <button class="btn btn-d" onclick="cerrarSesion()">Cerrar sesión</button>
+    </div>
   </div>`;
+}
+
+async function saveAdminProfile(){
+  var jwt=getCookie('coliving_session')||'';
+  var body={
+    first_name:(document.getElementById('cfg-first')||{}).value||undefined,
+    last_name:(document.getElementById('cfg-last')||{}).value||undefined,
+    email:(document.getElementById('cfg-email')||{}).value||undefined,
+    phone:(document.getElementById('cfg-phone')||{}).value||undefined
+  };
+  // strip empty strings
+  Object.keys(body).forEach(function(k){ if(!body[k]) delete body[k]; });
+  try{
+    var r=await fetch(API_BACKEND+'/api/v1/auth/profile',{
+      method:'PATCH',credentials:'include',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt},
+      body:JSON.stringify(body)
+    });
+    if(r.ok){
+      if(!window._adminProfile) window._adminProfile={};
+      Object.assign(window._adminProfile,body);
+      toast('Perfil guardado');
+    } else { toast('Error al guardar','error'); }
+  }catch(e){ toast('Sin conexión','error'); }
+}
+
+function go_cambiarPinAdmin(){
+  return `
+  <div class="ph"><div><p class="ph-title">Cambiar PIN</p><p class="ph-sub">Administrador</p></div></div>
+  <div class="card" style="padding:24px 20px;">
+    <p style="font-size:13px;color:var(--g2);margin-bottom:20px;">Ingresa tu PIN actual y luego elige uno nuevo de 4 dígitos.</p>
+    <div class="form-row" style="margin-bottom:12px;"><p class="form-label">PIN actual</p><input class="form-input" id="acp-cur" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+    <div class="form-row" style="margin-bottom:12px;"><p class="form-label">PIN nuevo</p><input class="form-input" id="acp-new" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+    <div class="form-row" style="margin-bottom:20px;"><p class="form-label">Confirmar PIN nuevo</p><input class="form-input" id="acp-con" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></div>
+    <button class="btn btn-p" onclick="submitAdminPin()">Cambiar PIN</button>
+  </div>`;
+}
+
+async function submitAdminPin(){
+  var cur=(document.getElementById('acp-cur')||{}).value||'';
+  var nw=(document.getElementById('acp-new')||{}).value||'';
+  var con=(document.getElementById('acp-con')||{}).value||'';
+  if(!cur||!nw||!con){toast('Completa todos los campos','error');return;}
+  if(nw!==con){toast('Los PINs nuevos no coinciden','error');return;}
+  if(nw.length<4){toast('El PIN debe tener 4 dígitos','error');return;}
+  var jwt=getCookie('coliving_session')||'';
+  try{
+    var r=await fetch(API_BACKEND+'/api/v1/auth/change-pin',{
+      method:'POST',credentials:'include',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt},
+      body:JSON.stringify({current_pin:cur,new_pin:nw})
+    });
+    if(r.ok){ toast('PIN actualizado'); go('config'); }
+    else { var d=await r.json(); toast(d.message||'PIN actual incorrecto','error'); }
+  }catch(e){ toast('Sin conexión','error'); }
+}
+
+var _adminProfile = null;
+
+async function initFromAPI(){
+  var jwt=getCookie('coliving_session')||'';
+  if(!jwt) return;
+  // Load admin own profile
+  try{
+    var payload=JSON.parse(atob(jwt.split('.')[1]));
+    var sub=payload.sub;
+    if(sub){
+      var pr=await fetch(API_BACKEND+'/api/v1/users/'+sub,{headers:{Authorization:'Bearer '+jwt}});
+      if(pr.ok){ window._adminProfile=await pr.json(); }
+    }
+  }catch(e){}
+  // Load real residents and merge
+  try{
+    var res=await fetch(API_BACKEND+'/api/v1/residents?limit=100',{headers:{Authorization:'Bearer '+jwt}});
+    if(res.ok){
+      var body=await res.json();
+      (body.data||[]).forEach(function(ar){
+        var local=D.residents.find(function(r){ return r.room===ar.room_name; });
+        if(local){
+          local.apiId=ar.id;
+          local.userId=ar.user_id;
+          if(ar.first_name) local.first=ar.first_name;
+          if(ar.last_name)  local.last=ar.last_name;
+          if(ar.email)      local.email=ar.email;
+          if(ar.phone)      local.phone=ar.phone;
+          if(ar.status)     local.status=ar.status;
+          if(ar.move_in_date) local.moveIn=ar.move_in_date.slice(0,10);
+        }
+      });
+    }
+  }catch(e){}
 }
 
 function goNav(page){
@@ -4676,6 +4811,7 @@ function cerrarSesion(){
 
 // INIT
 go('dashboard');
+initFromAPI();
 
 // ── Sync con portales de residentes ─────────────────────────
 window.addEventListener('storage', function(e){

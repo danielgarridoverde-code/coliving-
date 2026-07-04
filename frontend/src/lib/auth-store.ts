@@ -64,7 +64,7 @@ export function homeRouteForRole(role: Role | undefined): string {
     case 'RESIDENT':
       return '/portal/dashboard';
     case 'PROSPECT':
-      return '/apply/start';
+      return '/apply';
     default:
       return '/login';
   }

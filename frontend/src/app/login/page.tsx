@@ -157,7 +157,13 @@ export default function LoginPage() {
             </form>
           </div>
 
-          <p style={{ marginTop: 24, textAlign: 'center', fontSize: 12, color: G3 }}>
+          <p style={{ marginTop: 20, textAlign: 'center', fontSize: 13, color: G3 }}>
+            ¿Eres nuevo?{' '}
+            <a href="/apply" style={{ color: TE, fontWeight: 600, textDecoration: 'none' }}>
+              Postúlate aquí →
+            </a>
+          </p>
+          <p style={{ marginTop: 8, textAlign: 'center', fontSize: 11, color: 'rgba(143,160,176,.6)' }}>
             Tu lugar. Tu gente. Tu hogar.
           </p>
         </div>

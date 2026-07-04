@@ -1,6 +1,5 @@
-'use client';
-import { useEffect } from 'react';
+import { redirect } from 'next/navigation';
+
 export default function RootPage() {
-  useEffect(() => { window.location.href = '/login-V1F.html'; }, []);
-  return null;
+  redirect('/apply');
 }

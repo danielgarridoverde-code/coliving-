@@ -34,7 +34,7 @@ export class IdentityService {
            FROM users u
            LEFT JOIN residents r ON r.user_id = u.id AND r.deleted_at IS NULL
            LEFT JOIN rooms rm ON rm.id = r.room_id
-          WHERE u.username=$1 AND u.status='ACTIVE' AND u.deleted_at IS NULL
+          WHERE (u.username=$1 OR u.email=$1) AND u.status='ACTIVE' AND u.deleted_at IS NULL
           ORDER BY u.last_login DESC NULLS LAST, u.created_at DESC LIMIT 1`,
         [dto.username],
       );

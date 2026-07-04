@@ -9,7 +9,7 @@ import { ApiError } from '@/lib/api-client';
 import { LoloLogo } from '@/components/brand/lolo-logo';
 
 const schema = z.object({
-  username: z.string().min(1, 'Ingresa tu usuario'),
+  username: z.string().min(1, 'Ingresa tu correo electrónico'),
   pin:      z.string().min(1, 'Ingresa tu contraseña'),
 });
 type Form = z.infer<typeof schema>;
@@ -97,15 +97,17 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit(onSubmit)} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
-              {/* Usuario */}
+              {/* Correo */}
               <div>
                 <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: G3, textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 6 }}>
-                  Usuario
+                  Correo electrónico
                 </label>
                 <input
                   {...register('username')}
-                  autoComplete="username"
-                  placeholder="tu.usuario"
+                  autoComplete="email"
+                  type="email"
+                  inputMode="email"
+                  placeholder="tu@correo.com"
                   style={{ width: '100%', height: 44, border: `1.5px solid ${errors.username ? RD : 'rgba(31,58,95,.15)'}`, borderRadius: 11, padding: '0 14px', fontSize: 14, color: N, fontFamily: "'Poppins', sans-serif", outline: 'none', boxSizing: 'border-box', background: '#fff', transition: 'border-color .15s' }}
                   onFocus={e => e.target.style.borderColor = T}
                   onBlur={e => e.target.style.borderColor = errors.username ? RD : 'rgba(31,58,95,.15)'}

@@ -180,6 +180,7 @@ export interface Payment {
   room_name?: string;
   resident_first_name?: string;
   resident_last_name?: string;
+  notes?: string | null;
 }
 
 export interface Expense {

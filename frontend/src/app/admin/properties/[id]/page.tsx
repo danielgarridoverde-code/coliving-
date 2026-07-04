@@ -25,7 +25,7 @@ import { useResidents, useEmergencyContacts } from '@/features/residents/hooks';
 import { useContracts, useCancelContract } from '@/features/contracts/hooks';
 import type { Contract } from '@/types/domain';
 import { useTickets } from '@/features/operations/hooks';
-import { useExpenses, useObligations, usePayments, useDeposits, useCreateExpense, useDeletePayment, useDeleteExpense, useUpdatePayment, useUpdateExpense } from '@/features/finance-ops/hooks';
+import { useExpenses, useObligations, usePayments, useDeposits, useCreateExpense, useDeletePayment, useDeleteExpense, useUpdatePayment, useUpdateExpense, useConfirmPayment } from '@/features/finance-ops/hooks';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, PAYMENT_METHODS, financeOpsApi } from '@/features/finance-ops/api';
 import { useWarnings, useStrikes, useCreateWarning, useCreateStrike } from '@/features/compliance/hooks';
 import {
@@ -863,6 +863,121 @@ function AddExpenseForm({ propertyId, onDone }: { propertyId: string; onDone: ()
   );
 }
 
+// ─── Pagos Panel (dentro de FinanzasTab) ──────────────────────────────────────
+
+const METHOD_LABEL: Record<string, string> = {
+  ZELLE: '💙 Zelle', TRANSFER: '🏦 Transferencia', CASH: '💵 Efectivo',
+  CARD: '💳 Tarjeta', OTHER: '📱 Otro',
+};
+
+function PagosPanel({ payments, isLoading }: { payments: import('@/types/domain').Payment[]; isLoading: boolean }) {
+  const confirm = useConfirmPayment();
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  const selfReported = payments.filter(p => p.notes?.includes('[SELF_REPORTED]') && p.status !== 'CONFIRMED');
+  const confirmed    = payments.filter(p => p.status === 'CONFIRMED' || (!p.notes?.includes('[SELF_REPORTED]')));
+
+  const residentName = (p: import('@/types/domain').Payment) =>
+    [p.resident_first_name, p.resident_last_name].filter(Boolean).join(' ') || 'Residente';
+
+  const handleConfirm = (id: string) => {
+    setConfirming(id);
+    confirm.mutate(id, { onSettled: () => setConfirming(null) });
+  };
+
+  if (isLoading) return <ListSkeleton />;
+
+  return (
+    <div className="space-y-4">
+      {/* Pending confirmation — top priority */}
+      {selfReported.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 px-1">
+            <span className="flex h-2 w-2 rounded-full animate-pulse" style={{ background: '#FF9500' }} />
+            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#FF9500' }}>
+              Pendientes de confirmar ({selfReported.length})
+            </p>
+          </div>
+          {selfReported.map(p => (
+            <div key={p.id} className="rounded-[14px] border p-4 space-y-3"
+              style={{ borderColor: 'rgba(255,149,0,.25)', background: '#FFFBF0' }}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-sm" style={{ color: '#1C1C1E' }}>{residentName(p)}</p>
+                  <p className="text-xs mt-0.5" style={{ color: '#636366' }}>
+                    {METHOD_LABEL[p.method] ?? p.method} · {formatDate(p.payment_date)}
+                  </p>
+                  {p.notes && p.notes.replace('[SELF_REPORTED]', '').replace('Ref:', '').trim() && (
+                    <p className="text-xs mt-1 italic" style={{ color: '#8A8A8E' }}>
+                      Ref: {p.notes.replace('[SELF_REPORTED]', '').replace('Ref:', '').trim()}
+                    </p>
+                  )}
+                </div>
+                <p className="font-bold text-base shrink-0" style={{ color: '#C96A00' }}>
+                  {formatMoney(p.amount)}
+                </p>
+              </div>
+              <button
+                onClick={() => handleConfirm(p.id)}
+                disabled={confirming === p.id}
+                className="w-full h-10 rounded-[10px] text-sm font-semibold text-white flex items-center justify-center gap-2 transition-opacity"
+                style={{ background: '#1F3A5F', opacity: confirming === p.id ? .6 : 1 }}
+              >
+                {confirming === p.id
+                  ? <><Loader2 className="h-4 w-4 animate-spin" /> Confirmando…</>
+                  : <><Check className="h-4 w-4" /> Confirmar pago · enviar recibo</>
+                }
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Confirmed / regular payments */}
+      {confirmed.length > 0 && (
+        <div className="space-y-1">
+          {selfReported.length > 0 && (
+            <p className="text-xs font-semibold uppercase tracking-wide px-1 pb-1" style={{ color: '#8A8A8E' }}>
+              Confirmados
+            </p>
+          )}
+          {confirmed.map(p => (
+            <div key={p.id} className="flex items-center gap-3 px-4 py-3 rounded-[12px] border bg-white"
+              style={{ borderColor: 'rgba(0,0,0,0.06)' }}>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
+                style={{ background: '#E8F8EC' }}>
+                <Check className="h-4 w-4" style={{ color: '#34C759' }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-sm truncate">{residentName(p)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {METHOD_LABEL[p.method] ?? p.method} · {formatDate(p.payment_date)}
+                </p>
+              </div>
+              <div className="shrink-0 text-right space-y-0.5">
+                <p className="font-semibold text-sm" style={{ color: '#1A7A35' }}>{formatMoney(p.amount)}</p>
+                <a
+                  href={`/api/v1/payments/${p.id}/receipt`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] underline block"
+                  style={{ color: '#5BAA9D' }}
+                >
+                  Ver recibo
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {selfReported.length === 0 && confirmed.length === 0 && (
+        <EmptyState title="Sin pagos registrados" description="Aquí aparecerán los pagos reportados por residentes y los confirmados." />
+      )}
+    </div>
+  );
+}
+
 // ─── Finanzas Tab ─────────────────────────────────────────────────────────────
 
 function FinanzasTab({ propertyId }: { propertyId: string }) {
@@ -879,9 +994,11 @@ function FinanzasTab({ propertyId }: { propertyId: string }) {
   const totalRevenue = (payments ?? []).reduce((s, p) => s + Number(p.amount ?? 0), 0);
   const overdueCount = (obligations ?? []).filter(o => o.status === 'OVERDUE').length;
 
+  const pendingConfirmCount = (payments ?? []).filter(p => p.notes?.includes('[SELF_REPORTED]') && p.status !== 'CONFIRMED').length;
+
   const finTabs: Array<{ key: typeof fin; label: string; icon: React.ElementType; badge?: number }> = [
     { key: 'cobros',    label: 'Cobros',    icon: CreditCard, badge: overdueCount > 0 ? overdueCount : undefined },
-    { key: 'pagos',     label: 'Pagos',     icon: DollarSign },
+    { key: 'pagos',     label: 'Pagos',     icon: DollarSign, badge: pendingConfirmCount > 0 ? pendingConfirmCount : undefined },
     { key: 'gastos',    label: 'Gastos',    icon: Receipt },
     { key: 'depositos', label: 'Depósitos', icon: PiggyBank },
   ];
@@ -995,23 +1112,7 @@ function FinanzasTab({ propertyId }: { propertyId: string }) {
       )}
 
       {/* PAGOS */}
-      {fin === 'pagos' && (
-        <div className="space-y-1">
-          {lP ? <ListSkeleton /> : (payments ?? []).slice(0, 30).map(p => (
-            <div key={p.id} className="flex items-center gap-3 px-4 py-3 rounded-[12px] border bg-white" style={{ borderColor: 'rgba(0,0,0,0.06)' }}>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]" style={{ background: '#E8F8EC' }}>
-                <DollarSign className="h-4 w-4" style={{ color: '#34C759' }} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm">{(p as { resident_name?: string }).resident_name ?? 'Residente'}</p>
-                <p className="text-xs text-muted-foreground">{formatDate(p.payment_date)} · {p.method}</p>
-              </div>
-              <p className="font-semibold text-sm shrink-0" style={{ color: '#1A7A35' }}>{formatMoney(p.amount)}</p>
-            </div>
-          ))}
-          {!lP && (payments ?? []).length === 0 && <EmptyState title="Sin pagos recibidos" description="Aún no hay pagos registrados." />}
-        </div>
-      )}
+      {fin === 'pagos' && <PagosPanel payments={payments ?? []} isLoading={lP} />}
 
       {/* DEPÓSITOS */}
       {fin === 'depositos' && (

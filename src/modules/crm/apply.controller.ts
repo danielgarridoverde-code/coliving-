@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/auth/roles.decorator';
 import { SystemDatabaseService } from '../../common/database/system-database.service';
@@ -80,8 +80,8 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'LoLô Co-Living <admin@lolocoliving.com>',
-        to: ['admin@lolocoliving.com'],
+        from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+        to: [process.env.ADMIN_EMAIL ?? 'daniel.garrido.verde@gmail.com'],
         subject: `Nueva aplicación: ${prospect.first_name} ${prospect.last_name} — Score ${scored.score}/100`,
         html,
       }),
@@ -116,9 +116,38 @@ async function sendAdminSms(prospect: Record<string, unknown>, scored: ScoreResu
   }
 }
 
-async function sendApplicantEmail(prospect: Record<string, unknown>, scored: ScoreResult): Promise<void> {
+interface VisitSlot {
+  id: string;
+  slot_datetime: string;
+  duration_min: number;
+  notes?: string;
+  room_name?: string;
+}
+
+function formatSlotDate(datetimeStr: string): string {
+  const date = new Date(datetimeStr);
+  const tz = 'America/Chicago';
+  const weekday = new Intl.DateTimeFormat('es-ES', { timeZone: tz, weekday: 'long' }).format(date);
+  const day = new Intl.DateTimeFormat('es-ES', { timeZone: tz, day: 'numeric', month: 'long' }).format(date);
+  const time = new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true }).format(date);
+  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${day} · ${time}`;
+}
+
+async function sendApplicantEmail(
+  prospect: Record<string, unknown>,
+  scored: ScoreResult,
+  availableSlots: VisitSlot[] = [],
+): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || !prospect.email) return;
+
+  const HEADER = `
+<div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
+  <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
+  <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
+</div>`;
+
+  const FOOTER = `<p style="margin-top:24px;font-size:12px;color:#999;">El equipo de LoLô Co-Living — <a href="mailto:info@lolocoliving.com" style="color:#5BAA9D;text-decoration:none;">info@lolocoliving.com</a></p>`;
 
   let subject: string;
   let bodyHtml: string;
@@ -127,49 +156,65 @@ async function sendApplicantEmail(prospect: Record<string, unknown>, scored: Sco
     subject = 'Tu solicitud en LoLô Co-Living';
     bodyHtml = `
 <div style="font-family:sans-serif;max-width:560px;margin:auto;">
-  <div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
-    <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
-    <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
-  </div>
+  ${HEADER}
   <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
     <p style="font-size:15px;color:#1F3A5F;">Hola ${prospect.first_name},</p>
     <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Gracias por tu interés en LoLô Co-Living. Lamentablemente, en este momento nuestros espacios están diseñados para un perfil específico que no se ajusta a tu situación actual.</p>
     <p style="font-size:13px;color:#555;line-height:1.7;">Te deseamos mucho éxito en tu búsqueda de hogar.</p>
-    <p style="margin-top:24px;font-size:12px;color:#999;">El equipo de LoLô Co-Living<br>info@lolocoliving.com</p>
+    ${FOOTER}
   </div>
 </div>`;
+
   } else if (scored.qualified) {
     subject = '¡Tu perfil encaja con LoLô! — Agenda tu visita';
+
+    let slotsSection: string;
+    if (availableSlots.length > 0) {
+      const slotRows = availableSlots.map(s => {
+        const label = formatSlotDate(s.slot_datetime);
+        const dur = s.duration_min ? ` (${s.duration_min} min)` : '';
+        const room = s.room_name ? ` · ${s.room_name}` : '';
+        const note = s.notes ? `<span style="font-size:11px;color:#888;display:block;margin-top:2px;">${s.notes}</span>` : '';
+        return `<tr><td style="padding:10px 14px;border-bottom:1px solid #F0EBE4;">
+          <span style="font-size:13px;color:#1F3A5F;font-weight:600;">📅 ${label}${dur}${room}</span>${note}
+        </td></tr>`;
+      }).join('');
+
+      slotsSection = `
+    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Estos son los horarios disponibles para visitar el espacio. <strong>Responde a este email indicando cuál prefieres</strong> y confirmaremos tu visita:</p>
+    <table style="width:100%;border-collapse:collapse;border:1px solid #E8E2DC;border-radius:10px;overflow:hidden;margin:16px 0;">
+      ${slotRows}
+    </table>
+    <p style="font-size:12px;color:#888;margin:0 0 16px;">Si ningún horario te conviene, escríbenos y buscamos una alternativa.</p>`;
+    } else {
+      slotsSection = `
+    <div style="background:#F7F3EF;border-radius:10px;padding:16px 20px;margin:16px 0;border-left:4px solid #5BAA9D;">
+      <p style="font-size:13px;font-weight:600;color:#1F3A5F;margin:0 0 4px;">Próximo paso: coordinar tu visita</p>
+      <p style="font-size:12px;color:#666;margin:0;">Nos pondremos en contacto contigo en breve para ofrecerte fechas disponibles.</p>
+    </div>`;
+    }
+
     bodyHtml = `
 <div style="font-family:sans-serif;max-width:560px;margin:auto;">
-  <div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
-    <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
-    <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
-  </div>
+  ${HEADER}
   <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
     <p style="font-size:15px;color:#1F3A5F;font-weight:600;">¡Hola ${prospect.first_name}! 🎉</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Tu perfil es exactamente lo que buscamos en LoLô. Nos gustaría mostrarte la propiedad en persona.</p>
-    <div style="background:#F7F3EF;border-radius:10px;padding:16px 20px;margin:16px 0;border-left:4px solid #5BAA9D;">
-      <p style="font-size:13px;font-weight:600;color:#1F3A5F;margin:0 0 4px;">Próximo paso: agendar tu visita</p>
-      <p style="font-size:12px;color:#666;margin:0;">Visita nuestro sitio y elige la fecha que más te convenga.</p>
-    </div>
-    <a href="https://lolocoliving.com" style="display:inline-block;background:#1F3A5F;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600;margin-top:8px;">Agendar visita →</a>
-    <p style="margin-top:24px;font-size:12px;color:#999;">También puedes escribirnos a info@lolocoliving.com</p>
+    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Tu perfil es exactamente lo que buscamos en LoLô Co-Living. Nos gustaría mostrarte la propiedad en persona.</p>
+    ${slotsSection}
+    ${FOOTER}
   </div>
 </div>`;
+
   } else {
     subject = 'Recibimos tu solicitud — LoLô Co-Living';
     bodyHtml = `
 <div style="font-family:sans-serif;max-width:560px;margin:auto;">
-  <div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
-    <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
-    <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
-  </div>
+  ${HEADER}
   <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
     <p style="font-size:15px;color:#1F3A5F;">Hola ${prospect.first_name},</p>
     <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Recibimos tu solicitud y la estamos revisando. Te contactaremos en cuanto tengamos disponibilidad que se ajuste a tu perfil.</p>
     <p style="font-size:13px;color:#555;line-height:1.7;">Si tienes alguna pregunta, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#5BAA9D;">info@lolocoliving.com</a>.</p>
-    <p style="margin-top:24px;font-size:12px;color:#999;">El equipo de LoLô Co-Living</p>
+    ${FOOTER}
   </div>
 </div>`;
   }
@@ -179,7 +224,7 @@ async function sendApplicantEmail(prospect: Record<string, unknown>, scored: Sco
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'LoLô Co-Living <info@lolocoliving.com>',
+        from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
         to: [prospect.email as string],
         subject,
         html: bodyHtml,
@@ -200,7 +245,7 @@ export class ApplyController {
     const scored = computeScore(dto);
     const status = scored.auto_discard ? 'REJECTED' : 'NEW';
 
-    const prospect = await this.sys.withSystemClient(async (client) => {
+    const { prospect, availableSlots } = await this.sys.withSystemClient(async (client) => {
       const { rows } = await client.query(
         `INSERT INTO prospects
            (company_id, first_name, last_name, email, phone, dob, address,
@@ -231,13 +276,28 @@ export class ApplyController {
           JSON.stringify(scored.breakdown), status,
         ],
       );
-      return rows[0];
+      const prospectRow = rows[0];
+
+      // Fetch available visit slots for qualified applicants in the same DB round-trip
+      let slotRows: VisitSlot[] = [];
+      if (scored.qualified) {
+        const slotResult = await client.query(
+          `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+             FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+            ORDER BY s.slot_datetime ASC LIMIT 5`,
+          [dto.company_id],
+        );
+        slotRows = slotResult.rows;
+      }
+
+      return { prospect: prospectRow, availableSlots: slotRows };
     });
 
     // Non-blocking notifications — email + SMS to admin, email to applicant
     sendAdminEmail(prospect, scored).catch(() => {});
     sendAdminSms(prospect, scored).catch(() => {});
-    sendApplicantEmail(prospect, scored).catch(() => {});
+    sendApplicantEmail(prospect, scored, availableSlots).catch(() => {});
 
     return {
       id: prospect.id,
@@ -265,6 +325,113 @@ export class ApplyController {
       );
       return rows[0] ?? null;
     });
+  }
+
+  /** Public endpoint — applicant confirms a specific visit slot */
+  @Public()
+  @Throttle({ short: { limit: 5, ttl: 60_000 } })
+  @Post('visit-slots/:slotId/confirm')
+  async confirmSlot(
+    @Param('slotId') slotId: string,
+    @Body() body: { prospect_id: string; prospect_name: string; prospect_email: string },
+  ) {
+    const { slot, booking } = await this.sys.withSystemClient(async (client) => {
+      // Get slot details first
+      const { rows: slotRows } = await client.query(
+        `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, s.status,
+                r.name AS room_name, s.company_id
+           FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+          WHERE s.id = $1`,
+        [slotId],
+      );
+      if (!slotRows.length) throw new Error('Slot not found');
+      const slot = slotRows[0];
+      if (slot.status !== 'AVAILABLE') throw new Error('Slot no longer available');
+
+      // Insert booking
+      const { rows: bRows } = await client.query(
+        `INSERT INTO slot_bookings (slot_id, prospect_id, status, confirmed_at)
+         VALUES ($1, $2, 'CONFIRMED', now())
+         ON CONFLICT (slot_id, prospect_id) DO UPDATE SET status='CONFIRMED', confirmed_at=now()
+         RETURNING id, confirmed_at`,
+        [slotId, body.prospect_id],
+      );
+
+      return { slot, booking: bRows[0] };
+    });
+
+    const slotLabel = formatSlotDate(slot.slot_datetime);
+
+    // Email to admin
+    const apiKey = process.env.RESEND_API_KEY;
+    if (apiKey) {
+      const adminHtml = `
+<div style="font-family:sans-serif;max-width:600px;margin:auto;background:#F7F3EF;border-radius:12px;overflow:hidden;">
+  <div style="background:#1F3A5F;padding:24px 32px;">
+    <h1 style="color:#fff;margin:0;font-size:20px;">✅ Visita confirmada — LoLô Co-Living</h1>
+  </div>
+  <div style="padding:28px 32px;">
+    <p style="font-size:14px;color:#333;"><strong>${body.prospect_name}</strong> ha confirmado su visita:</p>
+    <div style="background:#fff;border-radius:10px;padding:16px 20px;border:1.5px solid rgba(91,170,157,.3);margin:16px 0;">
+      <div style="font-size:22px;font-weight:700;color:#1F3A5F;">📅 ${slotLabel}</div>
+      <div style="font-size:13px;color:#666;margin-top:4px;">${slot.duration_min} min${slot.room_name ? ` · ${slot.room_name}` : ''}</div>
+    </div>
+    <p style="font-size:13px;color:#555;">Email del solicitante: <strong>${body.prospect_email}</strong></p>
+    <a href="https://lolocoliving.com/admin/prospects" style="display:inline-block;background:#1F3A5F;color:white;padding:12px 24px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600;margin-top:8px;">Ver en CRM →</a>
+  </div>
+</div>`;
+      fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+          to: [process.env.ADMIN_EMAIL ?? 'daniel.garrido.verde@gmail.com'],
+          subject: `✅ Visita confirmada: ${body.prospect_name} — ${slotLabel}`,
+          html: adminHtml,
+        }),
+      }).catch(() => {});
+
+      // Confirmation email to applicant
+      if (body.prospect_email) {
+        const applicantHtml = `
+<div style="font-family:sans-serif;max-width:560px;margin:auto;">
+  <div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
+    <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
+    <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
+  </div>
+  <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
+    <p style="font-size:16px;font-weight:700;color:#1F3A5F;">🎉 ¡Tu visita está confirmada!</p>
+    <p style="font-size:13px;color:#555;line-height:1.7;">Hola ${body.prospect_name.split(' ')[0]}, nos vemos pronto. Aquí están los detalles de tu visita:</p>
+    <div style="background:#F7F3EF;border-radius:10px;padding:20px 24px;margin:16px 0;border-left:4px solid #5BAA9D;">
+      <div style="font-size:18px;font-weight:700;color:#1F3A5F;">📅 ${slotLabel}</div>
+      <div style="font-size:13px;color:#666;margin-top:4px;">${slot.duration_min} minutos${slot.room_name ? ` · ${slot.room_name}` : ''}</div>
+      <div style="font-size:13px;color:#444;margin-top:12px;">📍 116 Raspberry Lane, Smyrna, TN 37167</div>
+    </div>
+    <p style="font-size:13px;color:#555;line-height:1.7;">Si necesitas cambiar tu cita, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#5BAA9D;">info@lolocoliving.com</a>.</p>
+    <p style="font-size:13px;color:#888;margin-top:24px;">El equipo de LoLô Co-Living</p>
+  </div>
+</div>`;
+        fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+            to: [body.prospect_email],
+            subject: `✅ Tu visita en LoLô está confirmada — ${slotLabel}`,
+            html: applicantHtml,
+          }),
+        }).catch(() => {});
+      }
+    }
+
+    return {
+      booking_id: booking.id,
+      confirmed_at: booking.confirmed_at,
+      slot_datetime: slot.slot_datetime,
+      slot_label: slotLabel,
+      duration_min: slot.duration_min,
+      room_name: slot.room_name,
+    };
   }
 
   /** Public endpoint — returns available visit slots for a company */

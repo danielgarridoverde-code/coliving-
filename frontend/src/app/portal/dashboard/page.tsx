@@ -491,7 +491,7 @@ export default function PortalDashboardPage() {
         <div className="grid grid-cols-3 gap-2.5">
           <QuickAction label={t('portal.dashboard.myPayments')} href="/portal/payments"  iconBg={T.greenBg}  iconColor={T.green} icon={<CreditCard className="h-5 w-5" />} delay={0.10} />
           <QuickAction label={t('nav.portal.tickets')}          href="/portal/tickets"   iconBg={T.redBg}    iconColor={T.red}   icon={<Ticket className="h-5 w-5" />}     delay={0.14} />
-          <QuickAction label={t('portal.dashboard.areas')}      href="/portal/amenities" iconBg={T.tealBg}   iconColor={T.teal}  icon={<LayoutGrid className="h-5 w-5" />}  delay={0.18} />
+          <QuickAction label={t('portal.dashboard.areas')}      href="/portal/resources" iconBg={T.tealBg}   iconColor={T.teal}  icon={<LayoutGrid className="h-5 w-5" />}  delay={0.18} />
           <QuickAction label="Mis visitas"                       href="/portal/visits"    iconBg={T.tealBg}   iconColor={T.teal}  icon={<Users2 className="h-5 w-5" />}      delay={0.22} />
           <QuickAction label="Mi depósito"                       href="/portal/deposito"  iconBg={T.terraBg}  iconColor={T.terra} icon={<PiggyBank className="h-5 w-5" />}   delay={0.26} />
           <QuickAction label={t('portal.dashboard.myProfile')}  href="/portal/profile"   iconBg="rgba(31,58,95,0.07)" iconColor={T.navy} icon={<User className="h-5 w-5" />} delay={0.30} />

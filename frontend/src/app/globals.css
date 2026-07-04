@@ -361,3 +361,12 @@ body {
 .shadow-lolo-sm  { box-shadow: var(--shadow); }
 .shadow-lolo-md  { box-shadow: var(--shadow-md); }
 .shadow-lolo-lg  { box-shadow: var(--shadow-lg); }
+
+/* ── iOS PORTAL UTILITIES ── */
+.ios-scroll {
+  -webkit-overflow-scrolling: touch;
+  overflow-y: auto;
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

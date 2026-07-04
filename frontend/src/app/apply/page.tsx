@@ -352,7 +352,7 @@ function RejectedScreen({ autoDiscard }: { autoDiscard: boolean }) {
       </h2>
       <p style={{ fontSize: 13, color: 'rgba(31,58,95,.5)', lineHeight: 1.7, margin: 0 }}>
         {autoDiscard
-          ? 'Nuestros espacios están diseñados para un perfil específico en este momento. Te deseamos mucho éxito.'
+          ? 'Recibimos tu solicitud. Nuestro equipo la revisará y se pondrá en contacto contigo pronto.'
           : 'Guardamos tu solicitud. Te contactaremos cuando tengamos disponibilidad que se ajuste a tu perfil.'}
       </p>
     </div>

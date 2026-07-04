@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, Patch, Post, Query, Res } from '@nestjs/common';
+import { Response } from 'express';
 import { FinanceOpsService } from './finance-ops.service';
 import { RecordPaymentDto, CreateExpenseDto } from './dto/record-payment.dto';
 import { Roles } from '../../common/auth/roles.decorator';
@@ -46,6 +47,21 @@ export class FinanceOpsController {
   @Post('payments')
   recordPayment(@Body() dto: RecordPaymentDto) {
     return this.finance.recordPayment(dto);
+  }
+
+  @Roles('RESIDENT')
+  @Post('payments/self-report')
+  selfReportPayment(@Body() dto: { obligation_id: string; method: string; reference?: string }) {
+    return this.finance.selfReportPayment(dto);
+  }
+
+  @Roles('ADMIN', 'OWNER', 'RESIDENT')
+  @Get('payments/:id/receipt')
+  async getReceipt(@Param('id') id: string, @Res() res: Response) {
+    const html = await this.finance.getPaymentReceipt(id);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Content-Disposition', `inline; filename="recibo-${id.slice(0,8)}.html"`);
+    res.send(html);
   }
 
   @Roles('ADMIN', 'OWNER')

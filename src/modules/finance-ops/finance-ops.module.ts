@@ -3,8 +3,10 @@ import { ContractActivatedListener } from './listeners/contract-activated.listen
 import { DepositSettlementListener } from './listeners/check-out-completed.listener';
 import { FinanceOpsService } from './finance-ops.service';
 import { FinanceOpsController } from './finance-ops.controller';
+import { EmailModule } from '../../common/email/email.module';
 
 @Module({
+  imports: [EmailModule],
   controllers: [FinanceOpsController],
   providers: [FinanceOpsService, ContractActivatedListener, DepositSettlementListener],
   exports: [FinanceOpsService],

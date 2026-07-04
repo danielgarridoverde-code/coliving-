@@ -5,6 +5,7 @@ import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
 import { RecordPaymentDto, CreateExpenseDto } from './dto/record-payment.dto';
 import { NotifyService } from '../../common/notify/notify.service';
+import { EmailService } from '../../common/email/email.service';
 
 @Injectable()
 export class FinanceOpsService {
@@ -13,6 +14,7 @@ export class FinanceOpsService {
     private readonly tenant: TenantContext,
     private readonly bus: DomainEventBus,
     private readonly notify: NotifyService,
+    private readonly email: EmailService,
   ) {}
 
   private actor() {
@@ -166,6 +168,120 @@ export class FinanceOpsService {
     });
   }
 
+  /** RESIDENT: report they made a payment → notifies admin, awaits confirmation. */
+  async selfReportPayment(dto: { obligation_id: string; method: string; reference?: string }) {
+    return this.db.withTenantClient(async (client) => {
+      // Load obligation + contract + resident from the caller's resident record
+      const { rows: oblRows } = await client.query(
+        `SELECT po.*, c.contract_number, c.room_id, c.property_id,
+                r.id AS resident_id, r.user_id,
+                u.first_name, u.last_name, u.email,
+                rm.name AS room_name, pr.name AS property_name
+           FROM payment_obligations po
+           JOIN contracts c ON c.id = po.contract_id
+           JOIN residents r ON r.id = c.resident_id
+           JOIN users u ON u.id = r.user_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN properties pr ON pr.id = c.property_id
+          WHERE po.id = $1
+            AND r.user_id = $2
+            AND po.status IN ('PENDING','OVERDUE','PARTIAL')`,
+        [dto.obligation_id, this.tenant.userId],
+      );
+      if (!oblRows[0]) throw new NotFoundException('Obligación no encontrada o ya está pagada');
+      const o = oblRows[0];
+
+      const notes = `[SELF_REPORTED]${dto.reference ? ' Ref: ' + dto.reference : ''}`;
+      const today = new Date().toISOString().slice(0, 10);
+
+      const { rows: payRows } = await client.query(
+        `INSERT INTO payments (company_id, obligation_id, contract_id, resident_id, amount, payment_date, method, notes, recorded_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [this.tenant.companyId, o.id, o.contract_id, o.resident_id,
+         o.amount_due, today, dto.method, notes, this.tenant.userId],
+      );
+      const payment = payRows[0];
+
+      // Notify admin users of this company
+      const { rows: admins } = await client.query(
+        `SELECT u.email, u.first_name FROM users u
+          WHERE u.company_id=$1 AND u.role IN ('ADMIN','OWNER') AND u.status='ACTIVE' AND u.deleted_at IS NULL
+          LIMIT 5`,
+        [this.tenant.companyId],
+      );
+
+      const methodLabels: Record<string, string> = { CASH: 'Efectivo', ZELLE: 'Zelle', TRANSFER: 'Transferencia', CARD: 'Tarjeta', OTHER: 'Otro' };
+      const amountFmt = `$${Number(o.amount_due).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      const adminUrl = `https://lolocoliving.com/admin/finance/payments`;
+
+      for (const admin of admins) {
+        await this.email.send({
+          to: admin.email,
+          subject: `💰 ${o.first_name} ${o.last_name} reportó un pago de ${amountFmt}`,
+          html: this.email.paymentReportedHtml({
+            firstName: o.first_name ?? 'Residente',
+            lastName: o.last_name ?? '',
+            room: o.room_name ?? o.room_id ?? '',
+            amount: amountFmt,
+            method: methodLabels[dto.method] ?? dto.method,
+            reference: dto.reference ?? '',
+            adminUrl,
+            paymentId: payment.id,
+          }),
+        });
+      }
+
+      return { payment_id: payment.id, status: 'PENDING_CONFIRMATION', amount: o.amount_due };
+    });
+  }
+
+  /** Returns HTML receipt for a confirmed payment (owner: RESIDENT of that payment, or ADMIN). */
+  async getPaymentReceipt(paymentId: string): Promise<string> {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT pay.*, c.contract_number, c.room_id,
+                u.first_name, u.last_name,
+                rm.name AS room_name, pr.name AS property_name,
+                po.due_date
+           FROM payments pay
+           JOIN contracts c ON c.id = pay.contract_id
+           JOIN residents res ON res.id = pay.resident_id
+           JOIN users u ON u.id = res.user_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN properties pr ON pr.id = c.property_id
+           LEFT JOIN payment_obligations po ON po.id = pay.obligation_id
+          WHERE pay.id = $1`,
+        [paymentId],
+      );
+      if (!rows[0]) throw new NotFoundException('Payment not found');
+      const p = rows[0];
+
+      // RESIDENT can only see their own payment
+      if (this.tenant.role === 'RESIDENT' && p.resident_id !== this.tenant.userId) {
+        throw new ForbiddenException();
+      }
+
+      const methodLabels: Record<string, string> = { CASH: 'Efectivo', ZELLE: 'Zelle', TRANSFER: 'Transferencia', CARD: 'Tarjeta', OTHER: 'Otro' };
+      const fmt = (d: string) => new Date(d).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+      const receiptNumber = `REC-${String(p.id).slice(0, 8).toUpperCase()}`;
+      const period = p.due_date ? fmt(p.due_date) : fmt(p.payment_date);
+
+      return this.email.receiptHtml({
+        firstName: p.first_name ?? '',
+        lastName: p.last_name ?? '',
+        room: p.room_name ?? '',
+        property: p.property_name ?? 'LoLô Co-Living',
+        contractNumber: p.contract_number ?? '',
+        amount: `$${Number(p.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+        method: methodLabels[p.method] ?? p.method,
+        paymentDate: fmt(p.payment_date),
+        confirmedAt: p.confirmed_at ? fmt(p.confirmed_at) : fmt(p.payment_date),
+        receiptNumber,
+        period,
+      });
+    });
+  }
+
   // ---------------------------------------------------------------------
   // Expenses
   // ---------------------------------------------------------------------
@@ -312,19 +428,26 @@ export class FinanceOpsService {
       const payment = payRows[0];
 
       const { rows: resident } = await client.query(
-        `SELECT u.id AS user_id, u.email, u.first_name, c.contract_number, pay.amount
+        `SELECT u.id AS user_id, u.email, u.first_name, u.last_name,
+                c.contract_number, pay.amount, pay.method,
+                rm.name AS room_name, pr.name AS property_name,
+                po.due_date
            FROM payments pay
            JOIN contracts c ON c.id = pay.contract_id
            JOIN residents res ON res.id = pay.resident_id
            JOIN users u ON u.id = res.user_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN properties pr ON pr.id = c.property_id
+           LEFT JOIN payment_obligations po ON po.id = pay.obligation_id
           WHERE pay.id = $1`,
         [paymentId],
       );
 
       if (resident[0]) {
-        const { user_id, email, first_name, contract_number, amount } = resident[0];
+        const { user_id, email, first_name, last_name, contract_number, amount, room_name, property_name, due_date } = resident[0];
         const title = '✅ Pago confirmado';
-        const message = `Hola ${first_name}, confirmamos la recepción de tu pago de $${Number(amount).toFixed(2)} para el contrato ${contract_number}. Gracias.`;
+        const amountFmt = `$${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+        const message = `Hola ${first_name}, confirmamos tu pago de ${amountFmt}. Revisa tu recibo en el portal.`;
 
         await client.query(
           `INSERT INTO notifications (company_id, user_id, title, message, type, channel, status, created_at)
@@ -335,6 +458,25 @@ export class FinanceOpsService {
         await client.query(`UPDATE payments SET receipt_sent_at=now() WHERE id=$1`, [paymentId]);
 
         if (email) {
+          const methodLabels: Record<string, string> = { CASH: 'Efectivo', ZELLE: 'Zelle', TRANSFER: 'Transferencia', CARD: 'Tarjeta', OTHER: 'Otro' };
+          const fmt = (d: string) => new Date(d).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+          await this.email.send({
+            to: email,
+            subject: `✅ Recibo de pago ${amountFmt} — LoLô Co-Living`,
+            html: this.email.receiptHtml({
+              firstName: first_name ?? '',
+              lastName: last_name ?? '',
+              room: room_name ?? '',
+              property: property_name ?? 'LoLô Co-Living',
+              contractNumber: contract_number ?? '',
+              amount: amountFmt,
+              method: methodLabels[payment.method] ?? payment.method,
+              paymentDate: fmt(payment.payment_date),
+              confirmedAt: fmt(new Date().toISOString()),
+              receiptNumber: `REC-${String(payment.id).slice(0, 8).toUpperCase()}`,
+              period: due_date ? fmt(due_date) : fmt(payment.payment_date),
+            }),
+          });
           this.notify.send({ companyId: this.tenant.companyId, userId: user_id, title, message, type: 'PAYMENT_CONFIRMED', email });
         }
       }

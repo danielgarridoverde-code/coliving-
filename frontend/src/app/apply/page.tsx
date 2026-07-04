@@ -401,9 +401,9 @@ export default function ApplyPage() {
   }, []);
 
   const STEPS = [
-    { title: 'Información personal', sub: 'Cuéntanos sobre ti' },
-    { title: 'Empleo e ingresos', sub: 'Nos ayuda a evaluar tu perfil' },
-    { title: 'Mudanza y preferencias', sub: 'Casi listo' },
+    { title: '¿Quién eres?', sub: 'Datos de contacto básicos' },
+    { title: '¿En qué trabajas?', sub: 'Verificamos estabilidad económica' },
+    { title: '¿Cuándo y cómo?', sub: 'Último paso — 30 segundos' },
   ];
 
   const canNext = () => {
@@ -516,21 +516,36 @@ export default function ApplyPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                     <Field label="Nombre" required>
-                      <input style={inputStyle} value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="Juan" />
+                      <input style={inputStyle} autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="Juan" />
                     </Field>
                     <Field label="Apellido" required>
-                      <input style={inputStyle} value={lastName} onChange={e => setLastName(e.target.value)} placeholder="García" />
+                      <input style={inputStyle} autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} placeholder="García" />
                     </Field>
                   </div>
                   <Field label="Correo electrónico" required>
-                    <input style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="juan@email.com" />
+                    <input
+                      style={inputStyle}
+                      type="email"
+                      autoComplete="email"
+                      inputMode="email"
+                      list="email-domains"
+                      value={email}
+                      onChange={e => setEmail(e.target.value)}
+                      placeholder="juan@gmail.com"
+                    />
+                    <datalist id="email-domains">
+                      {email.includes('@') ? null : null}
+                      {['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'].map(d => (
+                        <option key={d} value={`${email.split('@')[0]}@${d}`} />
+                      ))}
+                    </datalist>
                   </Field>
                   <Field label="Teléfono / WhatsApp">
                     <div style={{ display: 'flex', gap: 8 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderRadius: 11, border: '1.5px solid rgba(31,58,95,.12)', background: '#FAFAF9', height: 46, flexShrink: 0, color: NAVY, fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>
                         🇺🇸 +1
                       </div>
-                      <input style={{ ...inputStyle, flex: 1 }} type="tel" inputMode="numeric" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9\s()\-]/g, ''))} placeholder="(615) 000-0000" maxLength={14} />
+                      <input style={{ ...inputStyle, flex: 1 }} type="tel" autoComplete="tel-national" inputMode="numeric" value={phone} onChange={e => setPhone(e.target.value.replace(/[^0-9\s()\-]/g, ''))} placeholder="(615) 000-0000" maxLength={14} />
                     </div>
                   </Field>
                 </div>
@@ -578,23 +593,28 @@ export default function ApplyPage() {
               {step === 2 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <Field label="Fecha de llegada">
-                      <input style={inputStyle} type="date" value={moveIn} onChange={e => setMoveIn(e.target.value)} />
+                    <Field label="¿Cuándo quieres mudarte?">
+                      <select style={inputStyle} value={moveIn} onChange={e => setMoveIn(e.target.value)}>
+                        <option value="">Lo antes posible</option>
+                        <option value={(() => { const d = new Date(); d.setMonth(d.getMonth()+1); return d.toISOString().slice(0,10); })()}>En 1 mes</option>
+                        <option value={(() => { const d = new Date(); d.setMonth(d.getMonth()+2); return d.toISOString().slice(0,10); })()}>En 2 meses</option>
+                        <option value={(() => { const d = new Date(); d.setMonth(d.getMonth()+3); return d.toISOString().slice(0,10); })()}>En 3 meses</option>
+                      </select>
                     </Field>
-                    <Field label="Duración de estadía">
+                    <Field label="¿Por cuánto tiempo?">
                       <select style={inputStyle} value={stayMonths} onChange={e => setStayMonths(e.target.value)}>
                         <option value="3">3 meses</option>
                         <option value="6">6 meses</option>
-                        <option value="12">12 meses</option>
-                        <option value="24">24+ meses</option>
+                        <option value="12">1 año</option>
+                        <option value="24">2 años o más</option>
                       </select>
                     </Field>
                   </div>
-                  <Field label="¿A qué hora sueles llegar a casa?">
+                  <Field label="¿Cuál describe mejor tu día a día?">
                     <RadioGroup name="arrival" value={arrival} onChange={setArrival} options={[
-                      { value: 'EVENING_REGULAR', label: 'Tarde / noche (6pm – 11pm)', sub: 'Trabajo de oficina, turno de día' },
-                      { value: 'DAYTIME', label: 'Trabajo desde casa', sub: 'Remoto, freelance, estudiante' },
-                      { value: 'VARIES', label: 'Varía', sub: 'Horario flexible o irregular' },
+                      { value: 'EVENING_REGULAR', label: 'Salgo temprano, regreso en la tarde/noche', sub: 'Trabajo fuera de casa · 6am – 5pm o más tarde' },
+                      { value: 'DAYTIME', label: 'Trabajo desde casa', sub: 'Remoto, freelance o estudiante' },
+                      { value: 'VARIES', label: 'Horario variable', sub: 'Turnos rotativos o irregular' },
                     ]} />
                   </Field>
                   <Field label="Ocupación">

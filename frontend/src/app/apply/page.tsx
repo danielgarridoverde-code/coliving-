@@ -428,7 +428,7 @@ export default function ApplyPage() {
         monthly_income: monthlyIncome ? parseFloat(monthlyIncome) : undefined,
         desired_move_in: moveIn || undefined,
         stay_duration_months: stayMonths ? parseInt(stayMonths) : undefined,
-        visit_arrival_time: arrival || undefined,
+        visit_arrival_time: arrival === 'EVENING_REGULAR_LATE' ? 'EVENING_REGULAR' : (arrival || undefined),
         occupancy_type: occupancy,
         pets, smoker, children,
         source: 'ONLINE_FORM',
@@ -528,17 +528,21 @@ export default function ApplyPage() {
                       type="email"
                       autoComplete="email"
                       inputMode="email"
-                      list="email-domains"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
                       placeholder="juan@gmail.com"
                     />
-                    <datalist id="email-domains">
-                      {email.includes('@') ? null : null}
-                      {['gmail.com','yahoo.com','hotmail.com','outlook.com','icloud.com'].map(d => (
-                        <option key={d} value={`${email.split('@')[0]}@${d}`} />
-                      ))}
-                    </datalist>
+                    {email.length > 1 && !email.includes('@') && (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                        {['@gmail.com','@yahoo.com','@hotmail.com','@outlook.com','@icloud.com'].map(d => (
+                          <button key={d} type="button"
+                            onClick={() => setEmail(email + d)}
+                            style={{ padding: '4px 10px', borderRadius: 20, border: `1.5px solid rgba(91,170,157,.3)`, background: 'rgba(91,170,157,.07)', fontSize: 12, fontWeight: 600, color: TEAL, cursor: 'pointer', fontFamily: 'inherit' }}>
+                            {email}{d}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </Field>
                   <Field label="Teléfono / WhatsApp">
                     <div style={{ display: 'flex', gap: 8 }}>
@@ -612,7 +616,8 @@ export default function ApplyPage() {
                   </div>
                   <Field label="¿Cuál describe mejor tu día a día?">
                     <RadioGroup name="arrival" value={arrival} onChange={setArrival} options={[
-                      { value: 'EVENING_REGULAR', label: 'Salgo temprano, regreso en la tarde/noche', sub: 'Trabajo fuera de casa · 6am – 5pm o más tarde' },
+                      { value: 'EVENING_REGULAR', label: 'Turno de día (6am – 5pm)', sub: 'Salgo temprano, regreso en la tarde' },
+                      { value: 'EVENING_REGULAR_LATE', label: 'Regreso en la noche (después de 6pm)', sub: 'Turno tarde o trabajo de oficina' },
                       { value: 'DAYTIME', label: 'Trabajo desde casa', sub: 'Remoto, freelance o estudiante' },
                       { value: 'VARIES', label: 'Horario variable', sub: 'Turnos rotativos o irregular' },
                     ]} />

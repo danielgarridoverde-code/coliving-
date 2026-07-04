@@ -158,6 +158,10 @@ export default function LoginPage() {
           </div>
 
           <p style={{ marginTop: 20, textAlign: 'center', fontSize: 13, color: G3 }}>
+            <a href="/reset-pin" style={{ color: G3, textDecoration: 'none' }}>
+              ¿Olvidaste tu PIN?
+            </a>
+            {' · '}
             ¿Eres nuevo?{' '}
             <a href="/apply" style={{ color: TE, fontWeight: 600, textDecoration: 'none' }}>
               Postúlate aquí →

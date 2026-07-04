@@ -11,7 +11,7 @@ import {
   LoginDto, RequestPinResetDto, ResetPinDto, UpdateProfileDto,
 } from './dto/identity.dto';
 
-const BASE_URL = process.env.APP_BASE_URL ?? 'https://coliving-production.up.railway.app';
+const BASE_URL = process.env.APP_BASE_URL ?? 'https://lolocoliving.com';
 
 @Injectable()
 export class IdentityService {
@@ -103,7 +103,7 @@ export class IdentityService {
         [userId, token],
       );
 
-      const claimUrl = `${BASE_URL}/claim-V1F.html?token=${token}`;
+      const claimUrl = `${BASE_URL}/claim?token=${token}`;
 
       if (user.email) {
         await this.email.send({
@@ -216,7 +216,7 @@ export class IdentityService {
         [user.id, token],
       );
 
-      const resetUrl = `${BASE_URL}/reset-pin-V1F.html?token=${token}`;
+      const resetUrl = `${BASE_URL}/reset-pin?token=${token}`;
 
       if (user.email) {
         await this.email.send({

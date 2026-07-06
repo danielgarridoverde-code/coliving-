@@ -1,15 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { SharedResourcesService } from './shared-resources.service';
 import { CreateReservationDto } from './dto/create-reservation.dto';
 import { CreateResourceBookingDto } from './dto/create-resource-booking.dto';
 import { Roles } from '../../common/auth/roles.decorator';
 
-@Roles('ADMIN', 'RESIDENT')
+@Roles('ADMIN', 'RESIDENT', 'OWNER')
 @Controller('api/v1')
 export class SharedResourcesController {
   constructor(private readonly sharedResources: SharedResourcesService) {}
 
-  /** Generic reservation endpoint (PARKING, GYM, etc.) */
+  /** Generic reservation (PARKING, GYM, etc.) */
   @Post('reservations')
   create(@Body() dto: CreateReservationDto) {
     return this.sharedResources.createReservation(dto);
@@ -25,13 +25,13 @@ export class SharedResourcesController {
     return this.sharedResources.cancelReservation(id, reason);
   }
 
-  /** Kitchen / Laundry fairness-engine booking (block_id based, rules enforced server-side) */
+  /** Kitchen / Laundry fairness-engine booking */
   @Post('resource-bookings')
   createBooking(@Body() dto: CreateResourceBookingDto) {
     return this.sharedResources.createBooking(dto);
   }
 
-  /** Full shared calendar — all residents see everyone's bookings for the week. */
+  /** Full shared calendar for a resource type and week */
   @Get('resource-bookings')
   listBookings(
     @Query('resource_type') resourceType: 'KITCHEN' | 'LAUNDRY',
@@ -40,7 +40,6 @@ export class SharedResourcesController {
     return this.sharedResources.listResourceBookings(resourceType, weekStart);
   }
 
-  /** Cancel a booking (cascades to extension block automatically). */
   @Delete('resource-bookings/:id')
   cancelBooking(@Param('id') id: string) {
     return this.sharedResources.cancelReservation(id, 'CANCELLED');
@@ -49,5 +48,19 @@ export class SharedResourcesController {
   @Get('residents/:id/equity-score')
   equityScore(@Param('id') id: string) {
     return this.sharedResources.getEquityScore(id);
+  }
+
+  /** Admin: get which resources a resident can access */
+  @Roles('ADMIN', 'OWNER')
+  @Get('residents/:id/resource-access')
+  getResourceAccess(@Param('id') id: string) {
+    return this.sharedResources.getResidentResourceAccess(id);
+  }
+
+  /** Admin: set which resources a resident can access */
+  @Roles('ADMIN', 'OWNER')
+  @Patch('residents/:id/resource-access')
+  updateResourceAccess(@Param('id') id: string, @Body('allowed_resources') allowedResources: string[]) {
+    return this.sharedResources.updateResidentResourceAccess(id, allowedResources);
   }
 }

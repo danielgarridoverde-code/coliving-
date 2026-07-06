@@ -814,7 +814,7 @@ function openModal(title,body,onConfirm,wide){
   const confirmBtn=document.getElementById('modal-confirm');
   if(onConfirm){
     confirmBtn.style.display='';
-    confirmBtn.onclick=function(){onConfirm();closeModal();};
+    confirmBtn.onclick=async function(){var r=await onConfirm();if(r!==false)closeModal();};
   } else {
     confirmBtn.style.display='none';
   }
@@ -1940,6 +1940,14 @@ function editResidente(id){
       <div class="form-row"><p class="form-label">Fin contrato</p><input class="form-input" id="er2-end" type="date" value="${r.end}"></div>
     </div>
     <div class="form-row"><p class="form-label">Estado pago</p><select class="form-select" id="er2-pay"><option value="PAID" ${r.payStatus==='PAID'?'selected':''}>Al día</option><option value="OVERDUE" ${getPayStatus(r.room)==='OVERDUE'?'selected':''}>Vencido</option><option value="PENDING" ${r.payStatus==='PENDING'?'selected':''}>Pendiente</option></select></div>
+    ${r.userId ? `
+    <div style="background:var(--beige);border-radius:12px;padding:12px 14px;margin-top:6px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <p style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g3);">🔗 Enlace de activación</p>
+        <button class="btn btn-o" style="height:24px;font-size:10.5px;padding:0 9px;" onclick="loadClaimInline('${id}')">Generar</button>
+      </div>
+      <div id="claim-inline-box" style="font-size:11.5px;color:var(--g3);font-style:italic;">Presiona Generar para obtener el enlace de esta cuenta.</div>
+    </div>` : ''}
   `,()=>{
     r.first=document.getElementById('er2-first').value;
     r.last=document.getElementById('er2-last').value;
@@ -1963,6 +1971,25 @@ function editResidente(id){
       }).catch(function(){});
     }
   });
+}
+
+async function loadClaimInline(id){
+  var r=D.residents.find(x=>x.id===id);
+  if(!r||!r.userId) return;
+  var box=document.getElementById('claim-inline-box');
+  if(box) box.innerHTML='<span style="color:var(--g3)">Cargando...</span>';
+  var jwt=getCookie('coliving_session')||'';
+  try{
+    var res=await fetch(API_BACKEND+'/api/v1/users/'+r.userId+'/claim-token',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt}
+    });
+    var data=await res.json();
+    if(!res.ok) throw new Error(data.message||'Error');
+    var url=location.origin+'/claim-V1F.html?token='+data.token;
+    if(box) box.innerHTML=
+      '<div style="word-break:break-all;font-size:11px;font-weight:600;color:var(--navy);background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:8px;user-select:all;">'+url+'</div>'+
+      '<button class="btn btn-p" style="width:100%;height:28px;font-size:11px;" onclick="navigator.clipboard.writeText(\''+url+'\').then(()=>toast(\'Enlace copiado\'))">Copiar enlace</button>';
+  }catch(e){ if(box) box.innerHTML='<span style="color:var(--red)">'+(e.message||'Error al generar')+'</span>'; }
 }
 
 async function genClaimLink(id){
@@ -3929,42 +3956,75 @@ function openProspectDetail(id) {
 }
 
 function openAddSlot() {
-  // Generar opciones de fecha (próximos 30 días)
+  // Generar opciones de fecha (próximos 30 días, sin domingos)
   const opts=[];
   for(let i=1;i<=30;i++){
     const d=new Date(); d.setDate(d.getDate()+i);
-    if(d.getDay()===0) continue; // skip sundays
+    if(d.getDay()===0) continue;
     const iso=d.toISOString().slice(0,10);
-    opts.push(`<option value="${iso}">${d.toLocaleDateString('es-US',{weekday:'short',month:'short',day:'numeric'})}</option>`);
+    opts.push(`<option value="${iso}">${d.toLocaleDateString('es-US',{weekday:'long',month:'short',day:'numeric'})}</option>`);
   }
-  openModal('Agregar slot de visita',`
-    <div class="form-grid">
-      <div class="form-row"><p class="form-label">Fecha</p><select class="form-select" id="sl-date">${opts.join('')}</select></div>
-      <div class="form-row"><p class="form-label">Hora</p><select class="form-select" id="sl-time">
-        <option value="10:00">10:00 AM</option><option value="11:00">11:00 AM</option>
-        <option value="14:00">2:00 PM</option><option value="15:00">3:00 PM</option>
-        <option value="17:00">5:00 PM</option><option value="18:00">6:00 PM</option>
-        <option value="19:00">7:00 PM</option>
-      </select></div>
+
+  const TIMES=[
+    {v:'09:00',l:'9:00 AM'},{v:'10:00',l:'10:00 AM'},{v:'11:00',l:'11:00 AM'},
+    {v:'13:00',l:'1:00 PM'},{v:'14:00',l:'2:00 PM'},{v:'15:00',l:'3:00 PM'},
+    {v:'17:00',l:'5:00 PM'},{v:'18:00',l:'6:00 PM'},{v:'19:00',l:'7:00 PM'},
+  ];
+  const timeBoxes=TIMES.map(t=>`
+    <label style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;cursor:pointer;border:1.5px solid rgba(31,58,95,.12);background:#fff;flex:1 0 calc(33% - 6px);min-width:100px;transition:all .15s;" class="sl-time-label">
+      <input type="checkbox" name="sl-times" value="${t.v}" style="accent-color:#1F3A5F;width:16px;height:16px;cursor:pointer;">
+      <span style="font-size:12.5px;font-weight:600;color:#1F3A5F;">${t.l}</span>
+    </label>`).join('');
+
+  openModal('Agregar ventanas de visita',`
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px;">
+      <div style="flex:1;min-width:160px;">
+        <p class="form-label">Fecha</p>
+        <select class="form-select" id="sl-date">${opts.join('')}</select>
+      </div>
+      <div style="width:110px;">
+        <p class="form-label">Duración</p>
+        <select class="form-select" id="sl-dur">
+          <option value="30">30 min</option>
+          <option value="40" selected>40 min</option>
+          <option value="45">45 min</option>
+          <option value="60">1 hora</option>
+        </select>
+      </div>
     </div>
-    <div class="form-row"><p class="form-label">Notas (opcional)</p><input class="form-input" id="sl-notes" placeholder="Ej. Habitación A disponible"></div>
+    <p class="form-label" style="margin-bottom:8px;">Horarios disponibles <span style="font-weight:400;color:var(--g2);">(selecciona uno o varios)</span></p>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;" id="sl-time-grid">
+      ${timeBoxes}
+    </div>
+    <div><p class="form-label">Notas (opcional)</p><input class="form-input" id="sl-notes" placeholder="Ej. Habitación A disponible"></div>
+    <p id="sl-err" style="color:#E07A5F;font-size:12px;margin-top:8px;display:none;">Selecciona al menos un horario.</p>
   `,async ()=>{
     const date=document.getElementById('sl-date').value;
-    const time=document.getElementById('sl-time').value;
-    const notes=document.getElementById('sl-notes').value;
+    const dur=parseInt(document.getElementById('sl-dur').value)||40;
+    const notes=document.getElementById('sl-notes').value.trim()||null;
+    const checked=[...document.querySelectorAll('input[name="sl-times"]:checked')].map(x=>x.value);
+    if(!checked.length){
+      const e=document.getElementById('sl-err'); if(e) e.style.display='block';
+      return false; // prevent modal close
+    }
     const jwt=getCookie('coliving_session')||'';
-    try {
-      await fetch(API_BACKEND+'/api/v1/visit-slots',{
-        method:'POST',
-        headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt},
-        body:JSON.stringify({slot_datetime:`${date}T${time}:00`,notes})
-      });
-      toast('Slot de visita agregado');
-    } catch(e){ toast('Error al crear slot'); }
-    if (typeof loadAgendaSlots === 'function') {
+    let ok=0,fail=0;
+    for(const time of checked){
+      try{
+        const r=await fetch(API_BACKEND+'/api/v1/visit-slots',{
+          method:'POST',
+          headers:{'Content-Type':'application/json','Authorization':'Bearer '+jwt},
+          body:JSON.stringify({slot_datetime:new Date(`${date}T${time}:00`).toISOString(),duration_min:dur,notes})
+        });
+        if(r.ok) ok++; else fail++;
+      }catch(e){ fail++; }
+    }
+    if(ok>0) toast(ok===1?'Ventana de visita creada':ok+' ventanas de visita creadas');
+    if(fail>0) toast('Error al crear '+fail+' slot(s)');
+    if(typeof loadAgendaSlots==='function'){
       loadAgendaSlots(true).then(d=>{
-        const el = document.getElementById('agenda-body');
-        if (el) el.innerHTML = buildAgendaList(d);
+        const el=document.getElementById('agenda-body');
+        if(el) el.innerHTML=buildAgendaList(d);
       });
     }
   });

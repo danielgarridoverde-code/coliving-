@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, FileText, Home, Search, Plus, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/ui/pagination';
@@ -283,39 +282,44 @@ export default function ContractsPage() {
       )}
       {!isLoading && !isError && filteredRows.length > 0 && (
         <>
-          <div className="space-y-3">
+          <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
             {filteredRows.map((contract) => {
               const name = [contract.first_name, contract.last_name].filter(Boolean).join(' ') || 'Residente desconocido';
+              const initials = [contract.first_name?.[0], contract.last_name?.[0]].filter(Boolean).join('').toUpperCase() || '?';
               return (
                 <Link key={contract.id} href={`/admin/contracts/${contract.id}`}>
-                  <Card className="transition-colors hover:bg-accent/50">
-                    <CardContent className="flex items-center justify-between gap-3 p-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate font-semibold">{contract.contract_number}</p>
-                            <StatusBadge status={contract.status} />
-                          </div>
-                          <p className="mt-1 truncate text-sm text-muted-foreground">{name}</p>
-                          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                            {contract.property_name && (
-                              <span className="flex items-center gap-1">
-                                <Home className="h-3.5 w-3.5" />
-                                {contract.property_name}
-                                {contract.room_name ? ` · ${contract.room_name}` : ''}
-                              </span>
-                            )}
-                            <span>
-                              {formatDate(contract.start_date)} – {formatDate(contract.end_date)}
+                  <div
+                    style={{ padding:'14px 16px', borderBottom:'1px solid rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, cursor:'pointer', transition:'background .15s' }}
+                    onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+                    onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='transparent'}
+                  >
+                    <div style={{ display:'flex', alignItems:'center', gap:12, minWidth:0 }}>
+                      <div style={{ width:36, height:36, borderRadius:10, background:'rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                        <span style={{ fontSize:12, fontWeight:700, color:'#1D1D1F' }}>{initials}</span>
+                      </div>
+                      <div style={{ minWidth:0 }}>
+                        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                          <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{contract.contract_number}</p>
+                          <StatusBadge status={contract.status} />
+                        </div>
+                        <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0' }}>{name}</p>
+                        <div style={{ marginTop:2, display:'flex', flexWrap:'wrap', alignItems:'center', gap:12, fontSize:11, color:'#8FA0B0' }}>
+                          {contract.property_name && (
+                            <span style={{ display:'flex', alignItems:'center', gap:4 }}>
+                              <Home className="h-3.5 w-3.5" />
+                              {contract.property_name}
+                              {contract.room_name ? ` · ${contract.room_name}` : ''}
                             </span>
-                            <span>{formatMoney(contract.monthly_rent)}/mes</span>
-                          </div>
+                          )}
+                          <span>
+                            {formatDate(contract.start_date)} – {formatDate(contract.end_date)}
+                          </span>
+                          <span>{formatMoney(contract.monthly_rent)}/mes</span>
                         </div>
                       </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    </CardContent>
-                  </Card>
+                    </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </div>
                 </Link>
               );
             })}

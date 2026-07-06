@@ -1,20 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronLeft, UtensilsCrossed, WashingMachine, Users, Dog, Cigarette, Pill, DoorOpen, Star, CreditCard, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ChevronLeft, UtensilsCrossed, WashingMachine, Users, Dog, Cigarette, Pill, DoorOpen, Star, CreditCard, RefreshCw, AlertTriangle, Home, Users2, ShieldAlert, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 // ── types ─────────────────────────────────────────────────────────────────────
 
 interface Rule { icon: React.ReactNode; title: string; detail: string; }
-interface RuleGroup { heading: string; emoji: string; rules: Rule[]; }
+interface RuleGroup { heading: string; groupIcon: React.ReactNode; rules: Rule[]; }
 
 // ── data ──────────────────────────────────────────────────────────────────────
 
 const RULE_GROUPS: RuleGroup[] = [
   {
     heading: 'Áreas comunes',
-    emoji: '🏠',
+    groupIcon: <Home className="h-3.5 w-3.5" />,
     rules: [
       {
         icon: <UtensilsCrossed className="h-5 w-5" />,
@@ -30,7 +30,7 @@ const RULE_GROUPS: RuleGroup[] = [
   },
   {
     heading: 'Visitas',
-    emoji: '👥',
+    groupIcon: <Users2 className="h-3.5 w-3.5" />,
     rules: [
       {
         icon: <Users className="h-5 w-5" />,
@@ -46,7 +46,7 @@ const RULE_GROUPS: RuleGroup[] = [
   },
   {
     heading: 'Prohibiciones',
-    emoji: '🚫',
+    groupIcon: <ShieldAlert className="h-3.5 w-3.5" />,
     rules: [
       {
         icon: <Dog className="h-5 w-5" />,
@@ -72,7 +72,7 @@ const RULE_GROUPS: RuleGroup[] = [
   },
   {
     heading: 'Pagos y contrato',
-    emoji: '📋',
+    groupIcon: <FileText className="h-3.5 w-3.5" />,
     rules: [
       {
         icon: <CreditCard className="h-5 w-5" />,
@@ -110,13 +110,13 @@ function RuleRow({ icon, title, detail, delay }: Rule & { delay: number }) {
     >
       <div
         className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
-        style={{ background: '#F2F2F7', color: '#636366' }}
+        style={{ background: '#F2F2F7', color: '#5F7488' }}
       >
         {icon}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-semibold" style={{ fontSize: '15px', color: '#1C1C1E' }}>{title}</p>
-        <p className="mt-0.5 leading-snug" style={{ fontSize: '13px', color: '#636366' }}>{detail}</p>
+        <p className="font-semibold" style={{ fontSize: '15px', color: '#1D1D1F' }}>{title}</p>
+        <p className="mt-0.5 leading-snug" style={{ fontSize: '13px', color: '#5F7488' }}>{detail}</p>
       </div>
     </motion.div>
   );
@@ -141,9 +141,9 @@ export default function NormasPage() {
         }}
       >
         <Link href="/portal/profile" aria-label="Volver">
-          <ChevronLeft className="h-6 w-6" style={{ color: '#007AFF' }} />
+          <ChevronLeft className="h-6 w-6" style={{ color: '#0071E3' }} />
         </Link>
-        <h1 style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>
+        <h1 style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>
           Normas y Convivencia
         </h1>
       </div>
@@ -156,10 +156,10 @@ export default function NormasPage() {
         className="mx-5 mt-6 rounded-[16px] border p-4"
         style={{ background: '#EBF3FF', borderColor: 'rgba(0,122,255,0.18)' }}
       >
-        <p style={{ fontSize: '15px', fontWeight: 600, color: '#1C1C1E' }}>
-          Bienvenido a la comunidad 🏡
+        <p style={{ fontSize: '15px', fontWeight: 600, color: '#1D1D1F' }}>
+          Bienvenido a la comunidad
         </p>
-        <p className="mt-1 leading-snug" style={{ fontSize: '13px', color: '#636366' }}>
+        <p className="mt-1 leading-snug" style={{ fontSize: '13px', color: '#5F7488' }}>
           Estas normas están diseñadas para garantizar un ambiente cómodo y respetuoso para todos los residentes. Su cumplimiento es parte de tu contrato de licencia de uso.
         </p>
       </motion.div>
@@ -168,9 +168,12 @@ export default function NormasPage() {
       <div className="mt-6 space-y-6">
         {RULE_GROUPS.map((group) => (
           <div key={group.heading}>
-            <p className="mb-2 px-5" style={{ fontSize: '13px', fontWeight: 600, color: '#636366', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-              {group.emoji} {group.heading}
-            </p>
+            <div className="mb-2 px-5 flex items-center gap-1.5">
+              <span style={{ color: '#8FA0B0' }}>{group.groupIcon}</span>
+              <p style={{ fontSize: '13px', fontWeight: 600, color: '#5F7488', textTransform: 'uppercase', letterSpacing: '0.4px', margin: 0 }}>
+                {group.heading}
+              </p>
+            </div>
             <div
               className="mx-5 rounded-[16px] border bg-white overflow-hidden"
               style={{ borderColor: 'rgba(0,0,0,0.06)', boxShadow: '0px 1px 2px rgba(0,0,0,0.04), 0px 0px 1px rgba(0,0,0,0.06)' }}
@@ -191,7 +194,7 @@ export default function NormasPage() {
         animate={{ opacity: 1 }}
         transition={{ delay: 0.6 }}
         className="mx-5 mt-6 text-center leading-snug"
-        style={{ fontSize: '12px', color: '#AEAEB2' }}
+        style={{ fontSize: '12px', color: '#8FA0B0' }}
       >
         El incumplimiento de estas normas puede resultar en advertencias formales o, en casos graves, en la terminación del contrato según lo estipulado en la Sección VII.
       </motion.p>

@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge } from '@/components/data/status-badge';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -183,27 +182,25 @@ function CapexCard({ entry }: { entry: CapexEntry }) {
   const location = [entry.property_name, entry.room_name].filter(Boolean).join(' · ');
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{entry.description}</p>
-            <p className="truncate text-sm text-muted-foreground">{location || '—'}</p>
-          </div>
-          <StatusBadge status={entry.category} />
+    <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16 }}>
+      <div className="flex items-start justify-between gap-2" style={{ marginBottom: 12 }}>
+        <div className="min-w-0">
+          <p className="truncate font-semibold">{entry.description}</p>
+          <p className="truncate text-sm text-muted-foreground">{location || '—'}</p>
         </div>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Fecha</dt>
-            <dd>{formatDate(entry.entry_date)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Monto</dt>
-            <dd>{formatMoney(entry.amount)}</dd>
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
+        <StatusBadge status={entry.category} />
+      </div>
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        <div>
+          <dt className="text-muted-foreground">Fecha</dt>
+          <dd>{formatDate(entry.entry_date)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Monto</dt>
+          <dd>{formatMoney(entry.amount)}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 

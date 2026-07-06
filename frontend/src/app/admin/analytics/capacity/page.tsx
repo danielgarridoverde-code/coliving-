@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { Landmark, TrendingUp, TrendingDown, Building2 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { MetricCard } from '@/components/finance/metric-card';
 import { useCapacity } from '@/features/finance/hooks';
@@ -67,8 +66,7 @@ export default function CapacityPage() {
             {data.refinance.per_property.length > 0 && (
               <div className="mt-4 space-y-2">
                 {data.refinance.per_property.map((p) => (
-                  <Card key={p.property_id}>
-                    <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+                  <div key={p.property_id} style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 14 }}>
                       <div className="flex items-center gap-2">
                         <Building2 className="h-4 w-4 text-muted-foreground" />
                         <Link href={`/admin/properties/${p.property_id}/finance`} className="font-medium hover:underline">
@@ -83,8 +81,7 @@ export default function CapacityPage() {
                           {t('admin.analytics.capacity.refiAvailable')} {formatMoney(p.refinance_proceeds)}
                         </span>
                       </div>
-                    </CardContent>
-                  </Card>
+                    </div>
                 ))}
               </div>
             )}
@@ -130,15 +127,14 @@ export default function CapacityPage() {
                     : `Este plan reduciría el flujo de caja anual en ${formatMoney(Math.abs(data.portfolio_impact.net_annual_cash_flow_change))} — el servicio de deuda adicional supera el NOI generado por las nuevas adquisiciones al cap rate promedio actual.`
                 }
               />
-              <Card>
-                <CardContent className="space-y-2 p-4">
+              <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     {data.portfolio_impact.net_annual_cash_flow_change >= 0 ? (
                       <TrendingUp className="h-4 w-4 text-success" />
                     ) : (
                       <TrendingDown className="h-4 w-4 text-destructive" />
                     )}
-                    <span className="text-xs font-medium uppercase tracking-wide">{t('admin.analytics.capacity.netAnnualChange')}</span>
+                    <span style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{t('admin.analytics.capacity.netAnnualChange')}</span>
                   </div>
                   <p className={`text-2xl font-semibold ${data.portfolio_impact.net_annual_cash_flow_change >= 0 ? 'text-success' : 'text-destructive'}`}>
                     {formatMoney(data.portfolio_impact.net_annual_cash_flow_change)}
@@ -151,8 +147,7 @@ export default function CapacityPage() {
                     <p>{t('admin.analytics.capacity.acquisitionDebt')} {formatMoney(data.portfolio_impact.acquisition_debt_service_annual)}/yr</p>
                     <p>{t('admin.analytics.capacity.refinanceDebt')} {formatMoney(data.portfolio_impact.refinance_debt_service_annual)}/yr</p>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
             </div>
           </div>
         </>

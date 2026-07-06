@@ -3,6 +3,22 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { SystemDatabaseService } from '../../common/database/system-database.service';
 import { DomainEvent } from '../../common/events/domain-events';
 import { DomainEventBus } from '../../common/events/event-bus.service';
+import { EmailService } from '../../common/email/email.service';
+
+async function sendSms(to: string, body: string): Promise<void> {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const from = process.env.TWILIO_SMS_FROM;
+  if (!sid || !token || !from || !to) return;
+  try {
+    const auth = Buffer.from(`${sid}:${token}`).toString('base64');
+    await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ From: from, To: to, Body: body }),
+    });
+  } catch (_) { /* non-blocking */ }
+}
 
 const SYSTEM_ACTOR = { user_id: null, role: 'SYSTEM' as const };
 const DEFAULT_SLA_HOURS: Record<string, number> = { CRITICAL: 1, HIGH: 4, MEDIUM: 24, LOW: 72 };
@@ -91,6 +107,7 @@ export class SchedulerService {
   constructor(
     private readonly sys: SystemDatabaseService,
     private readonly bus: DomainEventBus,
+    private readonly email: EmailService,
   ) {}
 
   /**
@@ -420,6 +437,61 @@ export class SchedulerService {
       this.logger.log(`generateMonthlyObligations(${dueDate}): created ${created} obligations`);
     } catch (err) {
       this.logger.error('generateMonthlyObligations failed', err as Error);
+    }
+  }
+
+  /**
+   * Every minute — finds APPROVED visits whose scheduled_end_at is within the
+   * next 10 minutes and reminder_sent_at IS NULL, sends email + SMS reminder,
+   * then marks reminder_sent_at so it fires exactly once per visit.
+   */
+  @Cron(CronExpression.EVERY_MINUTE)
+  async sendVisitReminders() {
+    try {
+      await this.sys.withSystemClient(async (client) => {
+        const { rows: visits } = await client.query<{
+          id: string; visitor_name: string; scheduled_end_at: string;
+          resident_email: string | null; resident_phone: string | null;
+        }>(
+          `UPDATE resident_visits
+              SET reminder_sent_at = NOW()
+            WHERE status = 'APPROVED'
+              AND scheduled_end_at IS NOT NULL
+              AND scheduled_end_at <= NOW() + INTERVAL '10 minutes'
+              AND scheduled_end_at > NOW()
+              AND reminder_sent_at IS NULL
+           RETURNING id, visitor_name, scheduled_end_at, resident_email, resident_phone`,
+        );
+
+        for (const visit of visits) {
+          const fmtEnd = new Date(visit.scheduled_end_at).toLocaleString('es-ES', {
+            hour: '2-digit', minute: '2-digit', timeZone: 'America/Chicago',
+          });
+
+          if (visit.resident_email) {
+            try {
+              await this.email.send({
+                to: visit.resident_email,
+                subject: `⏰ ${visit.visitor_name} debe salir en 10 minutos`,
+                html: this.email.visitReminderHtml({ visitorName: visit.visitor_name, scheduledEndAt: fmtEnd }),
+              });
+            } catch (_) { /* non-blocking */ }
+          }
+
+          if (visit.resident_phone) {
+            await sendSms(
+              visit.resident_phone,
+              `LoLô Co-Living: Recordatorio — ${visit.visitor_name} debe salir antes de las ${fmtEnd}. Por favor avísale.`,
+            );
+          }
+        }
+
+        if (visits.length > 0) {
+          this.logger.log(`sendVisitReminders: sent ${visits.length} departure reminders`);
+        }
+      });
+    } catch (err) {
+      this.logger.error('sendVisitReminders failed', err as Error);
     }
   }
 }

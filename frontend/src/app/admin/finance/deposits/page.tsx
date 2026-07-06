@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { HandCoins, Plus, Trash2, Send, CheckCircle, ChevronDown, ChevronRight, AlertCircle, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { StatusBadge } from '@/components/data/status-badge';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { useDepositsPaged, useDepositStatement, useAddDeduction, useRemoveDeduction, useSendStatement, useAcknowledgeDeposit } from '@/features/finance-ops/hooks';
@@ -44,8 +43,8 @@ function DepositDetail({ deposit }: { deposit: Deposit }) {
   const isFinal = ['RETAINED', 'PARTIAL_RETURN', 'FULL_RETURN', 'ACKNOWLEDGED'].includes(deposit.status);
 
   return (
-    <Card className={`transition-all ${open ? 'ring-2 ring-blue-500/30' : ''}`}>
-      <CardContent className="p-4">
+    <div style={{ background:'#fff', borderRadius:16, border: open ? '1px solid rgba(0,0,0,.4)' : '1px solid rgba(0,0,0,.06)', boxShadow:'0 2px 16px rgba(0,0,0,.06)', overflow:'hidden', transition:'border-color .2s' }}>
+      <div style={{ padding:'14px 16px' }}>
         {/* Header row */}
         <div
           className="flex items-start justify-between gap-2 cursor-pointer"
@@ -262,8 +261,8 @@ function DepositDetail({ deposit }: { deposit: Deposit }) {
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -294,7 +293,7 @@ export default function DepositsPage() {
           <button
             key={s}
             onClick={() => { setStatusFilter(s); setOffset(0); }}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${statusFilter === s ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'}`}
+            style={{ borderRadius:20, padding:'4px 12px', fontSize:12, fontWeight:600, border:'none', cursor:'pointer', transition:'all .15s', background: statusFilter === s ? '#1D1D1F' : 'rgba(0,0,0,.06)', color: statusFilter === s ? '#fff' : '#8FA0B0' }}
           >
             {s === 'ALL' ? 'Todos' : s.replace(/_/g, ' ')}
           </button>

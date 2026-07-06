@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { StatusBadge } from '@/components/data/status-badge';
@@ -168,16 +167,14 @@ export default function ValuationsPage() {
       {propertyId && !isLoading && !isError && data && data.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((v) => (
-            <Card key={v.id}>
-              <CardContent className="space-y-2 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xl font-semibold">{formatMoney(v.value)}</p>
-                  <StatusBadge status={v.source} />
-                </div>
-                <p className="text-sm text-muted-foreground">{formatDate(v.valuation_date)}</p>
-                {v.notes && <p className="text-sm text-muted-foreground">{v.notes}</p>}
-              </CardContent>
-            </Card>
+            <div key={v.id} style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xl font-semibold">{formatMoney(v.value)}</p>
+                <StatusBadge status={v.source} />
+              </div>
+              <p className="text-sm text-muted-foreground">{formatDate(v.valuation_date)}</p>
+              {v.notes && <p className="text-sm text-muted-foreground">{v.notes}</p>}
+            </div>
           ))}
         </div>
       )}

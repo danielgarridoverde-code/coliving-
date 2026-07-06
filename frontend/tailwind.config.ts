@@ -54,30 +54,30 @@ const config: Config = {
         },
         // LoLô Brand tokens
         lolo: {
-          navy:        '#1F3A5F',   // azul profundo — texto, títulos, confianza
-          teal:        '#5BAA9D',   // verde suave — CTA, activo, links
-          'teal-dark': '#3D8C81',   // teal pressed / hover
-          'teal-bg':   '#EBF5F3',   // teal suave de fondo
-          terra:       '#E07A5F',   // terracota — accent, warmth
-          'terra-bg':  '#FDF0EC',   // terracota bg suave
-          beige:       '#F7F3EF',   // fondo de pantalla
-          'beige-dark':'#EDE8E3',   // hover en beige
-          card:        '#FFFFFF',   // superficies elevadas
-          // Text hierarchy
-          text1:       '#1F3A5F',   // primary (navy)
-          text2:       '#5A6A7A',   // secondary
-          text3:       '#8FA0B0',   // tertiary / placeholder
-          text4:       '#B8C5D0',   // disabled
-          // Status (mantiene compatibilidad)
-          green:       '#3DAA6E',   // success
-          'green-bg':  '#E6F7EE',
-          red:         '#D94F3D',   // error
-          'red-bg':    '#FDECEA',
-          orange:      '#E07A5F',   // warning → usa terra
-          'orange-bg': '#FDF0EC',
-          // Borders
-          border:      'rgba(31,58,95,0.10)',
-          'border-md': 'rgba(31,58,95,0.16)',
+          navy:        '#1F3A5F',   // brand primary
+          teal:        '#5BAA9D',   // brand CTA
+          'teal-dark': '#3D8C81',
+          'teal-bg':   'rgba(91,170,157,.10)',
+          terra:       '#E07A5F',   // brand accent
+          'terra-bg':  'rgba(224,122,95,.10)',
+          beige:       '#F8F6F2',   // ← warm off-white (Design Bible: architectural materials)
+          'beige-dark':'#EDE9E3',   // ← warm hover state
+          card:        '#FFFFFF',
+          // Text hierarchy — Apple HIG
+          text1:       '#1D1D1F',   // primary (Apple near-black)
+          text2:       '#6E6E73',   // secondary
+          text3:       '#AEAEB2',   // tertiary
+          text4:       '#C7C7CC',   // disabled
+          // Status
+          green:       '#28A745',
+          'green-bg':  'rgba(40,167,69,.10)',
+          red:         '#D94F3D',
+          'red-bg':    'rgba(217,79,61,.10)',
+          orange:      '#E07A5F',
+          'orange-bg': 'rgba(224,122,95,.10)',
+          // Borders — neutral (Apple)
+          border:      'rgba(0,0,0,.07)',
+          'border-md': 'rgba(0,0,0,.12)',
         },
         // iOS tokens — mantenidos para backward compatibility
         ios: {
@@ -102,7 +102,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['var(--font-poppins)', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Poppins"', 'Inter', 'system-ui', '-apple-system', '"SF Pro Display"', '"Helvetica Neue"', 'Arial', 'sans-serif'],
       },
       borderRadius: {
         lg: 'var(--radius)',
@@ -113,17 +113,16 @@ const config: Config = {
         '3xl': '24px',
       },
       boxShadow: {
-        // LoLô shadows — warm blue-tinted
-        'lolo-sm':    '0px 1px 3px rgba(21,58,95,0.06)',
-        'lolo-md':    '0px 4px 12px rgba(21,58,95,0.08), 0px 1px 3px rgba(21,58,95,0.04)',
-        'lolo-lg':    '0px 8px 24px rgba(21,58,95,0.12), 0px 2px 8px rgba(21,58,95,0.06)',
-        'lolo-modal': '0px 24px 64px rgba(21,58,95,0.18)',
-        // iOS compat
-        'ios-sm':    '0px 1px 2px rgba(0,0,0,0.04), 0px 0px 1px rgba(0,0,0,0.06)',
-        'ios-md':    '0px 4px 12px rgba(0,0,0,0.08), 0px 1px 3px rgba(0,0,0,0.06)',
-        'ios-lg':    '0px 20px 40px rgba(0,0,0,0.12), 0px 4px 12px rgba(0,0,0,0.06)',
-        'ios-modal': '0px 24px 64px rgba(0,0,0,0.18)',
-        'ios-nav':   '0px 0.5px 0px rgba(0,0,0,0.12)',
+        // Apple — pure neutral shadows
+        'lolo-sm':    '0px 1px 3px rgba(0,0,0,.06), 0px 0px 1px rgba(0,0,0,.04)',
+        'lolo-md':    '0px 4px 16px rgba(0,0,0,.08), 0px 1px 4px rgba(0,0,0,.04)',
+        'lolo-lg':    '0px 12px 40px rgba(0,0,0,.12), 0px 2px 8px rgba(0,0,0,.06)',
+        'lolo-modal': '0px 24px 64px rgba(0,0,0,.18)',
+        'ios-sm':     '0px 1px 2px rgba(0,0,0,.04), 0px 0px 1px rgba(0,0,0,.06)',
+        'ios-md':     '0px 4px 12px rgba(0,0,0,.08), 0px 1px 3px rgba(0,0,0,.06)',
+        'ios-lg':     '0px 20px 40px rgba(0,0,0,.12), 0px 4px 12px rgba(0,0,0,.06)',
+        'ios-modal':  '0px 24px 64px rgba(0,0,0,.18)',
+        'ios-nav':    '0px 0.5px 0px rgba(0,0,0,.12)',
       },
       fontSize: {
         '11': ['11px', { lineHeight: '14px' }],

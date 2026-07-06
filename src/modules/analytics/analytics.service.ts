@@ -152,7 +152,7 @@ export class AnalyticsService {
                  DATE_TRUNC('month', COALESCE(c.end_date, make_date($2::int, 12, 31))::timestamptz),
                  '1 month'::interval
                ) AS gs
-             WHERE c.status IN ('ACTIVE','SIGNED')
+             WHERE c.status IN ('ACTIVE','SIGNED','FINISHED','RENEWED','ARCHIVED','SUSPENDED')
                AND c.company_id = $3
                AND c.property_id = $1
            ) occ ON occ.room_id = r.id AND occ.month = m.month

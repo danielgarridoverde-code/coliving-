@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge } from '@/components/data/status-badge';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -214,41 +213,39 @@ function DebtServiceDialog({ financing }: { financing: Financing }) {
 function FinancingCard({ financing }: { financing: Financing }) {
   const { t } = useI18n();
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Landmark className="h-4 w-4 text-muted-foreground" />
-            <p className="font-semibold">{financing.property_name ?? 'Propiedad'}</p>
-          </div>
-          <StatusBadge status={financing.status} />
+    <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Landmark className="h-4 w-4 text-muted-foreground" />
+          <p className="font-semibold">{financing.property_name ?? 'Propiedad'}</p>
         </div>
-        <StatusBadge status={financing.type} />
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <dt className="text-muted-foreground">{t('admin.investment.financing.capital')}</dt>
-            <dd>{formatMoney(financing.principal_amount)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Tasa</dt>
-            <dd>{(Number(financing.interest_rate) * 100).toFixed(2)}%</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">{t('admin.investment.financing.term')}</dt>
-            <dd>{financing.term_months} meses</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Cuota Mensual</dt>
-            <dd>{formatMoney(financing.monthly_payment)}</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="text-muted-foreground">{t('admin.investment.financing.startDate')}</dt>
-            <dd>{formatDate(financing.start_date)}</dd>
-          </div>
-        </dl>
-        <DebtServiceDialog financing={financing} />
-      </CardContent>
-    </Card>
+        <StatusBadge status={financing.status} />
+      </div>
+      <StatusBadge status={financing.type} />
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        <div>
+          <dt className="text-muted-foreground">{t('admin.investment.financing.capital')}</dt>
+          <dd>{formatMoney(financing.principal_amount)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Tasa</dt>
+          <dd>{(Number(financing.interest_rate) * 100).toFixed(2)}%</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t('admin.investment.financing.term')}</dt>
+          <dd>{financing.term_months} meses</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Cuota Mensual</dt>
+          <dd>{formatMoney(financing.monthly_payment)}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-muted-foreground">{t('admin.investment.financing.startDate')}</dt>
+          <dd>{formatDate(financing.start_date)}</dd>
+        </div>
+      </dl>
+      <DebtServiceDialog financing={financing} />
+    </div>
   );
 }
 

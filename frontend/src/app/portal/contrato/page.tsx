@@ -11,21 +11,21 @@ import { useI18n } from '@/lib/i18n';
 import type { Contract, RenewalProcess } from '@/types/domain';
 
 const STATUS_COLORS: Record<string, { bg: string; text: string; border: string; label: string }> = {
-  DRAFT:   { bg: '#F2F2F7', text: '#636366', border: 'rgba(0,0,0,0.08)', label: 'Borrador' },
-  SENT:    { bg: '#EBF3FF', text: '#007AFF', border: 'rgba(0,122,255,0.2)', label: 'Pendiente de firma' },
+  DRAFT:   { bg: '#F2F2F7', text: '#5F7488', border: 'rgba(0,0,0,0.08)', label: 'Borrador' },
+  SENT:    { bg: '#EBF3FF', text: '#0071E3', border: 'rgba(0,122,255,0.2)', label: 'Pendiente de firma' },
   SIGNED:  { bg: '#E8F8EC', text: '#1A7A35', border: 'rgba(52,199,89,0.2)', label: 'Firmado' },
   ACTIVE:  { bg: '#E8F8EC', text: '#1A7A35', border: 'rgba(52,199,89,0.2)', label: 'Vigente' },
-  FINISHED:{ bg: '#F2F2F7', text: '#636366', border: 'rgba(0,0,0,0.08)', label: 'Finalizado' },
+  FINISHED:{ bg: '#F2F2F7', text: '#5F7488', border: 'rgba(0,0,0,0.08)', label: 'Finalizado' },
 };
 
 function InfoRow({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between py-3 border-b last:border-b-0">
-      <div className="flex items-center gap-2.5 text-[13px]" style={{ color: '#636366' }}>
+      <div className="flex items-center gap-2.5 text-[13px]" style={{ color: '#5F7488' }}>
         {icon}
         {label}
       </div>
-      <span className="text-[15px] font-medium" style={{ color: '#1C1C1E' }}>{value}</span>
+      <span className="text-[15px] font-medium" style={{ color: '#1D1D1F' }}>{value}</span>
     </div>
   );
 }
@@ -33,17 +33,23 @@ function InfoRow({ label, value, icon }: { label: string; value: string; icon: R
 function SignBanner({ contract, signerName, onSigned }: { contract: Contract; signerName: string; onSigned: () => void }) {
   const sign = useSignContract(contract.id);
   const [done, setDone] = useState(false);
+  const [consented, setConsented] = useState(false);
   const { t } = useI18n();
 
   if (done) return (
     <motion.div
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="mx-5 mt-4 flex items-center gap-3 rounded-[16px] p-4"
+      className="mx-5 mt-4 rounded-[16px] p-4"
       style={{ background: '#E8F8EC', border: '1px solid rgba(52,199,89,0.25)' }}
     >
-      <CheckCircle className="h-5 w-5 shrink-0" style={{ color: '#34C759' }} />
-      <p className="text-[15px] font-semibold" style={{ color: '#1A7A35' }}>Contrato firmado digitalmente</p>
+      <div className="flex items-center gap-3 mb-3">
+        <CheckCircle className="h-5 w-5 shrink-0" style={{ color: '#34C759' }} />
+        <p className="text-[15px] font-semibold" style={{ color: '#1A7A35' }}>Contrato firmado digitalmente</p>
+      </div>
+      <p style={{ fontSize: '12px', color: '#3DAA6E', lineHeight: 1.5 }}>
+        Recibirás un correo de confirmación con el registro de tu firma. Válido bajo el ESIGN Act (15 U.S.C. §7001).
+      </p>
     </motion.div>
   );
 
@@ -56,17 +62,64 @@ function SignBanner({ contract, signerName, onSigned }: { contract: Contract; si
       style={{ background: '#EBF3FF', border: '1px solid rgba(0,122,255,0.2)' }}
     >
       <div className="flex items-start gap-3 mb-3">
-        <PenLine className="h-5 w-5 shrink-0 mt-0.5" style={{ color: '#007AFF' }} />
+        <PenLine className="h-5 w-5 shrink-0 mt-0.5" style={{ color: '#0071E3' }} />
         <div>
-          <p className="font-semibold" style={{ fontSize: '15px', color: '#1C1C1E' }}>{t('portal.dashboard.signContractTitle')}</p>
-          <p style={{ fontSize: '13px', color: '#636366', marginTop: '2px' }}>{t('portal.dashboard.signContractReady')}</p>
+          <p className="font-semibold" style={{ fontSize: '15px', color: '#1D1D1F' }}>{t('portal.dashboard.signContractTitle')}</p>
+          <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '2px' }}>{t('portal.dashboard.signContractReady')}</p>
         </div>
       </div>
+
+      {/* Resumen de términos */}
+      <div className="mb-3 rounded-[12px] px-4 py-3" style={{ background: 'rgba(255,255,255,0.7)', border: '1px solid rgba(0,122,255,0.12)' }}>
+        <p style={{ fontSize: '11px', fontWeight: 700, color: '#0071E3', letterSpacing: '.06em', textTransform: 'uppercase', margin: '0 0 8px' }}>
+          Confirma los términos que estás aceptando
+        </p>
+        <div style={{ fontSize: '13px', color: '#1D1D1F', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+          {contract.monthly_rent && (
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: '#5F7488' }}>Renta mensual</span>
+              <span style={{ fontWeight: 700 }}>${Number(contract.monthly_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })}</span>
+            </div>
+          )}
+          {contract.start_date && (
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: '#5F7488' }}>Inicio</span>
+              <span style={{ fontWeight: 600 }}>{new Date(contract.start_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            </div>
+          )}
+          {contract.end_date && (
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span style={{ color: '#5F7488' }}>Vencimiento</span>
+              <span style={{ fontWeight: 600 }}>{new Date(contract.end_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Consentimiento explícito — requerido por ESIGN Act */}
+      <label className="flex items-start gap-3 mb-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={consented}
+          onChange={e => setConsented(e.target.checked)}
+          style={{ marginTop: '2px', accentColor: '#0071E3', width: '16px', height: '16px', flexShrink: 0 }}
+        />
+        <span style={{ fontSize: '12px', color: '#5F7488', lineHeight: 1.5 }}>
+          Acepto firmar este contrato <strong>electrónicamente</strong> y confirmo que he leído y acepto los términos indicados. Esta firma tiene plena validez legal bajo el <em>Electronic Signatures in Global and National Commerce Act</em> (ESIGN Act, 15 U.S.C. §7001).
+        </span>
+      </label>
+
+      {sign.isError && (
+        <p style={{ fontSize: '13px', color: '#C05040', marginBottom: 8 }}>
+          Error al firmar. Intenta de nuevo.
+        </p>
+      )}
+
       <button
-        disabled={sign.isPending}
+        disabled={sign.isPending || !consented}
         onClick={() => sign.mutate(signerName, { onSuccess: () => { setDone(true); onSigned(); } })}
         className="w-full rounded-[12px] py-3 text-[15px] font-semibold text-white"
-        style={{ background: sign.isPending ? '#AEAEB2' : '#007AFF' }}
+        style={{ background: (!consented || sign.isPending) ? '#8FA0B0' : '#0071E3', transition: 'background .2s', cursor: (!consented || sign.isPending) ? 'not-allowed' : 'pointer' }}
       >
         {sign.isPending ? t('portal.dashboard.signing') : t('portal.dashboard.signContract')}
       </button>
@@ -88,8 +141,8 @@ function RenewalBanner({ renewal, contractId, onResponded }: { renewal: RenewalP
       <div className="flex items-start gap-3 mb-3">
         <Clock className="h-5 w-5 shrink-0 mt-0.5" style={{ color: '#FF9500' }} />
         <div>
-          <p className="font-semibold" style={{ fontSize: '15px', color: '#1C1C1E' }}>Propuesta de renovación</p>
-          <p style={{ fontSize: '13px', color: '#636366', marginTop: '2px' }}>El administrador ha iniciado el proceso de renovación de tu contrato.</p>
+          <p className="font-semibold" style={{ fontSize: '15px', color: '#1D1D1F' }}>Propuesta de renovación</p>
+          <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '2px' }}>El administrador ha iniciado el proceso de renovación de tu contrato.</p>
         </div>
       </div>
       <div className="flex gap-2">
@@ -138,18 +191,18 @@ export default function PortalContratoPage() {
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="px-5 pt-6 pb-2"
       >
-        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1C1C1E' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1D1D1F' }}>
           Mi contrato
         </h1>
-        <p style={{ fontSize: '15px', color: '#636366', marginTop: '4px' }}>
+        <p style={{ fontSize: '15px', color: '#5F7488', marginTop: '4px' }}>
           Términos y condiciones de tu estadía
         </p>
       </motion.div>
 
       {contracts.length === 0 && (
         <div className="mx-5 mt-6 flex flex-col items-center gap-3 rounded-[16px] border p-8" style={{ borderColor: 'rgba(0,0,0,0.06)' }}>
-          <FileText className="h-10 w-10" style={{ color: '#AEAEB2' }} />
-          <p className="text-center" style={{ fontSize: '15px', color: '#636366' }}>Aún no tienes ningún contrato registrado.</p>
+          <FileText className="h-10 w-10" style={{ color: '#8FA0B0' }} />
+          <p className="text-center" style={{ fontSize: '15px', color: '#5F7488' }}>Aún no tienes ningún contrato registrado.</p>
         </div>
       )}
 
@@ -183,7 +236,7 @@ export default function PortalContratoPage() {
                       <FileText className="h-4.5 w-4.5" style={{ color: style.text }} />
                     </div>
                     <div>
-                      <p style={{ fontSize: '15px', fontWeight: 600, color: '#1C1C1E' }}>
+                      <p style={{ fontSize: '15px', fontWeight: 600, color: '#1D1D1F' }}>
                         {contract.contract_number ?? 'Contrato'}
                       </p>
                       <span

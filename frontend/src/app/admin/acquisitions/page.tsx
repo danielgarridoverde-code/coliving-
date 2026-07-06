@@ -36,7 +36,9 @@ function AcquisitionCard({ acq }: { acq: Acquisition }) {
 
   return (
     <div
-      className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 hover:shadow-md transition-shadow cursor-pointer"
+      style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, cursor: 'pointer', transition: 'box-shadow 0.2s' }}
+      onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 24px rgba(0,0,0,.10)')}
+      onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 2px 16px rgba(0,0,0,.06)')}
       onClick={() => router.push(`/admin/acquisitions/${acq.id}`)}
     >
       <div className="flex items-start justify-between gap-2 mb-3">
@@ -127,7 +129,7 @@ export default function AcquisitionsPage() {
     <div className="max-w-4xl mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Módulo Adquisiciones</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1D1D1F', letterSpacing: '-.5px' }}>Módulo Adquisiciones</h1>
           <p className="text-sm text-gray-500 mt-0.5">Análisis pre-compra de propiedades</p>
         </div>
         <button

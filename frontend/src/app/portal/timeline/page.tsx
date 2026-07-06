@@ -10,16 +10,16 @@ import { useI18n } from '@/lib/i18n';
 const ACTION_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   CONTRACT_SIGNED:    { label: 'Contrato firmado',       color: '#34C759', bg: '#E8F8EC' },
   CONTRACT_STARTED:   { label: 'Contrato iniciado',      color: '#34C759', bg: '#E8F8EC' },
-  CONTRACT_FINISHED:  { label: 'Contrato finalizado',    color: '#636366', bg: '#F2F2F7' },
-  PAYMENT_RECORDED:   { label: 'Pago registrado',        color: '#007AFF', bg: '#EBF3FF' },
+  CONTRACT_FINISHED:  { label: 'Contrato finalizado',    color: '#5F7488', bg: '#F2F2F7' },
+  PAYMENT_RECORDED:   { label: 'Pago registrado',        color: '#0071E3', bg: '#EBF3FF' },
   PAYMENT_OVERDUE:    { label: 'Pago vencido',           color: '#FF3B30', bg: '#FFF0EF' },
   WARNING_ISSUED:     { label: 'Advertencia emitida',    color: '#FF9500', bg: '#FFF5E6' },
   STRIKE_ISSUED:      { label: 'Strike registrado',      color: '#FF3B30', bg: '#FFF0EF' },
   TICKET_CREATED:     { label: 'Ticket creado',          color: '#5856D6', bg: '#F2F0FF' },
   TICKET_RESOLVED:    { label: 'Ticket resuelto',        color: '#34C759', bg: '#E8F8EC' },
-  VISIT_REGISTERED:   { label: 'Visita registrada',      color: '#007AFF', bg: '#EBF3FF' },
+  VISIT_REGISTERED:   { label: 'Visita registrada',      color: '#0071E3', bg: '#EBF3FF' },
   RESERVATION_MADE:   { label: 'Reserva realizada',      color: '#5856D6', bg: '#F2F0FF' },
-  PROFILE_UPDATED:    { label: 'Perfil actualizado',     color: '#636366', bg: '#F2F2F7' },
+  PROFILE_UPDATED:    { label: 'Perfil actualizado',     color: '#5F7488', bg: '#F2F2F7' },
   DEPOSIT_RETURNED:   { label: 'Depósito devuelto',      color: '#34C759', bg: '#E8F8EC' },
 };
 
@@ -27,7 +27,7 @@ function humanize(action: string) {
   const cfg = ACTION_CONFIG[action];
   if (cfg) return cfg;
   const label = action.split('_').map(w => w[0] + w.slice(1).toLowerCase()).join(' ');
-  return { label, color: '#636366', bg: '#F2F2F7' };
+  return { label, color: '#5F7488', bg: '#F2F2F7' };
 }
 
 export default function PortalTimelinePage() {
@@ -50,10 +50,10 @@ export default function PortalTimelinePage() {
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="px-5 pt-6 pb-2"
       >
-        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1C1C1E' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1D1D1F' }}>
           Mi historial
         </h1>
-        <p style={{ fontSize: '15px', color: '#636366', marginTop: '4px' }}>
+        <p style={{ fontSize: '15px', color: '#5F7488', marginTop: '4px' }}>
           Actividad en tu estadía
         </p>
       </motion.div>
@@ -69,10 +69,10 @@ export default function PortalTimelinePage() {
       {!timeline.isLoading && events.length === 0 && (
         <div className="mt-12 flex flex-col items-center gap-3 px-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: '#F2F2F7' }}>
-            <Clock className="h-8 w-8" style={{ color: '#AEAEB2' }} />
+            <Clock className="h-8 w-8" style={{ color: '#8FA0B0' }} />
           </div>
-          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>Sin actividad registrada</p>
-          <p style={{ fontSize: '15px', color: '#636366' }}>
+          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>Sin actividad registrada</p>
+          <p style={{ fontSize: '15px', color: '#5F7488' }}>
             Aquí aparecerán los eventos relevantes de tu estadía.
           </p>
         </div>
@@ -97,8 +97,8 @@ export default function PortalTimelinePage() {
                   <Clock className="h-4 w-4" style={{ color: cfg.color }} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p style={{ fontSize: '15px', fontWeight: 500, color: '#1C1C1E' }}>{cfg.label}</p>
-                  <p style={{ fontSize: '13px', color: '#AEAEB2' }}>
+                  <p style={{ fontSize: '15px', fontWeight: 500, color: '#1D1D1F' }}>{cfg.label}</p>
+                  <p style={{ fontSize: '13px', color: '#8FA0B0' }}>
                     {entry.entity_type.replace(/_/g, ' ').toLowerCase()} · {formatDate(entry.created_at)}
                   </p>
                 </div>

@@ -43,7 +43,11 @@ export const contractsApi = {
   },
   get: (id: string) => apiClient.get<Contract>(`/contracts/${id}`),
   send: (id: string) => apiClient.post<Contract>(`/contracts/${id}/send`),
-  sign: (id: string, signer: string) => apiClient.post<Contract>(`/contracts/${id}/sign`, { signer }),
+  sign: (id: string, signer: string) => apiClient.post<Contract>(`/contracts/${id}/sign`, {
+    signer,
+    consent_given_at: new Date().toISOString(),
+    user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
+  }),
   activate: (id: string) => apiClient.post<Contract>(`/contracts/${id}/activate`),
   getRenewalProcess: (id: string) => apiClient.get<RenewalProcess | undefined>(`/contracts/${id}/renewal-process`),
   respondToRenewal: (id: string, response: 'RENEW' | 'NOT_RENEW') =>

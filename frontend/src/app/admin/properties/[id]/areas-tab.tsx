@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Check, Clock, DollarSign, Pencil, Shield, ShieldOff, Loader2, X, CalendarRange, Users2 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Check, Clock, DollarSign, Pencil, Shield, ShieldOff, Loader2, X, CalendarRange, Users2, Utensils, Wind, Dumbbell, Waves, Flame, Armchair, Gamepad2, Film, Sun, Star, BookOpen, Car } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -29,26 +30,26 @@ type AreaKind = 'schedule' | 'reservation';
 interface CatalogEntry {
   key: string;
   name: string;
-  emoji: string;
+  Icon: LucideIcon;
   kind: AreaKind;
   defaultAccessType: 'LIBRE' | 'DIA' | 'HORA';
 }
 
 const AREA_CATALOG: CatalogEntry[] = [
   // Schedule — acceso libre con horario
-  { key: 'cocina',     name: 'Cocina',           emoji: '🍳', kind: 'schedule',    defaultAccessType: 'LIBRE' },
-  { key: 'lavanderia', name: 'Lavandería',        emoji: '👕', kind: 'schedule',    defaultAccessType: 'LIBRE' },
+  { key: 'cocina',     name: 'Cocina',           Icon: Utensils,  kind: 'schedule',    defaultAccessType: 'LIBRE' },
+  { key: 'lavanderia', name: 'Lavandería',        Icon: Wind,      kind: 'schedule',    defaultAccessType: 'LIBRE' },
   // Reservation — requieren reserva
-  { key: 'gimnasio',   name: 'Gimnasio',          emoji: '🏋️', kind: 'reservation', defaultAccessType: 'HORA'  },
-  { key: 'piscina',    name: 'Piscina',           emoji: '🏊', kind: 'reservation', defaultAccessType: 'HORA'  },
-  { key: 'bbq',        name: 'Área BBQ',          emoji: '🔥', kind: 'reservation', defaultAccessType: 'DIA'   },
-  { key: 'sala',       name: 'Sala Común',        emoji: '🛋️', kind: 'reservation', defaultAccessType: 'HORA'  },
-  { key: 'juegos',     name: 'Sala de Juegos',    emoji: '🎮', kind: 'reservation', defaultAccessType: 'HORA'  },
-  { key: 'cine',       name: 'Sala de Cine',      emoji: '🎬', kind: 'reservation', defaultAccessType: 'HORA'  },
-  { key: 'terraza',    name: 'Terraza',           emoji: '🌅', kind: 'reservation', defaultAccessType: 'DIA'   },
-  { key: 'salon',      name: 'Salón de Eventos',  emoji: '🎉', kind: 'reservation', defaultAccessType: 'DIA'   },
-  { key: 'estudio',    name: 'Sala de Estudio',   emoji: '📚', kind: 'reservation', defaultAccessType: 'HORA'  },
-  { key: 'parking',    name: 'Estacionamiento',   emoji: '🚗', kind: 'reservation', defaultAccessType: 'DIA'   },
+  { key: 'gimnasio',   name: 'Gimnasio',          Icon: Dumbbell,  kind: 'reservation', defaultAccessType: 'HORA'  },
+  { key: 'piscina',    name: 'Piscina',           Icon: Waves,     kind: 'reservation', defaultAccessType: 'HORA'  },
+  { key: 'bbq',        name: 'Área BBQ',          Icon: Flame,     kind: 'reservation', defaultAccessType: 'DIA'   },
+  { key: 'sala',       name: 'Sala Común',        Icon: Armchair,  kind: 'reservation', defaultAccessType: 'HORA'  },
+  { key: 'juegos',     name: 'Sala de Juegos',    Icon: Gamepad2,  kind: 'reservation', defaultAccessType: 'HORA'  },
+  { key: 'cine',       name: 'Sala de Cine',      Icon: Film,      kind: 'reservation', defaultAccessType: 'HORA'  },
+  { key: 'terraza',    name: 'Terraza',           Icon: Sun,       kind: 'reservation', defaultAccessType: 'DIA'   },
+  { key: 'salon',      name: 'Salón de Eventos',  Icon: Star,      kind: 'reservation', defaultAccessType: 'DIA'   },
+  { key: 'estudio',    name: 'Sala de Estudio',   Icon: BookOpen,  kind: 'reservation', defaultAccessType: 'HORA'  },
+  { key: 'parking',    name: 'Estacionamiento',   Icon: Car,       kind: 'reservation', defaultAccessType: 'DIA'   },
 ];
 
 // ─── Schedule Config Form (Cocina / Lavandería) ───────────────────────────────
@@ -91,7 +92,9 @@ function ScheduleForm({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 pb-1">
-        <span className="text-2xl">{entry.emoji}</span>
+        <div className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ background: 'rgba(0,0,0,0.05)' }}>
+          <entry.Icon className="h-4.5 w-4.5" style={{ color: '#5F7488' }} />
+        </div>
         <div>
           <p className="font-semibold">{entry.name}</p>
           <p className="text-xs text-muted-foreground">Acceso libre · Configura el horario disponible</p>
@@ -177,7 +180,9 @@ function ReservationForm({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3 pb-1">
-        <span className="text-2xl">{entry.emoji}</span>
+        <div className="flex h-9 w-9 items-center justify-center rounded-[10px]" style={{ background: 'rgba(0,0,0,0.05)' }}>
+          <entry.Icon className="h-4.5 w-4.5" style={{ color: '#5F7488' }} />
+        </div>
         <div>
           <p className="font-semibold">{entry.name}</p>
           <p className="text-xs text-muted-foreground">Área con reserva</p>
@@ -195,12 +200,12 @@ function ReservationForm({
               onClick={() => setAccessType(t)}
               className="rounded-[10px] border py-2.5 text-sm font-medium transition-all"
               style={{
-                background: accessType === t ? '#007AFF' : 'white',
-                color: accessType === t ? 'white' : '#636366',
-                borderColor: accessType === t ? '#007AFF' : 'rgba(0,0,0,0.12)',
+                background: accessType === t ? '#0071E3' : 'white',
+                color: accessType === t ? 'white' : '#5F7488',
+                borderColor: accessType === t ? '#0071E3' : 'rgba(0,0,0,0.12)',
               }}
             >
-              {t === 'HORA' ? '⏱ Por Hora' : '📅 Por Día'}
+              {t === 'HORA' ? 'Por hora' : 'Por día'}
             </button>
           ))}
         </div>
@@ -410,21 +415,23 @@ function CatalogCard({
         className="relative rounded-[14px] border p-4 transition-all"
         style={{
           borderColor: isActive ? 'rgba(0,122,255,0.25)' : 'rgba(0,0,0,0.07)',
-          background: isActive ? 'rgba(0,122,255,0.04)' : '#FAFAFA',
+          background: isActive ? 'rgba(0,122,255,0.04)' : '#F8F6F2',
           opacity: amenity && !amenity.active ? 0.5 : 1,
         }}
       >
         {/* Active indicator */}
         {isActive && (
-          <span className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full" style={{ background: '#34C759' }}>
+          <span className="absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-full" style={{ background: '#3DAA6E' }}>
             <Check className="h-3 w-3 text-white" strokeWidth={3} />
           </span>
         )}
 
         {/* Header */}
-        <div className="mb-3">
-          <span className="text-2xl">{entry.emoji}</span>
-          <p className="mt-1.5 font-semibold text-sm leading-tight">{entry.name}</p>
+        <div className="mb-3 flex items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px]" style={{ background: 'rgba(0,0,0,0.05)' }}>
+            <entry.Icon className="h-4 w-4" style={{ color: '#5F7488' }} />
+          </div>
+          <p className="font-semibold text-sm leading-tight">{entry.name}</p>
         </div>
 
         {/* Config summary */}
@@ -475,7 +482,7 @@ function CatalogCard({
           <button
             onClick={() => setConfigOpen(true)}
             className="w-full rounded-[8px] border py-1.5 text-xs font-medium transition-colors"
-            style={{ borderColor: '#007AFF', color: '#007AFF', background: 'rgba(0,122,255,0.06)' }}
+            style={{ borderColor: '#1D1D1F', color: '#1D1D1F', background: 'rgba(0,122,255,0.06)' }}
           >
             + Agregar
           </button>

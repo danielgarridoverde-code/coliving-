@@ -63,6 +63,8 @@ export interface RoomHistoryContract {
   deposit_amount: number;
   first_name: string;
   last_name: string;
+  resident_id: string;
+  user_id: string;
 }
 
 export interface RoomHistory {

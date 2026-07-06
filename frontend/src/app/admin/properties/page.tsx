@@ -15,9 +15,9 @@ import {
 } from '@/components/ui/dialog';
 import { ListSkeleton, ErrorState } from '@/components/data/query-states';
 
-const N = '#1F3A5F'; const T = '#5BAA9D'; const G = '#3DAA6E';
-const R = '#C05040'; const G3 = '#7D94A8'; const TE = '#E07A5F';
-const BORDER = 'rgba(31,58,95,.08)';
+const N = '#1D1D1F'; const T = '#0071E3'; const G = '#3DAA6E';
+const R = '#C05040'; const G3 = '#5F7488'; const TE = '#E07A5F';
+const BORDER = 'rgba(0,0,0,.07)';
 
 const schema = z.object({
   name: z.string().min(1),
@@ -38,7 +38,7 @@ function CreatePropertyDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button style={{ height:34, padding:'0 14px', borderRadius:9, background:T, color:'#fff', fontSize:12.5, fontWeight:600, border:'none', cursor:'pointer', fontFamily:"'Poppins',sans-serif" }}>
+        <button style={{ height:34, padding:'0 14px', borderRadius:9, background:T, color:'#fff', fontSize:12.5, fontWeight:600, border:'none', cursor:'pointer', }}>
           + Propiedad
         </button>
       </DialogTrigger>
@@ -48,12 +48,12 @@ function CreatePropertyDialog() {
           {[{id:'name',label:'Nombre*'},{id:'address',label:'Dirección'},{id:'city',label:'Ciudad'},{id:'state',label:'Estado'},{id:'zip_code',label:'ZIP'},{id:'country',label:'País'}].map(f => (
             <div key={f.id}>
               <label style={{ fontSize:11, fontWeight:700, color:G3, textTransform:'uppercase', letterSpacing:'.07em', display:'block', marginBottom:4 }}>{f.label}</label>
-              <input {...register(f.id as keyof PForm)} style={{ width:'100%', height:38, border:`1.5px solid ${BORDER}`, borderRadius:9, padding:'0 12px', fontSize:13, color:N, fontFamily:"'Poppins',sans-serif", outline:'none', boxSizing:'border-box' }} />
+              <input {...register(f.id as keyof PForm)} style={{ width:'100%', height:38, border:`1.5px solid ${BORDER}`, borderRadius:9, padding:'0 12px', fontSize:13, color:N, outline:'none', boxSizing:'border-box' }} />
             </div>
           ))}
           {create.isError && <p style={{ color:R, fontSize:12 }}>{create.error instanceof ApiError ? create.error.message : 'Error'}</p>}
           <DialogFooter>
-            <button type="submit" disabled={create.isPending} style={{ height:40, padding:'0 20px', borderRadius:10, background:T, color:'#fff', fontSize:13, fontWeight:600, border:'none', cursor:'pointer', fontFamily:"'Poppins',sans-serif" }}>
+            <button type="submit" disabled={create.isPending} style={{ height:40, padding:'0 20px', borderRadius:10, background:T, color:'#fff', fontSize:13, fontWeight:600, border:'none', cursor:'pointer', }}>
               {create.isPending ? 'Creando…' : 'Crear propiedad'}
             </button>
           </DialogFooter>
@@ -71,9 +71,9 @@ function PropertyCard({ property }: { property: any }) {
   const photo    = property.photo_url;
 
   return (
-    <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', boxShadow:'0 2px 8px rgba(31,58,95,.06)', cursor:'pointer', transition:'box-shadow .15s, transform .1s' }}
-      onMouseEnter={e => { e.currentTarget.style.boxShadow='0 6px 24px rgba(31,58,95,.14)'; e.currentTarget.style.transform='translateY(-2px)'; }}
-      onMouseLeave={e => { e.currentTarget.style.boxShadow='0 2px 8px rgba(31,58,95,.06)'; e.currentTarget.style.transform=''; }}>
+    <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', boxShadow:'0 2px 8px rgba(0,0,0,.06)', cursor:'pointer', transition:'box-shadow .15s, transform .1s' }}
+      onMouseEnter={e => { e.currentTarget.style.boxShadow='0 6px 24px rgba(0,0,0,.10)'; e.currentTarget.style.transform='translateY(-2px)'; }}
+      onMouseLeave={e => { e.currentTarget.style.boxShadow='0 2px 8px rgba(0,0,0,.06)'; e.currentTarget.style.transform=''; }}>
 
       {/* Photo */}
       <Link href={`/admin/properties/${property.id}`} style={{ textDecoration:'none' }}>
@@ -91,7 +91,7 @@ function PropertyCard({ property }: { property: any }) {
             </span>
           </div>
           {/* Gradient overlay */}
-          <div style={{ position:'absolute', bottom:0, left:0, right:0, height:64, background:'linear-gradient(transparent,rgba(31,58,95,.75))', pointerEvents:'none' }} />
+          <div style={{ position:'absolute', bottom:0, left:0, right:0, height:64, background:'linear-gradient(transparent,rgba(0,0,0,.75))', pointerEvents:'none' }} />
           <p style={{ position:'absolute', bottom:10, left:14, fontSize:14, fontWeight:700, color:'#fff', textShadow:'0 1px 4px rgba(0,0,0,.4)', margin:0 }}>{property.name}</p>
           <p style={{ position:'absolute', bottom:3, right:14, fontSize:11, color:'rgba(255,255,255,.8)', margin:0 }}>{[property.city, property.state].filter(Boolean).join(', ')}</p>
         </div>
@@ -105,7 +105,7 @@ function PropertyCard({ property }: { property: any }) {
             { val: property.overdue_count ?? 0, sub: (property.overdue_count ?? 0) > 0 ? 'vencidos →' : 'al día ✓', color: (property.overdue_count ?? 0) > 0 ? R : G },
           ].map((m, i) => (
             <div key={i} style={{ padding:'12px 8px', textAlign:'center', borderRight: i < 3 ? `.5px solid ${BORDER}` : 'none', transition:'background .12s' }}
-              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F7F3EF'}
+              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F8F6F2'}
               onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = '#fff'}>
               <p style={{ fontSize:16, fontWeight:700, color:m.color, margin:0 }}>{m.val}</p>
               <p style={{ fontSize:9.5, color:G3, marginTop:2, margin:0 }}>{m.sub}</p>
@@ -115,7 +115,7 @@ function PropertyCard({ property }: { property: any }) {
       </Link>
 
       {/* Footer */}
-      <div style={{ padding:'10px 14px', background:'rgba(31,58,95,.03)', borderTop:`.5px solid ${BORDER}`, display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
+      <div style={{ padding:'10px 14px', background:'rgba(0,0,0,.02)', borderTop:`.5px solid ${BORDER}`, display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
         <span style={{ fontSize:11, color:G3 }}>
           {[property.address, property.city, property.state].filter(Boolean).join(', ')}
         </span>
@@ -126,7 +126,7 @@ function PropertyCard({ property }: { property: any }) {
             Reporte
           </Link>
           <Link href={`/admin/properties/${property.id}`}
-            style={{ fontSize:11.5, fontWeight:600, color:T, border:`1px solid rgba(91,170,157,.3)`, background:'#fff', padding:'5px 12px', borderRadius:8, textDecoration:'none' }}>
+            style={{ fontSize:11.5, fontWeight:600, color:T, border:`1px solid rgba(0,0,0,.3)`, background:'#fff', padding:'5px 12px', borderRadius:8, textDecoration:'none' }}>
             Ver →
           </Link>
         </div>
@@ -142,12 +142,12 @@ export default function PropertiesPage() {
   const [showInactive, setShowInactive] = useState(false);
 
   return (
-    <div style={{ fontFamily:"'Poppins',sans-serif", maxWidth:1500 }}>
+    <div style={{ maxWidth:1500 }}>
       {/* Header */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:20 }}>
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:22 }}>
         <div>
-          <p style={{ fontSize:16, fontWeight:700, color:N, letterSpacing:'-.2px', margin:0 }}>Propiedades</p>
-          <p style={{ fontSize:12, color:G3, marginTop:2, margin:0 }}>Gestiona tu portafolio de coliving</p>
+          <h1 style={{ fontSize:24, fontWeight:700, color:N, letterSpacing:'-.5px', margin:0, lineHeight:1.15 }}>Propiedades</h1>
+          <p style={{ fontSize:13, color:G3, margin:'4px 0 0' }}>Gestiona tu portafolio de coliving</p>
         </div>
         <CreatePropertyDialog />
       </div>
@@ -167,10 +167,10 @@ export default function PropertiesPage() {
             {active.map((p: any) => <PropertyCard key={p.id} property={p} />)}
 
             {/* Add property card */}
-            <div style={{ minHeight:260, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:10, cursor:'pointer', border:`2px dashed rgba(91,170,157,.3)`, borderRadius:16, background:'transparent', transition:'border-color .15s, background .15s' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background='rgba(91,170,157,.04)'; (e.currentTarget as HTMLElement).style.borderColor='rgba(91,170,157,.5)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background='transparent'; (e.currentTarget as HTMLElement).style.borderColor='rgba(91,170,157,.3)'; }}>
-              <div style={{ width:44, height:44, background:'rgba(91,170,157,.1)', borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <div style={{ minHeight:260, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:10, cursor:'pointer', border:`2px dashed rgba(0,0,0,.3)`, borderRadius:16, background:'transparent', transition:'border-color .15s, background .15s' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.04)'; (e.currentTarget as HTMLElement).style.borderColor='rgba(0,0,0,.5)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background='transparent'; (e.currentTarget as HTMLElement).style.borderColor='rgba(0,0,0,.3)'; }}>
+              <div style={{ width:44, height:44, background:'rgba(0,0,0,.1)', borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center' }}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={T} strokeWidth="1.75" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </div>
               <p style={{ fontSize:13, fontWeight:600, color:T, margin:0 }}>Agregar propiedad</p>
@@ -182,7 +182,7 @@ export default function PropertiesPage() {
           {inactive.length > 0 && (
             <div>
               <button onClick={() => setShowInactive(v => !v)}
-                style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:G3, background:'none', border:'none', cursor:'pointer', marginBottom:10, fontFamily:"'Poppins',sans-serif" }}>
+                style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, color:G3, background:'none', border:'none', cursor:'pointer', marginBottom:10, }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 8H3M21 12H3M21 16H3"/></svg>
                 {inactive.length} propiedad{inactive.length > 1 ? 'es' : ''} inactiva{inactive.length > 1 ? 's' : ''}
               </button>

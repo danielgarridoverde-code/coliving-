@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -207,45 +206,53 @@ export default function PenaltiesPage() {
 
       {!isLoading && !isError && data.length > 0 && (
         <>
-        <div className="space-y-2">
-          {data.map((p) => (
-            <Card key={p.id}>
-              <CardContent className="flex items-start justify-between gap-4 p-4">
-                <div className="flex min-w-0 items-start gap-3">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium">{formatMoney(p.amount)}</p>
-                      <Badge variant="outline">{p.type.replace(/_/g, ' ')}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{p.reason}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {`${p.resident_first_name ?? ''} ${p.resident_last_name ?? ''}`.trim() || p.resident_id}
-                      {p.contract_number ? ` · ${p.contract_number}` : ''}
-                      {p.property_name ? ` · ${p.property_name}` : ''}
-                      {p.room_name ? ` · ${p.room_name}` : ''}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{formatDate(p.created_at)}</p>
+        <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
+          {data.map((p) => {
+            const residentName = `${p.resident_first_name ?? ''} ${p.resident_last_name ?? ''}`.trim() || p.resident_id;
+            const initials = [(p.resident_first_name ?? '')[0], (p.resident_last_name ?? '')[0]].filter(Boolean).join('').toUpperCase() || '?';
+            return (
+            <div key={p.id}
+              style={{ padding:'14px 16px', borderBottom:'1px solid rgba(0,0,0,.06)', display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:16, transition:'background .15s' }}
+              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+              onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='transparent'}
+            >
+              <div style={{ display:'flex', alignItems:'flex-start', gap:12, minWidth:0 }}>
+                <div style={{ width:34, height:34, borderRadius:10, background:'rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  <span style={{ fontSize:12, fontWeight:700, color:'#1D1D1F' }}>{initials}</span>
+                </div>
+                <div style={{ minWidth:0 }}>
+                  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                    <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{formatMoney(p.amount)}</p>
+                    <Badge variant="outline">{p.type.replace(/_/g, ' ')}</Badge>
                   </div>
+                  <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0' }}>{p.reason}</p>
+                  <p style={{ fontSize:11, color:'#8FA0B0', margin:'2px 0 0' }}>
+                    {residentName}
+                    {p.contract_number ? ` · ${p.contract_number}` : ''}
+                    {p.property_name ? ` · ${p.property_name}` : ''}
+                    {p.room_name ? ` · ${p.room_name}` : ''}
+                  </p>
+                  <p style={{ fontSize:11, color:'#8FA0B0', margin:'2px 0 0' }}>{formatDate(p.created_at)}</p>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
-                  <StatusBadge status={p.status} />
-                  <Select value={p.status} onValueChange={(v) => setStatus.mutate({ id: p.id, status: v })} disabled={setStatus.isPending}>
-                    <SelectTrigger className="h-8 w-36 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PENALTY_STATUSES.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {s}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+              </div>
+              <div style={{ display:'flex', flexShrink:0, flexDirection:'column', alignItems:'flex-end', gap:8 }}>
+                <StatusBadge status={p.status} />
+                <Select value={p.status} onValueChange={(v) => setStatus.mutate({ id: p.id, status: v })} disabled={setStatus.isPending}>
+                  <SelectTrigger className="h-8 w-36 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PENALTY_STATUSES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            );
+          })}
         </div>
         <Pagination total={total} limit={limit} offset={offset} onOffsetChange={setOffset} onLimitChange={(l) => { setLimit(l); setOffset(0); }} />
         </>

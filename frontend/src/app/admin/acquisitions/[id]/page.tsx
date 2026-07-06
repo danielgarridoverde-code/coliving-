@@ -707,7 +707,7 @@ function InspectionItemRow({ item, onUpdate, onDelete, onRequestQuote }: { item:
               {item.severity}
             </span>
           )}
-          {item.blocks_purchase && <span className="text-xs text-red-600 font-medium">⚠ BLOQUEA</span>}
+          {item.blocks_purchase && <span className="text-xs text-red-600 font-medium">BLOQUEA</span>}
           {item.estimated_cost && <span className="text-xs text-gray-500">${Number(item.estimated_cost).toLocaleString('en', { maximumFractionDigits: 0 })}</span>}
         </div>
       </div>

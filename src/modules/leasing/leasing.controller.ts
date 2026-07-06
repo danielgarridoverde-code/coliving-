@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { Request } from 'express';
 import { LeasingService } from './leasing.service';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { Roles } from '../../common/auth/roles.decorator';
@@ -46,8 +47,10 @@ export class LeasingController {
 
   @Roles('ADMIN', 'RESIDENT', 'PROSPECT')
   @Post(':id/sign')
-  sign(@Param('id') id: string, @Body('signer') signer: string) {
-    return this.leasing.sign(id, signer);
+  sign(@Param('id') id: string, @Body('signer') signer: string, @Body('consent_given_at') consentGivenAt: string, @Req() req: Request) {
+    const ip = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ?? req.socket?.remoteAddress ?? 'unknown';
+    const userAgent = req.headers['user-agent'] ?? 'unknown';
+    return this.leasing.sign(id, signer, ip, userAgent, consentGivenAt);
   }
 
   @Roles('ADMIN')

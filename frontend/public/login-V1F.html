@@ -857,7 +857,16 @@ html,body{height:100%;font-family:'Poppins',sans-serif;overflow:hidden;backgroun
       <input type="hidden" id="ap-email">
     </div>
     <div class="apply-row">
-      <div class="apply-field"><label>Teléfono / WhatsApp *</label><input type="tel" id="ap-phone" placeholder="+1 (615) 000-0000"></div>
+      <div class="apply-field">
+        <label>Teléfono / WhatsApp *</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;align-items:center;gap:5px;background:rgba(31,58,95,.06);border:1.5px solid rgba(31,58,95,.15);border-radius:10px;padding:0 10px;height:46px;white-space:nowrap;flex-shrink:0;">
+            <span style="font-size:16px;">🇺🇸</span>
+            <span style="font-size:13px;font-weight:700;color:#1F3A5F;">+1</span>
+          </div>
+          <input type="tel" id="ap-phone" placeholder="(615) 000-0000" inputmode="numeric" maxlength="14" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9\s\(\)\-]/g,'')">
+        </div>
+      </div>
       <div class="apply-field"><label>Año de nacimiento</label>
         <select id="ap-dob">
           <option value="">Seleccionar...</option>
@@ -1356,51 +1365,74 @@ function showApplyError(msg) {
   setTimeout(function(){ if(existing) existing.textContent=''; }, 3000);
 }
 async function submitApplyFull() {
+  if (!COMPANY_ID) {
+    showApplyError('Error de configuración. Recarga la página e intenta de nuevo.');
+    return;
+  }
   document.getElementById('apply-next-btn').textContent = 'Enviando...';
   document.getElementById('apply-next-btn').disabled = true;
 
-  var tenure_map = {'1':1,'3':3,'6':6,'12':12,'36':36};
-  var income_map = {'1200':1200,'1600':1600,'2100':2100,'2600':2600,'3100':3100};
-  var duration_map = {'3':3,'6':6,'12':12,'24':24};
-
-  var payload = {
-    company_id: COMPANY_ID,
-    first_name: document.getElementById('ap-fname').value.trim(),
-    last_name: document.getElementById('ap-lname').value.trim(),
-    email: document.getElementById('ap-email').value.trim(),
-    phone: document.getElementById('ap-phone').value.trim(),
-    dob: document.getElementById('ap-dob').value || null,
-    source: document.getElementById('ap-source').value || 'ONLINE_FORM',
-    employer: document.getElementById('ap-employer').value.trim(),
-    job_title: document.getElementById('ap-job').value.trim() || null,
-    income_type: document.getElementById('ap-income-type').value,
-    tenure_months: tenure_map[document.getElementById('ap-tenure').value] || null,
-    monthly_income: income_map[document.getElementById('ap-income').value] || null,
-    visit_arrival_time: document.getElementById('ap-arrival').value,
-    occupancy_type: document.getElementById('ap-occupancy').value,
-    partner_name: document.getElementById('ap-partner-name').value || null,
-    partner_employer: document.getElementById('ap-partner-employer').value || null,
-    children: document.querySelector('input[name="ap-children"]:checked').value === 'true',
-    pets: document.querySelector('input[name="ap-pets"]:checked').value === 'true',
-    smoker: document.querySelector('input[name="ap-smoker"]:checked').value === 'true',
-    vehicle: document.getElementById('ap-vehicle-type').value || null,
-    desired_move_in: document.getElementById('ap-movein').value,
-    stay_duration_months: duration_map[document.getElementById('ap-duration').value] || 6,
-    move_reason: document.getElementById('ap-reason').value || null,
-  };
+  function radioVal(name) {
+    var el = document.querySelector('input[name="'+name+'"]:checked');
+    return el ? el.value === 'true' : false;
+  }
+  function radioStr(name) {
+    var el = document.querySelector('input[name="'+name+'"]:checked');
+    return el ? el.value : undefined;
+  }
+  function val(id) {
+    var el = document.getElementById(id);
+    return el ? (el.value || undefined) : undefined;
+  }
+  function valStr(id) {
+    var el = document.getElementById(id);
+    return el ? (el.value.trim() || undefined) : undefined;
+  }
 
   try {
+    var tenure_map = {'1':1,'3':3,'6':6,'12':12,'36':36};
+    var income_map = {'1200':1200,'1600':1600,'2100':2100,'2600':2600,'3100':3100};
+    var duration_map = {'3':3,'6':6,'12':12,'24':24};
+
+    var payload = {
+      company_id: COMPANY_ID,
+      first_name: document.getElementById('ap-fname').value.trim(),
+      last_name: document.getElementById('ap-lname').value.trim(),
+      email: valStr('ap-email'),
+      phone: (function(){ var p=valStr('ap-phone'); return p ? (p.startsWith('+') ? p : '+1 '+p) : undefined; })(),
+      dob: val('ap-dob'),
+      source: val('ap-source') || 'ONLINE_FORM',
+      employer: valStr('ap-employer'),
+      job_title: valStr('ap-job'),
+      income_type: val('ap-income-type'),
+      tenure_months: tenure_map[val('ap-tenure')] || undefined,
+      monthly_income: income_map[val('ap-income')] || undefined,
+      visit_arrival_time: radioStr('ap-arrival'),
+      occupancy_type: val('ap-occupancy') || 'SINGLE',
+      partner_name: valStr('ap-partner-name'),
+      partner_employer: valStr('ap-partner-employer'),
+      children: radioVal('ap-children'),
+      pets: radioVal('ap-pets'),
+      smoker: radioVal('ap-smoker'),
+      vehicle: val('ap-vehicle-type'),
+      desired_move_in: val('ap-movein'),
+      stay_duration_months: duration_map[val('ap-duration')] || 6,
+      move_reason: val('ap-reason'),
+    };
+    Object.keys(payload).forEach(function(k){ if(payload[k] === undefined) delete payload[k]; });
+
     var res = await fetch(API_BASE + '/api/v1/apply', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
     var data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Error al enviar');
     showApplyResult(data);
   } catch(e) {
     document.getElementById('apply-next-btn').textContent = 'Enviar solicitud';
     document.getElementById('apply-next-btn').disabled = false;
-    showApplyError('Error de conexión. Por favor intenta de nuevo.');
+    showApplyError(e.message || 'Error de conexión. Por favor intenta de nuevo.');
   }
 }
 function showApplyResult(data) {

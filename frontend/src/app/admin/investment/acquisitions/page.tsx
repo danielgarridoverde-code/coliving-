@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
@@ -136,33 +135,31 @@ function CreateAcquisitionDialog() {
 function AcquisitionCard({ acquisition }: { acquisition: PropertyAcquisition }) {
   const { t } = useI18n();
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-muted-foreground" />
-          <p className="font-semibold">{acquisition.property_name ?? 'Propiedad'}</p>
+    <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16 }}>
+      <div className="flex items-center gap-2" style={{ marginBottom: 8 }}>
+        <Building2 className="h-4 w-4 text-muted-foreground" />
+        <p className="font-semibold">{acquisition.property_name ?? 'Propiedad'}</p>
+      </div>
+      <p className="text-sm text-muted-foreground" style={{ marginBottom: 8 }}>Adquirida {formatDate(acquisition.acquisition_date)}</p>
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        <div>
+          <dt className="text-muted-foreground">{t('admin.investment.acquisitions.purchasePrice')}</dt>
+          <dd>{formatMoney(acquisition.acquisition_price)}</dd>
         </div>
-        <p className="text-sm text-muted-foreground">Adquirida {formatDate(acquisition.acquisition_date)}</p>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <dt className="text-muted-foreground">{t('admin.investment.acquisitions.purchasePrice')}</dt>
-            <dd>{formatMoney(acquisition.acquisition_price)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">{t('admin.investment.acquisitions.closingCostsLabel')}</dt>
-            <dd>{formatMoney(acquisition.closing_costs)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">{t('admin.investment.acquisitions.initialRenovationLabel')}</dt>
-            <dd>{formatMoney(acquisition.initial_renovation_cost)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">{t('admin.investment.acquisitions.totalInvested')}</dt>
-            <dd className="font-semibold">{formatMoney(acquisition.total_initial_investment)}</dd>
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
+        <div>
+          <dt className="text-muted-foreground">{t('admin.investment.acquisitions.closingCostsLabel')}</dt>
+          <dd>{formatMoney(acquisition.closing_costs)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t('admin.investment.acquisitions.initialRenovationLabel')}</dt>
+          <dd>{formatMoney(acquisition.initial_renovation_cost)}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">{t('admin.investment.acquisitions.totalInvested')}</dt>
+          <dd className="font-semibold">{formatMoney(acquisition.total_initial_investment)}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 

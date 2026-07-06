@@ -1,529 +1,433 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartTooltip,
-  Legend, ResponsiveContainer, Cell,
-} from 'recharts';
-import { Download, TrendingUp, TrendingDown, DollarSign, Percent, Building2, ChevronDown, BedDouble } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { useFinancialOverview, usePropertyRoomsBreakdown } from '@/features/finance/hooks';
 import { useProperties } from '@/features/properties/hooks';
+import { useExpenses } from '@/features/finance-ops/hooks';
 import type { MonthlyPropertyRow, MonthlyRoomRow } from '@/types/finance';
-import { useI18n } from '@/lib/i18n';
 
-// ── constants ─────────────────────────────────────────────────────────────────
+// ── design tokens ─────────────────────────────────────────────────────────────
+const NAVY  = '#1D1D1F';
+const TEAL  = '#0071E3';
+const TERRA = '#E07A5F';
+const GREEN = '#3DAA6E';
+const RED   = '#D94F3D';
+const G2    = '#8FA0B0';
+const G3    = '#B8C5D0';
+const BEIGE = '#F8F6F2';
+const BORDER = 'rgba(0,0,0,0.09)';
 
-const CURRENT_YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: 4 }, (_, i) => CURRENT_YEAR - i);
+const MONTH_SHORT: Record<string, string> = {
+  '01':'Ene','02':'Feb','03':'Mar','04':'Abr','05':'May','06':'Jun',
+  '07':'Jul','08':'Ago','09':'Sep','10':'Oct','11':'Nov','12':'Dic',
+};
 
-const PROPERTY_COLORS = [
-  '#007AFF', '#34C759', '#FF9500', '#FF3B30', '#AF52DE',
-  '#5AC8FA', '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4',
-];
+const CAT_LABEL: Record<string, string> = {
+  OTHER:'Hipoteca / Otro', WATER:'Agua', ELECTRICITY:'Electricidad',
+  CLEANING:'Basura / Limpieza', INTERNET:'Internet', REPAIRS:'Reparaciones',
+  MAINTENANCE:'Mantenimiento', SUPPLIES:'Suministros',
+};
 
 // ── helpers ───────────────────────────────────────────────────────────────────
-
-type TFn = (key: string, params?: Record<string, string | number>) => string;
-
 function fmt(n: number) {
-  return new Intl.NumberFormat('es-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(n);
 }
 
-function monthLabel(iso: string, t: TFn) {
-  const m = iso.slice(5, 7);
-  return t(`admin.finance.resumen.month${m}`);
+function addMonths(ym: string, n: number): string {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 }
 
-function downloadCSV(rows: MonthlyPropertyRow[], roomRows: MonthlyRoomRow[], year: number, t: TFn) {
-  const lines: string[] = [t('admin.finance.resumen.csvTitle', { year }), ''];
+type Period = '1m'|'3m'|'6m'|'1y'|'all';
 
-  lines.push(t('admin.finance.resumen.csvHeaderProps'));
-  rows.forEach(r => {
-    lines.push([
-      monthLabel(r.month, t), r.property_name,
-      r.gross_income, r.operating_expenses, r.noi, r.pending_income, r.vacancy_loss,
-    ].join(','));
-  });
+// Normalize month: "2026-01-01" → "2026-01"
+function normMonth(m: string): string {
+  return m.slice(0, 7);
+}
 
-  if (roomRows.length) {
-    lines.push('', t('admin.finance.resumen.csvHeaderRooms'));
-    roomRows.forEach(r => {
-      lines.push([monthLabel(r.month, t), r.room_name, r.expected_rent, r.income_collected, r.vacancy_loss].join(','));
-    });
+function lastDataMonth(rows: {month: string; gross_income?: unknown; operating_expenses?: unknown; income_collected?: unknown}[]): string {
+  // Find the latest month that has actual data (non-zero)
+  const withData = rows.filter(r =>
+    Number(r.gross_income ?? r.income_collected ?? 0) > 0 ||
+    Number(r.operating_expenses ?? 0) > 0
+  );
+  if (withData.length) {
+    return withData.reduce((best, r) => normMonth(r.month) > best ? normMonth(r.month) : best, '0000-00');
   }
+  // fallback: latest month in set
+  return rows.reduce((best, r) => normMonth(r.month) > best ? normMonth(r.month) : best, '0000-00');
+}
 
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+function filterRows(rows: MonthlyPropertyRow[], period: Period): MonthlyPropertyRow[] {
+  if (!rows.length || period === 'all') return rows;
+  const last = lastDataMonth(rows);
+  const from: Record<Period, string> = {
+    '1m': last, '3m': addMonths(last,-2), '6m': addMonths(last,-5),
+    '1y': addMonths(last,-11), 'all': '0000-00',
+  };
+  return rows.filter(r => normMonth(r.month) >= from[period] && normMonth(r.month) <= last);
+}
+
+function filterRoomRows(rows: MonthlyRoomRow[], period: Period): MonthlyRoomRow[] {
+  if (!rows.length || period === 'all') return rows;
+  const last = lastDataMonth(rows);
+  const from: Record<Period, string> = {
+    '1m': last, '3m': addMonths(last,-2), '6m': addMonths(last,-5),
+    '1y': addMonths(last,-11), 'all': '0000-00',
+  };
+  return rows.filter(r => normMonth(r.month) >= from[period] && normMonth(r.month) <= last);
+}
+
+function downloadCSV(monthly: MonthlyPropertyRow[], roomRows: MonthlyRoomRow[]) {
+  const lines = ['Mes,Ingresos,Gastos,NOI'];
+  const agg: Record<string,{ing:number;gas:number}> = {};
+  monthly.forEach(r => {
+    if (!agg[r.month]) agg[r.month] = {ing:0,gas:0};
+    agg[r.month].ing += Number(r.gross_income);
+    agg[r.month].gas += Number(r.operating_expenses);
+  });
+  Object.entries(agg).sort(([a],[b])=>a>b?1:-1).forEach(([m,v])=>{
+    lines.push(`${m},${v.ing},${v.gas},${v.ing-v.gas}`);
+  });
+  if (roomRows.length) {
+    lines.push('','Habitación,Ingresos cobrados');
+    const byRoom: Record<string,number> = {};
+    roomRows.forEach(r => { byRoom[r.room_name] = (byRoom[r.room_name]||0)+Number(r.income_collected); });
+    Object.entries(byRoom).sort().forEach(([r,v])=>lines.push(`${r},${v}`));
+  }
+  const blob = new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = `financial-summary-${year}.csv`;
-  a.click();
+  a.href = url; a.download = 'reporte-financiero.csv'; a.click();
   URL.revokeObjectURL(url);
 }
 
-// ── KPI card ──────────────────────────────────────────────────────────────────
+// ── SVG bar chart ─────────────────────────────────────────────────────────────
+interface ChartData { m: string; ing: number; gas: number; noi: number }
 
-function KpiCard({
-  label, value, sub, positive, icon,
-}: { label: string; value: string; sub?: string; positive?: boolean; icon: React.ReactNode }) {
-  return (
-    <div className="rounded-xl border bg-white p-5 flex flex-col gap-3 shadow-sm">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-muted-foreground">{label}</span>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
-          {icon}
-        </div>
-      </div>
-      <p className="text-2xl font-bold tracking-tight text-foreground">{value}</p>
-      {sub !== undefined && (
-        <p className={`text-xs font-medium flex items-center gap-1 ${positive ? 'text-emerald-600' : 'text-red-500'}`}>
-          {positive ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-          {sub}
-        </p>
-      )}
-    </div>
-  );
-}
-
-// ── Monthly chart data ────────────────────────────────────────────────────────
-
-function buildMonthlyAgg(rows: MonthlyPropertyRow[], propertyId: string | null, t: TFn) {
-  const filtered = propertyId ? rows.filter(r => r.property_id === propertyId) : rows;
-  const byMonth: Record<string, { month: string; ingresos: number; gastos: number; utilidad: number; vacancia: number }> = {};
-
-  filtered.forEach(r => {
-    const key = r.month;
-    if (!byMonth[key]) byMonth[key] = { month: monthLabel(r.month, t), ingresos: 0, gastos: 0, utilidad: 0, vacancia: 0 };
-    byMonth[key].ingresos  += Number(r.gross_income);
-    byMonth[key].gastos    += Number(r.operating_expenses);
-    byMonth[key].utilidad  += Number(r.noi);
-    byMonth[key].vacancia  += Number(r.vacancy_loss);
-  });
-
-  return Object.values(byMonth);
-}
-
-function buildPropertyAgg(rows: MonthlyPropertyRow[]) {
-  const byProp: Record<string, { name: string; ingresos: number; gastos: number; utilidad: number }> = {};
-  rows.forEach(r => {
-    if (!byProp[r.property_id]) byProp[r.property_id] = { name: r.property_name, ingresos: 0, gastos: 0, utilidad: 0 };
-    byProp[r.property_id].ingresos += Number(r.gross_income);
-    byProp[r.property_id].gastos += Number(r.operating_expenses);
-    byProp[r.property_id].utilidad += Number(r.noi);
-  });
-  return Object.values(byProp);
-}
-
-// ── Room matrix ───────────────────────────────────────────────────────────────
-
-function RoomMatrix({ rows }: { rows: MonthlyRoomRow[] }) {
-  const { t } = useI18n();
-  const rooms = useMemo(() => [...new Set(rows.map(r => r.room_name))].sort(), [rows]);
-  const months = useMemo(() => [...new Set(rows.map(r => r.month))].sort(), [rows]);
-
-  const cellIncome = useMemo(() => {
-    const m: Record<string, Record<string, number>> = {};
-    rows.forEach(r => {
-      if (!m[r.room_name]) m[r.room_name] = {};
-      m[r.room_name][r.month] = Number(r.income_collected);
-    });
-    return m;
-  }, [rows]);
-
-  const cellVacancy = useMemo(() => {
-    const m: Record<string, Record<string, number>> = {};
-    rows.forEach(r => {
-      if (!m[r.room_name]) m[r.room_name] = {};
-      m[r.room_name][r.month] = Number(r.vacancy_loss);
-    });
-    return m;
-  }, [rows]);
-
-  const roomIncomeTotal   = (room: string) => months.reduce((s, mo) => s + (cellIncome[room]?.[mo]   ?? 0), 0);
-  const roomVacancyTotal  = (room: string) => months.reduce((s, mo) => s + (cellVacancy[room]?.[mo]  ?? 0), 0);
-  const monthIncomeTotal  = (mo: string)   => rooms.reduce((s, room) => s + (cellIncome[room]?.[mo]  ?? 0), 0);
-  const monthVacancyTotal = (mo: string)   => rooms.reduce((s, room) => s + (cellVacancy[room]?.[mo] ?? 0), 0);
-  const grandIncome   = rooms.reduce((s, r) => s + roomIncomeTotal(r),  0);
-  const grandVacancy  = rooms.reduce((s, r) => s + roomVacancyTotal(r), 0);
-
-  if (!rooms.length) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-muted-foreground text-sm">
-        {t('admin.finance.resumen.noRoomData')}
-      </div>
-    );
+function BarChart({ data }: { data: ChartData[] }) {
+  if (!data.length) {
+    return <p style={{textAlign:'center',color:G3,padding:'40px 0',fontSize:13}}>Sin datos para este período</p>;
   }
+  const maxVal = Math.max(...data.map(d => Math.max(d.ing, d.gas)), 1);
+  const H = 140, PL = 42, PR = 8, PB = 24, PT = 12;
+  const cols = data.length;
+  const colW = Math.max(32, Math.floor((560 - PL - PR) / cols));
+  const bW   = Math.max(6, Math.min(22, colW / 2 - 3));
+  const chartW = cols * colW + PL + PR;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm border-collapse">
-        <thead>
-          <tr className="border-b">
-            <th className="text-left py-2 pr-4 font-semibold text-muted-foreground whitespace-nowrap min-w-[140px]">
-              {t('admin.finance.resumen.colRoom')}
-            </th>
-            {months.map(mo => (
-              <th key={mo} className="text-right py-2 px-2 font-semibold text-muted-foreground whitespace-nowrap">
-                {monthLabel(mo, t)}
-              </th>
-            ))}
-            <th className="text-right py-2 pl-4 font-bold text-foreground whitespace-nowrap border-l">
-              {t('admin.finance.resumen.colCollected')}
-            </th>
-            <th className="text-right py-2 pl-3 font-bold text-orange-500 whitespace-nowrap">
-              {t('admin.finance.resumen.colVacancy')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rooms.map((room, i) => {
-            const incTotal = roomIncomeTotal(room);
-            const vacTotal = roomVacancyTotal(room);
-            const pct = grandIncome > 0 ? (incTotal / grandIncome) * 100 : 0;
-            return (
-              <tr key={room} className={`border-b last:border-b-0 ${i % 2 === 0 ? '' : 'bg-muted/20'}`}>
-                <td className="py-2.5 pr-4 font-medium text-foreground whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <div className="h-2 w-2 rounded-full shrink-0" style={{ background: PROPERTY_COLORS[i % PROPERTY_COLORS.length] }} />
-                    {room}
-                  </div>
-                  <div className="h-1 mt-1 rounded-full bg-muted overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: PROPERTY_COLORS[i % PROPERTY_COLORS.length] }} />
-                  </div>
-                </td>
-                {months.map(mo => {
-                  const inc = cellIncome[room]?.[mo]   ?? 0;
-                  const vac = cellVacancy[room]?.[mo]  ?? 0;
-                  const isVacant = vac > 0;
-                  return (
-                    <td key={mo} className="text-right py-2.5 px-2 tabular-nums whitespace-nowrap">
-                      {isVacant ? (
-                        <span className="inline-flex flex-col items-end gap-0.5">
-                          <span className="text-orange-500 font-medium text-xs">{t('admin.finance.resumen.vacant')}</span>
-                          <span className="text-orange-400 text-xs">-{fmt(vac)}</span>
-                        </span>
-                      ) : inc > 0 ? (
-                        <span className="text-emerald-600 font-medium">{fmt(inc)}</span>
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
-                    </td>
-                  );
-                })}
-                <td className="text-right py-2.5 pl-4 font-bold tabular-nums whitespace-nowrap border-l text-foreground">
-                  {fmt(incTotal)}
-                  <span className="ml-1 text-xs text-muted-foreground font-normal">({pct.toFixed(0)}%)</span>
-                </td>
-                <td className={`text-right py-2.5 pl-3 font-semibold tabular-nums whitespace-nowrap ${vacTotal > 0 ? 'text-orange-500' : 'text-muted-foreground/40'}`}>
-                  {vacTotal > 0 ? `-${fmt(vacTotal)}` : '—'}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-        <tfoot>
-          <tr className="border-t-2 bg-muted/30">
-            <td className="py-2.5 pr-4 font-bold text-foreground">Total</td>
-            {months.map(mo => (
-              <td key={mo} className="text-right py-2.5 px-2 font-bold tabular-nums whitespace-nowrap text-foreground">
-                {monthVacancyTotal(mo) > 0 ? (
-                  <span className="flex flex-col items-end gap-0.5">
-                    <span>{fmt(monthIncomeTotal(mo))}</span>
-                    <span className="text-orange-500 text-xs font-medium">-{fmt(monthVacancyTotal(mo))}</span>
-                  </span>
-                ) : (
-                  fmt(monthIncomeTotal(mo))
-                )}
-              </td>
-            ))}
-            <td className="text-right py-2.5 pl-4 font-bold tabular-nums whitespace-nowrap border-l text-foreground">
-              {fmt(grandIncome)}
-            </td>
-            <td className={`text-right py-2.5 pl-3 font-bold tabular-nums whitespace-nowrap ${grandVacancy > 0 ? 'text-orange-500' : 'text-muted-foreground/40'}`}>
-              {grandVacancy > 0 ? `-${fmt(grandVacancy)}` : '—'}
-            </td>
-          </tr>
-        </tfoot>
-      </table>
+    <div style={{overflowX:'auto'}}>
+      <svg viewBox={`0 0 ${chartW} ${H+PT+PB}`} style={{width:'100%',minWidth:260,maxWidth:'100%',overflow:'visible'}}>
+        {/* Grid lines */}
+        {[0.25,0.5,0.75,1].map(f => {
+          const y = PT + H - f * H;
+          const lbl = maxVal * f;
+          const txt = lbl >= 1000 ? `$${Math.round(lbl/1000)}k` : `$${Math.round(lbl)}`;
+          return (
+            <g key={f}>
+              <line x1={PL} y1={y} x2={chartW-PR} y2={y} stroke={BORDER} strokeWidth={1}/>
+              <text x={PL-4} y={y+4} fontSize={8} fill={G3} textAnchor="end">{txt}</text>
+            </g>
+          );
+        })}
+        {/* X axis */}
+        <line x1={PL} y1={PT+H} x2={chartW-PR} y2={PT+H} stroke={BORDER} strokeWidth={1}/>
+        {/* Bars */}
+        {data.map((d, i) => {
+          const cx  = PL + i * colW + colW / 2;
+          const ingH = d.ing / maxVal * H;
+          const gasH = d.gas / maxVal * H;
+          const dotY = d.noi >= 0 ? PT + H - ingH - 6 : PT + H - gasH - 6;
+          const dotColor = d.noi >= 0 ? GREEN : RED;
+          return (
+            <g key={d.m}>
+              <rect x={cx-bW-1} y={PT+H-ingH} width={bW} height={ingH} rx={3} fill={TEAL} opacity={0.85}/>
+              <rect x={cx+1}    y={PT+H-gasH}  width={bW} height={gasH} rx={3} fill={TERRA} opacity={0.8}/>
+              <circle cx={cx} cy={dotY} r={3} fill={dotColor}/>
+              <text x={cx} y={PT+H+15} fontSize={8.5} fill={G2} textAnchor="middle">
+                {MONTH_SHORT[d.m.slice(5,7)] || d.m.slice(5,7)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
 
-// ── Custom tooltip ────────────────────────────────────────────────────────────
-
-function ChartTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-xl border bg-white shadow-lg p-3 text-sm min-w-[180px]">
-      <p className="font-semibold text-foreground mb-2">{label}</p>
-      {payload.map((p: any) => (
-        <div key={p.dataKey} className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-1.5">
-            <div className="h-2.5 w-2.5 rounded-full" style={{ background: p.fill ?? p.color }} />
-            <span className="text-muted-foreground">{p.name}</span>
-          </div>
-          <span className="font-medium text-foreground tabular-nums">{fmt(p.value)}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ── Main page ─────────────────────────────────────────────────────────────────
-
+// ── main page ─────────────────────────────────────────────────────────────────
 export default function ResumenFinancieroPage() {
-  const { t } = useI18n();
-  const [year, setYear] = useState(CURRENT_YEAR);
-  const [selectedProperty, setSelectedProperty] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>('6m');
 
-  const { data: overview = [], isLoading: loadingOverview } = useFinancialOverview(year);
-  const { data: roomRows = [], isLoading: loadingRooms } = usePropertyRoomsBreakdown(selectedProperty, year);
-  const { data: propertiesData } = useProperties();
-  const properties = propertiesData ?? [];
+  const { data: ov25 = [] } = useFinancialOverview(2025);
+  const { data: ov26 = [] } = useFinancialOverview(2026);
+  const allOverview = useMemo(() => [...ov25, ...ov26], [ov25, ov26]);
 
+  const { data: props = [] } = useProperties();
+  const propId = props[0]?.id ?? null;
+
+  const { data: rooms25 = [] } = usePropertyRoomsBreakdown(propId, 2025);
+  const { data: rooms26 = [] } = usePropertyRoomsBreakdown(propId, 2026);
+  const allRooms = useMemo(() => [...rooms25, ...rooms26], [rooms25, rooms26]);
+
+  const { data: allExpenses = [] } = useExpenses(propId ?? undefined);
+
+  const filtered    = useMemo(() => filterRows(allOverview, period),      [allOverview, period]);
+  const filtRooms   = useMemo(() => filterRoomRows(allRooms, period),     [allRooms, period]);
+
+  // Monthly P&L aggregation — strip generate_series padding (zero months)
+  const monthly = useMemo(() => {
+    const agg: Record<string,ChartData> = {};
+    filtered.forEach(r => {
+      const key = normMonth(r.month);
+      if (!agg[key]) agg[key] = {m:key, ing:0, gas:0, noi:0};
+      agg[key].ing += Number(r.gross_income);
+      agg[key].gas += Number(r.operating_expenses);
+      agg[key].noi += Number(r.noi);
+    });
+    return Object.values(agg)
+      .filter(d => d.ing > 0 || d.gas > 0)
+      .sort((a,b) => a.m > b.m ? 1 : -1);
+  }, [filtered]);
+
+  // KPIs
   const kpis = useMemo(() => {
-    const filtered = selectedProperty ? overview.filter(r => r.property_id === selectedProperty) : overview;
-    const totalIngresos = filtered.reduce((s, r) => s + Number(r.gross_income), 0);
-    const totalGastos = filtered.reduce((s, r) => s + Number(r.operating_expenses), 0);
-    const totalUtilidad = totalIngresos - totalGastos;
-    const totalPendiente = filtered.reduce((s, r) => s + Number(r.pending_income), 0);
-    const totalVacancia = filtered.reduce((s, r) => s + Number(r.vacancy_loss), 0);
-    const tasaCobro = (totalIngresos + totalPendiente) > 0
-      ? (totalIngresos / (totalIngresos + totalPendiente)) * 100
+    const ing  = filtered.reduce((s,r) => s+Number(r.gross_income), 0);
+    const gas  = filtered.reduce((s,r) => s+Number(r.operating_expenses), 0);
+    const noi  = ing - gas;
+    const roi  = gas > 0 ? ((noi/gas)*100).toFixed(1) : '—';
+    const occ  = filtered.length
+      ? filtered.filter(r => Number(r.vacancy_loss) === 0).length / filtered.length * 100
       : 0;
-    return { totalIngresos, totalGastos, totalUtilidad, tasaCobro, totalPendiente, totalVacancia };
-  }, [overview, selectedProperty]);
+    return { ing, gas, noi, roi, occ: Math.round(occ) };
+  }, [filtered]);
 
-  const monthlyData = useMemo(() => buildMonthlyAgg(overview, selectedProperty, t), [overview, selectedProperty, t]);
-  const propertyData = useMemo(() => buildPropertyAgg(overview), [overview]);
-  const multiProperty = properties.length > 1;
+  // Income by room
+  const byRoom = useMemo(() => {
+    const map: Record<string,{name:string;total:number;count:number}> = {};
+    filtRooms.forEach(r => {
+      if (!map[r.room_id]) map[r.room_id] = {name:r.room_name,total:0,count:0};
+      map[r.room_id].total += Number(r.income_collected);
+      if (Number(r.income_collected) > 0) map[r.room_id].count++;
+    });
+    return Object.values(map).sort((a,b) => b.total-a.total);
+  }, [filtRooms]);
 
-  const isLoading = loadingOverview || (!!selectedProperty && loadingRooms);
+  // Expenses by category (filter by period)
+  const byCat = useMemo(() => {
+    const last = monthly[monthly.length-1]?.m;
+    const from = monthly[0]?.m;
+    if (!last || !from) return [];
+    // expense_date is "YYYY-MM-DD"; compare by YYYY-MM prefix
+    const inRange = allExpenses.filter(e => {
+      const em = e.expense_date.slice(0,7);
+      return em >= from && em <= last;
+    });
+    const map: Record<string,number> = {};
+    inRange.forEach(e => { map[e.category] = (map[e.category]||0)+Number(e.amount); });
+    return Object.entries(map).map(([c,t])=>({c,t})).sort((a,b)=>b.t-a.t);
+  }, [allExpenses, monthly]);
 
-  const selectedPropertyName = selectedProperty
-    ? (properties.find(p => p.id === selectedProperty)?.name ?? t('common.property'))
-    : null;
+  const totalIng = kpis.ing;
+  const totalGas = kpis.gas;
+  const totalCat = byCat.reduce((s,x)=>s+x.t,0);
+
+  const PERIODS: {key: Period; label: string}[] = [
+    {key:'1m',label:'1m'},{key:'3m',label:'3m'},{key:'6m',label:'6m'},
+    {key:'1y',label:'1 año'},{key:'all',label:'Todo'},
+  ];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <PageHeader
-          title={t('admin.finance.resumen.title')}
-          description={t('admin.finance.resumen.description')}
-        />
+    <div style={{padding:'24px',maxWidth:1100,margin:'0 auto'}}>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <select
-              value={year}
-              onChange={e => setYear(Number(e.target.value))}
-              className="appearance-none h-9 rounded-lg border bg-white pl-3 pr-8 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      {/* Header */}
+      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',marginBottom:20,gap:12,flexWrap:'wrap'}}>
+        <div>
+          <p style={{fontSize:24,fontWeight:700,color:NAVY,margin:0,letterSpacing:'-.5px',lineHeight:1.15}}>Resumen Financiero</p>
+          <p style={{fontSize:13,color:G2,margin:'3px 0 0'}}>Ingresos, gastos y rentabilidad · Raspberry Lane</p>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+          {/* Period tabs */}
+          <div style={{display:'flex',border:`1px solid ${BORDER}`,borderRadius:10,overflow:'hidden',background:'#fff'}}>
+            {PERIODS.map(p => (
+              <button key={p.key} onClick={()=>setPeriod(p.key)}
+                style={{
+                  padding:'7px 14px',fontSize:12,fontWeight:600,border:'none',cursor:'pointer',
+                  background: period===p.key ? NAVY : 'transparent',
+                  color: period===p.key ? '#fff' : G2,
+                  transition:'all .15s',
+                }}>
+                {p.label}
+              </button>
+            ))}
           </div>
-
-          {multiProperty && (
-            <div className="relative">
-              <select
-                value={selectedProperty ?? ''}
-                onChange={e => setSelectedProperty(e.target.value || null)}
-                className="appearance-none h-9 rounded-lg border bg-white pl-3 pr-8 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">{t('admin.finance.resumen.allProperties')}</option>
-                {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            </div>
-          )}
-
-          <button
-            onClick={() => downloadCSV(overview, roomRows, year, t)}
-            className="flex items-center gap-2 h-9 rounded-lg border bg-white px-3 text-sm font-medium shadow-sm hover:bg-muted/40 transition-colors"
-          >
-            <Download className="h-4 w-4" />
-            {t('admin.finance.resumen.exportCsv')}
+          {/* CSV */}
+          <button onClick={()=>downloadCSV(filtered,filtRooms)}
+            style={{display:'flex',alignItems:'center',gap:6,height:34,padding:'0 14px',
+              fontSize:12,fontWeight:600,border:`1px solid ${BORDER}`,borderRadius:10,
+              background:'#fff',color:NAVY,cursor:'pointer'}}>
+            <Download size={13}/>CSV
           </button>
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          {[0,1,2,3].map(i => (
-            <div key={i} className="h-28 rounded-xl border bg-muted/40 animate-pulse" />
-          ))}
+      {/* KPI chips */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:18}}>
+        {[
+          {l:'Ingresos',  v:fmt(kpis.ing), c:GREEN,  s:'cobrado en el período'},
+          {l:'Gastos',    v:fmt(kpis.gas), c:TERRA,  s:'egresos totales'},
+          {l:'Neto',      v:fmt(kpis.noi), c:kpis.noi>=0?GREEN:RED,  s:kpis.noi>=0?'superávit':'déficit'},
+          {l:'ROI',       v:typeof kpis.roi==='string'?kpis.roi:kpis.roi+'%', c:Number(kpis.roi)>=10?GREEN:TERRA, s:'neto / gastos'},
+          {l:'Ocupación', v:kpis.occ+'%',  c:TEAL,   s:'meses con 0 vacante'},
+        ].map(k => (
+          <div key={k.l} style={{padding:'14px 16px',background:'#fff',border:`1px solid ${BORDER}`,borderRadius:14,textAlign:'center'}}>
+            <p style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.07em',color:G3,margin:0}}>{k.l}</p>
+            <p style={{fontSize:20,fontWeight:700,color:k.c,margin:'7px 0 4px'}}>{k.v}</p>
+            <p style={{fontSize:10,color:G3,margin:0}}>{k.s}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Chart */}
+      <div style={{background:'#fff',border:`1px solid ${BORDER}`,borderRadius:14,padding:'18px 20px',marginBottom:14}}>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:14}}>
+          <p style={{fontSize:13,fontWeight:700,color:NAVY,margin:0}}>Ingresos vs Gastos</p>
+          <div style={{display:'flex',gap:14,alignItems:'center'}}>
+            {[
+              {color:TEAL,  label:'Ingresos', round:false},
+              {color:TERRA, label:'Gastos',   round:false},
+              {color:GREEN, label:'NOI +',    round:true },
+            ].map(leg=>(
+              <span key={leg.label} style={{display:'flex',alignItems:'center',gap:5,fontSize:11.5,color:G2}}>
+                <span style={{
+                  width:leg.round?8:10,height:leg.round?8:10,
+                  borderRadius:leg.round?'50%':'2px',
+                  background:leg.color,display:'inline-block',
+                }}/>
+                {leg.label}
+              </span>
+            ))}
+          </div>
         </div>
-      ) : (
-        <>
-          {/* ── KPI cards ── */}
-          <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
-            <KpiCard label={t('admin.finance.resumen.kpiIncome')} value={fmt(kpis.totalIngresos)} icon={<DollarSign className="h-4 w-4" />} />
-            <KpiCard label={t('admin.finance.resumen.kpiExpenses')} value={fmt(kpis.totalGastos)} icon={<TrendingDown className="h-4 w-4" />} />
-            <KpiCard
-              label={t('admin.finance.resumen.kpiNoi')}
-              value={fmt(kpis.totalUtilidad)}
-              sub={kpis.totalUtilidad >= 0 ? t('admin.finance.resumen.profitableOp') : t('admin.finance.resumen.operatingLoss')}
-              positive={kpis.totalUtilidad >= 0}
-              icon={<TrendingUp className="h-4 w-4" />}
-            />
-            <KpiCard
-              label={t('admin.finance.resumen.kpiCollectionRate')}
-              value={`${kpis.tasaCobro.toFixed(1)}%`}
-              sub={t('admin.finance.resumen.pendingAmount', { amount: fmt(kpis.totalPendiente) })}
-              positive={kpis.tasaCobro >= 90}
-              icon={<Percent className="h-4 w-4" />}
-            />
-            <KpiCard
-              label={t('admin.finance.resumen.kpiVacancyLoss')}
-              value={fmt(kpis.totalVacancia)}
-              sub={kpis.totalVacancia > 0 ? t('admin.finance.resumen.unearned') : t('admin.finance.resumen.noVacancies')}
-              positive={kpis.totalVacancia === 0}
-              icon={<BedDouble className="h-4 w-4" />}
-            />
+        <BarChart data={monthly}/>
+      </div>
+
+      {/* P&L table */}
+      <div style={{background:'#fff',border:`1px solid ${BORDER}`,borderRadius:14,overflow:'hidden',marginBottom:14}}>
+        <div style={{padding:'14px 18px',borderBottom:`1px solid rgba(0,0,0,.06)`,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <p style={{fontSize:13,fontWeight:700,color:NAVY,margin:0}}>P&L Mensual</p>
+          <p style={{fontSize:11,color:G3,margin:0}}>{monthly.length} meses</p>
+        </div>
+        <div style={{overflowX:'auto'}}>
+          <table style={{width:'100%',borderCollapse:'collapse'}}>
+            <thead>
+              <tr style={{background:'rgba(0,0,0,.02)'}}>
+                {['Mes','Ingresos','Gastos','Neto','Balance'].map(h=>(
+                  <th key={h} style={{padding:'8px 18px',fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',color:G3,textAlign:h==='Mes'?'left':'right'}}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {monthly.map(mo => {
+                const n = mo.noi;
+                const barPct = mo.ing > 0 ? Math.min(Math.abs(n)/mo.ing*100, 100) : 0;
+                return (
+                  <tr key={mo.m} style={{borderBottom:`0.5px solid rgba(0,0,0,.06)`}}>
+                    <td style={{padding:'10px 18px',fontSize:13,fontWeight:600,color:NAVY}}>
+                      {MONTH_SHORT[mo.m.slice(5,7)] || mo.m.slice(5,7)} {mo.m.slice(0,4)}
+                    </td>
+                    <td style={{padding:'10px 18px',fontSize:13,fontWeight:600,textAlign:'right',color:GREEN}}>{fmt(mo.ing)}</td>
+                    <td style={{padding:'10px 18px',fontSize:13,textAlign:'right',color:TERRA}}>{mo.gas?fmt(mo.gas):'—'}</td>
+                    <td style={{padding:'10px 18px',fontSize:13,fontWeight:700,textAlign:'right',color:n>=0?GREEN:RED}}>{fmt(n)}</td>
+                    <td style={{padding:'10px 18px',width:120}}>
+                      <div style={{height:6,background:'rgba(0,0,0,.05)',borderRadius:3,overflow:'hidden'}}>
+                        <div style={{height:'100%',width:`${barPct}%`,background:n>=0?GREEN:RED,borderRadius:3,transition:'width .3s'}}/>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr style={{background:'rgba(0,0,0,.04)'}}>
+                <td style={{padding:'10px 18px',fontSize:12.5,fontWeight:700,color:NAVY}}>TOTAL</td>
+                <td style={{padding:'10px 18px',fontSize:12.5,fontWeight:700,textAlign:'right',color:GREEN}}>{fmt(totalIng)}</td>
+                <td style={{padding:'10px 18px',fontSize:12.5,fontWeight:700,textAlign:'right',color:TERRA}}>{fmt(totalGas)}</td>
+                <td style={{padding:'10px 18px',fontSize:12.5,fontWeight:700,textAlign:'right',color:kpis.noi>=0?GREEN:RED}}>{fmt(kpis.noi)}</td>
+                <td/>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      {/* Two columns */}
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14}}>
+
+        {/* Ingresos por habitación */}
+        <div style={{background:'#fff',border:`1px solid ${BORDER}`,borderRadius:14,overflow:'hidden'}}>
+          <div style={{padding:'14px 18px',borderBottom:`1px solid rgba(0,0,0,.06)`}}>
+            <p style={{fontSize:13,fontWeight:700,color:NAVY,margin:0}}>Ingresos por habitación</p>
           </div>
-
-          {/* ── Monthly P&L chart ── */}
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <p className="text-sm font-semibold text-foreground mb-1">
-              {t('admin.finance.resumen.chartIncomeExpenses', { year })}
-              {selectedPropertyName
-                ? ` · ${selectedPropertyName}`
-                : multiProperty ? ` · ${t('admin.finance.resumen.allProperties')}` : ''}
-            </p>
-            <p className="text-xs text-muted-foreground mb-4">{t('admin.finance.resumen.chartMonthByMonth')}</p>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={monthlyData} barCategoryGap="30%" barGap={4}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={52} />
-                <RechartTooltip content={<ChartTooltip />} />
-                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-                <Bar dataKey="ingresos" name={t('admin.finance.resumen.chartIncome')}   fill="#34C759" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="gastos"   name={t('admin.finance.resumen.chartExpenses')} fill="#FF3B30" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="utilidad" name={t('admin.finance.resumen.chartProfit')}   fill="#007AFF" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="vacancia" name={t('admin.finance.resumen.chartVacancy')}  fill="#FF9500" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* ── Per-property breakdown ── */}
-          {multiProperty && !selectedProperty && (
-            <div className="rounded-xl border bg-white p-5 shadow-sm">
-              <p className="text-sm font-semibold text-foreground mb-1">
-                {t('admin.finance.resumen.propertyPerformance', { year })}
-              </p>
-              <p className="text-xs text-muted-foreground mb-4">{t('admin.finance.resumen.annualCumulative')}</p>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={propertyData} layout="vertical" barCategoryGap="30%">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" horizontal={false} />
-                  <XAxis type="number" tickFormatter={v => `$${(v / 1000).toFixed(0)}k`} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis dataKey="name" type="category" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} width={120} />
-                  <RechartTooltip content={<ChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-                  <Bar dataKey="ingresos" name={t('admin.finance.resumen.chartIncome')} radius={[0, 4, 4, 0]}>
-                    {propertyData.map((_, i) => (
-                      <Cell key={i} fill={PROPERTY_COLORS[i % PROPERTY_COLORS.length]} />
-                    ))}
-                  </Bar>
-                  <Bar dataKey="gastos" name={t('admin.finance.resumen.chartExpenses')} fill="#FF3B30" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-
-              <div className="mt-4 border-t pt-4 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-muted-foreground">
-                      <th className="text-left font-semibold pb-2">{t('admin.finance.resumen.colProperty')}</th>
-                      <th className="text-right font-semibold pb-2">{t('admin.finance.resumen.colIncome')}</th>
-                      <th className="text-right font-semibold pb-2">{t('admin.finance.resumen.colExpenses')}</th>
-                      <th className="text-right font-semibold pb-2">{t('admin.finance.resumen.colProfit')}</th>
-                      <th className="text-right font-semibold pb-2">{t('admin.finance.resumen.colPercent')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {propertyData.map((p, i) => {
-                      const totalI = propertyData.reduce((s, x) => s + x.ingresos, 0);
-                      const pct = totalI > 0 ? (p.ingresos / totalI) * 100 : 0;
-                      return (
-                        <tr key={p.name} className="border-t">
-                          <td className="py-2 flex items-center gap-2">
-                            <div className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: PROPERTY_COLORS[i % PROPERTY_COLORS.length] }} />
-                            <button
-                              className="font-medium text-primary hover:underline text-left"
-                              onClick={() => setSelectedProperty(properties.find(x => x.name === p.name)?.id ?? null)}
-                            >
-                              {p.name}
-                            </button>
-                          </td>
-                          <td className="text-right tabular-nums py-2">{fmt(p.ingresos)}</td>
-                          <td className="text-right tabular-nums py-2 text-red-600">{fmt(p.gastos)}</td>
-                          <td className={`text-right tabular-nums py-2 font-semibold ${p.utilidad >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                            {fmt(p.utilidad)}
-                          </td>
-                          <td className="text-right tabular-nums py-2">
-                            <div className="flex items-center justify-end gap-2">
-                              <div className="h-1.5 w-16 bg-muted rounded-full overflow-hidden">
-                                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: PROPERTY_COLORS[i % PROPERTY_COLORS.length] }} />
-                              </div>
-                              <span className="text-muted-foreground w-10 text-right">{pct.toFixed(0)}%</span>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ── Room breakdown ── */}
-          <div className="rounded-xl border bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between mb-1">
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  {t('admin.finance.resumen.roomIncome', { year })}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {selectedPropertyName
-                    ? t('admin.finance.resumen.roomCollectedDesc', { name: selectedPropertyName })
-                    : t('admin.finance.resumen.roomSelectPrompt')}
-                </p>
-              </div>
-              {!selectedProperty && properties.length > 0 && (
-                <div className="relative">
-                  <select
-                    defaultValue=""
-                    onChange={e => setSelectedProperty(e.target.value || null)}
-                    className="appearance-none h-8 rounded-lg border bg-muted/40 pl-3 pr-7 text-xs font-medium focus:outline-none"
-                  >
-                    <option value="">{t('admin.finance.resumen.chooseProperty')}</option>
-                    {properties.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          {byRoom.length === 0 ? (
+            <p style={{padding:'24px',textAlign:'center',color:G3,fontSize:13}}>Sin datos</p>
+          ) : byRoom.map(r => {
+            const pct = totalIng > 0 ? Math.round(r.total/totalIng*100) : 0;
+            return (
+              <div key={r.name} style={{padding:'10px 18px',borderBottom:`0.5px solid rgba(0,0,0,.04)`}}>
+                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:5}}>
+                  <span style={{fontSize:11,fontWeight:700,padding:'2px 9px',background:'rgba(0,0,0,.05)',color:NAVY,borderRadius:999}}>
+                    Hab. {r.name}
+                  </span>
+                  <span style={{flex:1,fontSize:12,color:G3}}>{r.count} pago{r.count!==1?'s':''}</span>
+                  <span style={{fontSize:13,fontWeight:700,color:GREEN}}>{fmt(r.total)}</span>
+                  <span style={{fontSize:10.5,fontWeight:600,color:G3}}>{pct}%</span>
                 </div>
-              )}
-            </div>
-
-            {selectedProperty ? (
-              loadingRooms ? (
-                <div className="h-32 animate-pulse bg-muted/40 rounded-lg mt-4" />
-              ) : (
-                <div className="mt-4">
-                  <RoomMatrix rows={roomRows} />
+                <div style={{height:5,background:'rgba(0,0,0,.05)',borderRadius:3,overflow:'hidden'}}>
+                  <div style={{height:'100%',width:`${pct}%`,background:TEAL,borderRadius:3}}/>
                 </div>
-              )
-            ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-                <Building2 className="h-10 w-10 mb-3 opacity-30" />
-                <p className="text-sm">{t('admin.finance.resumen.roomSelectPrompt')}</p>
               </div>
-            )}
+            );
+          })}
+          <div style={{padding:'10px 18px',background:'rgba(0,0,0,.02)'}}>
+            <span style={{fontSize:12,fontWeight:700,color:NAVY}}>Total: {fmt(totalIng)}</span>
           </div>
-        </>
-      )}
+        </div>
+
+        {/* Gastos por categoría */}
+        <div style={{background:'#fff',border:`1px solid ${BORDER}`,borderRadius:14,overflow:'hidden'}}>
+          <div style={{padding:'14px 18px',borderBottom:`1px solid rgba(0,0,0,.06)`}}>
+            <p style={{fontSize:13,fontWeight:700,color:NAVY,margin:0}}>Gastos por categoría</p>
+          </div>
+          {byCat.length === 0 ? (
+            <p style={{padding:'24px',textAlign:'center',color:G3,fontSize:13}}>Sin gastos registrados</p>
+          ) : byCat.map(x => {
+            const pct = totalCat > 0 ? Math.round(x.t/totalCat*100) : 0;
+            return (
+              <div key={x.c} style={{padding:'10px 18px',borderBottom:`0.5px solid rgba(0,0,0,.04)`}}>
+                <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:5}}>
+                  <span style={{flex:1,fontSize:12,fontWeight:500,color:NAVY}}>{CAT_LABEL[x.c]||x.c}</span>
+                  <span style={{fontSize:13,fontWeight:700,color:TERRA}}>{fmt(x.t)}</span>
+                  <span style={{fontSize:10.5,fontWeight:600,color:G3}}>{pct}%</span>
+                </div>
+                <div style={{height:5,background:'rgba(0,0,0,.05)',borderRadius:3,overflow:'hidden'}}>
+                  <div style={{height:'100%',width:`${pct}%`,background:TERRA,borderRadius:3,opacity:.8}}/>
+                </div>
+              </div>
+            );
+          })}
+          <div style={{padding:'10px 18px',background:'rgba(0,0,0,.02)'}}>
+            <span style={{fontSize:12,fontWeight:700,color:NAVY}}>Total: {fmt(totalCat)}</span>
+          </div>
+        </div>
+
+      </div>
     </div>
   );
 }

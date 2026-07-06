@@ -9,7 +9,6 @@ import { Plus, AlertTriangle } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -157,30 +156,38 @@ export default function WarningsPage() {
 
       {!isLoading && !isError && data.length > 0 && (
         <>
-        <div className="space-y-2">
-          {data.map((w) => (
-            <Card key={w.id}>
-              <CardContent className="flex items-start justify-between gap-4 p-4">
-                <div className="flex min-w-0 items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                  <div className="min-w-0">
-                    <p className="font-medium">{`${w.resident_first_name ?? ''} ${w.resident_last_name ?? ''}`.trim() || w.resident_id}</p>
-                    {w.rule_type && (
-                      <p className="text-sm text-muted-foreground">
-                        {w.rule_type}
-                        {w.rule_description ? ` — ${w.rule_description}` : ''}
-                      </p>
-                    )}
-                    {w.description && <p className="text-sm text-muted-foreground">{w.description}</p>}
-                    <p className="mt-1 text-xs text-muted-foreground">{formatDate(w.created_at)}</p>
-                  </div>
+        <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
+          {data.map((w) => {
+            const residentName = `${w.resident_first_name ?? ''} ${w.resident_last_name ?? ''}`.trim() || w.resident_id;
+            const initials = [(w.resident_first_name ?? '')[0], (w.resident_last_name ?? '')[0]].filter(Boolean).join('').toUpperCase() || '?';
+            return (
+            <div key={w.id}
+              style={{ padding:'14px 16px', borderBottom:'1px solid rgba(0,0,0,.06)', display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:16, transition:'background .15s' }}
+              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+              onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='transparent'}
+            >
+              <div style={{ display:'flex', alignItems:'flex-start', gap:12, minWidth:0 }}>
+                <div style={{ width:34, height:34, borderRadius:10, background:'rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                  <span style={{ fontSize:12, fontWeight:700, color:'#1D1D1F' }}>{initials}</span>
                 </div>
-                <Badge variant={LEVEL_VARIANTS[w.level] ?? 'outline'} className="shrink-0">
-                  Level {w.level}
-                </Badge>
-              </CardContent>
-            </Card>
-          ))}
+                <div style={{ minWidth:0 }}>
+                  <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{residentName}</p>
+                  {w.rule_type && (
+                    <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0' }}>
+                      {w.rule_type}
+                      {w.rule_description ? ` — ${w.rule_description}` : ''}
+                    </p>
+                  )}
+                  {w.description && <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0' }}>{w.description}</p>}
+                  <p style={{ fontSize:11, color:'#8FA0B0', margin:'2px 0 0' }}>{formatDate(w.created_at)}</p>
+                </div>
+              </div>
+              <Badge variant={LEVEL_VARIANTS[w.level] ?? 'outline'} className="shrink-0">
+                Level {w.level}
+              </Badge>
+            </div>
+            );
+          })}
         </div>
         <Pagination total={total} limit={limit} offset={offset} onOffsetChange={setOffset} onLimitChange={(l) => { setLimit(l); setOffset(0); }} />
         </>

@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
@@ -97,15 +96,16 @@ export default function RulesPage() {
       {!isLoading && !isError && data && data.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">
           {data.map((rule) => (
-            <Card key={rule.id}>
-              <CardContent className="flex items-start gap-3 p-4">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0">
-                  <p className="font-semibold">{rule.type}</p>
-                  <p className="text-sm text-muted-foreground">{rule.description}</p>
-                </div>
-              </CardContent>
-            </Card>
+            <div key={rule.id} style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)', display:'flex', alignItems:'flex-start', gap:12, transition:'background .15s' }}
+              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+              onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='#fff'}
+            >
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" style={{ color:'#1D1D1F' }} />
+              <div style={{ minWidth:0 }}>
+                <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{rule.type}</p>
+                <p style={{ fontSize:12, color:'#8FA0B0', margin:'3px 0 0' }}>{rule.description}</p>
+              </div>
+            </div>
           ))}
         </div>
       )}

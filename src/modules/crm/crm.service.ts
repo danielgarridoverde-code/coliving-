@@ -319,8 +319,15 @@ export class CrmService {
       if (roomId) { params.push(roomId); where += ` AND s.room_id=$${params.length}`; }
       if (from)   { params.push(from);   where += ` AND s.slot_datetime >= $${params.length}`; }
       const { rows } = await client.query(
-        `SELECT s.*, r.name AS room_name
-           FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+        `SELECT s.*, r.name AS room_name,
+                pr.id          AS prospect_id,
+                pr.first_name  AS prospect_first_name,
+                pr.last_name   AS prospect_last_name,
+                pr.score       AS prospect_score
+           FROM visit_slots s
+           LEFT JOIN rooms r         ON r.id = s.room_id
+           LEFT JOIN slot_bookings sb ON sb.slot_id = s.id AND sb.status != 'CANCELLED'
+           LEFT JOIN prospects pr    ON pr.id = sb.prospect_id
           WHERE ${where} ORDER BY s.slot_datetime ASC LIMIT 60`,
         params,
       );

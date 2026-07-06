@@ -6,6 +6,7 @@ import { useLogout } from '@/features/auth/use-auth';
 import { useNotifications } from '@/features/notifications/hooks';
 import { useI18n } from '@/lib/i18n';
 import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   DropdownMenu,
@@ -39,6 +40,15 @@ export function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
   const { data: unread } = useNotifications('UNREAD');
   const unreadCount  = unread?.length ?? 0;
   const pageLabel    = usePageLabel();
+  const [scrolled, setScrolled]  = useState(false);
+
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const onScroll = () => setScrolled(main.scrollTop > 4);
+    main.addEventListener('scroll', onScroll, { passive: true });
+    return () => main.removeEventListener('scroll', onScroll);
+  }, []);
 
   const initials = user?.sub
     ? user.sub.split('.').map(p => p[0]?.toUpperCase() ?? '').join('').slice(0, 2)
@@ -46,8 +56,8 @@ export function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
 
   return (
     <header
-      className="sticky top-0 z-30 flex h-[44px] shrink-0 items-center gap-3 px-4 bg-white"
-      style={{ borderBottom: '1px solid rgba(31,58,95,0.07)' }}
+      className={`sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-3 px-5 glass${scrolled ? ' lolo-topbar-scrolled' : ''}`}
+      style={{ borderBottom: '0.5px solid rgba(0,0,0,.10)', transition: 'box-shadow .2s ease, background .2s ease, backdrop-filter .2s ease' }}
     >
       {/* Mobile menu */}
       {onMenuClick && (
@@ -56,15 +66,15 @@ export function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
           className="lg:hidden flex h-8 w-8 items-center justify-center rounded-lg hover:bg-lolo-beige transition-colors"
           aria-label="Menú"
         >
-          <Menu className="h-4 w-4" style={{ color: '#1F3A5F' }} />
+          <Menu className="h-4 w-4" style={{ color: '#1D1D1F' }} />
         </button>
       )}
 
-      {/* Page label / breadcrumb */}
+      {/* Page label */}
       {pageLabel && (
         <span
-          className="hidden lg:block text-[13px] font-[600] select-none"
-          style={{ color: '#1F3A5F' }}
+          className="hidden lg:block text-[14px] font-[600] select-none"
+          style={{ color: '#1D1D1F', letterSpacing: '-0.01em' }}
         >
           {pageLabel}
         </span>
@@ -74,19 +84,19 @@ export function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
 
       {/* Search shortcut */}
       <button
-        className="hidden lg:flex items-center gap-2 h-7 px-3 rounded-lg text-[12px] transition-colors"
+        className="hidden lg:flex items-center gap-2 h-8 px-3 rounded-[10px] text-[12px] transition-all"
         style={{
-          background: 'rgba(31,58,95,0.05)',
+          background: 'rgba(0,0,0,.05)',
           color: '#8FA0B0',
-          border: '1px solid rgba(31,58,95,0.08)',
+          border: 'none',
         }}
         title="Buscar (próximamente)"
       >
-        <Search style={{ width: 12, height: 12 }} />
-        <span>Buscar</span>
+        <Search style={{ width: 12, height: 12, color: '#8FA0B0' }} />
+        <span style={{ color: '#8FA0B0' }}>Buscar</span>
         <kbd
-          className="ml-1 rounded px-1 text-[10px] font-[600]"
-          style={{ background: 'rgba(31,58,95,0.08)', color: '#8FA0B0' }}
+          className="ml-1 rounded-[5px] px-1 text-[10px] font-[600]"
+          style={{ background: 'rgba(0,0,0,.06)', color: '#8FA0B0' }}
         >
           ⌘K
         </kbd>
@@ -95,21 +105,21 @@ export function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
       {/* Lang toggle */}
       <button
         onClick={() => setLocale(locale === 'en' ? 'es' : 'en')}
-        className="flex items-center h-7 px-2 rounded-lg text-[11px] transition-colors hover:bg-lolo-beige"
+        className="flex items-center h-8 px-2 rounded-[10px] text-[11px] transition-all hover:bg-black/5"
         style={{ color: '#8FA0B0' }}
       >
-        <span style={{ fontWeight: 700, color: '#5A6A7A' }}>{locale.toUpperCase()}</span>
-        <span className="mx-0.5">·</span>
+        <span style={{ fontWeight: 700, color: '#5F7488' }}>{locale.toUpperCase()}</span>
+        <span className="mx-0.5 opacity-40">·</span>
         <span>{locale === 'en' ? 'ES' : 'EN'}</span>
       </button>
 
       {/* Notifications */}
       <Link
         href="/admin/notifications"
-        className="relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-lolo-beige"
+        className="relative flex h-8 w-8 items-center justify-center rounded-[10px] transition-all hover:bg-black/5"
         aria-label="Notificaciones"
       >
-        <Bell style={{ width: 15, height: 15, color: '#5A6A7A', strokeWidth: 1.7 }} />
+        <Bell style={{ width: 16, height: 16, color: '#5F7488', strokeWidth: 1.75 }} />
         {unreadCount > 0 && (
           <span
             className="absolute top-1 right-1 flex h-[14px] w-[14px] items-center justify-center rounded-full text-[9px] font-[700] text-white leading-none"
@@ -124,8 +134,8 @@ export function AdminTopBar({ onMenuClick }: AdminTopBarProps) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-[700] text-white transition-opacity hover:opacity-80"
-            style={{ background: '#1F3A5F' }}
+            className="flex h-8 w-8 items-center justify-center rounded-[10px] text-[11px] font-[700] text-white transition-all hover:opacity-90 active:scale-95"
+            style={{ background: '#1D1D1F' }}
             aria-label="Cuenta"
           >
             {initials}

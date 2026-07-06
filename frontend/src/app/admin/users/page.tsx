@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -154,22 +153,24 @@ function SessionsDialog({ user }: { user: User }) {
           <EmptyState title="Sin sesiones" description="Las sesiones de login aparecerán aquí." />
         )}
         {!isLoading && !isError && data && data.length > 0 && (
-          <div className="space-y-2">
+          <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
             {data.map((s) => (
-              <Card key={s.id}>
-                <CardContent className="flex items-center justify-between gap-4 p-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{s.browser ?? s.device ?? 'Dispositivo desconocido'}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {s.ip ?? 'IP desconocida'} · Inicio {formatDate(s.started_at)}
-                      {s.ended_at ? ` · Fin ${formatDate(s.ended_at)}` : ''}
-                    </p>
-                  </div>
-                  <Badge variant={s.ended_at ? 'secondary' : 'success'} className="shrink-0">
-                    {s.ended_at ? 'Finalizada' : 'Activa'}
-                  </Badge>
-                </CardContent>
-              </Card>
+              <div key={s.id}
+                style={{ padding:'12px 16px', borderBottom:'1px solid rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'space-between', gap:16, transition:'background .15s' }}
+                onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+                onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='transparent'}
+              >
+                <div style={{ minWidth:0 }}>
+                  <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{s.browser ?? s.device ?? 'Dispositivo desconocido'}</p>
+                  <p style={{ fontSize:11, color:'#8FA0B0', margin:'2px 0 0' }}>
+                    {s.ip ?? 'IP desconocida'} · Inicio {formatDate(s.started_at)}
+                    {s.ended_at ? ` · Fin ${formatDate(s.ended_at)}` : ''}
+                  </p>
+                </div>
+                <Badge variant={s.ended_at ? 'secondary' : 'success'} className="shrink-0">
+                  {s.ended_at ? 'Finalizada' : 'Activa'}
+                </Badge>
+              </div>
             ))}
           </div>
         )}
@@ -243,39 +244,44 @@ function ModulePermissionsDialog({ user }: { user: User }) {
 function UserCard({ user, isOwner }: { user: User; isOwner: boolean }) {
   const setStatus = useSetUserStatus();
   const isActive = user.status === 'ACTIVE';
+  const displayName = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || user.username || user.email || user.id;
+  const initials = [(user.first_name ?? '')[0], (user.last_name ?? '')[0]].filter(Boolean).join('').toUpperCase() || (user.username?.[0] ?? '?').toUpperCase();
 
   return (
-    <Card>
-      <CardContent className="flex items-start justify-between gap-4 p-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <UserCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-medium">{`${user.first_name ?? ''} ${user.last_name ?? ''}`.trim() || user.username || user.email || user.id}</p>
-              <Badge variant="outline">{user.role}</Badge>
-              <StatusBadge status={user.status} />
-            </div>
-            <p className="text-sm text-muted-foreground">{[user.email, user.phone].filter(Boolean).join(' · ') || '—'}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Último acceso {user.last_login ? formatDate(user.last_login) : 'nunca'} · Creado {formatDate(user.created_at)}
-            </p>
+    <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)', display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:16, transition:'background .15s' }}
+      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+      onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='#fff'}
+    >
+      <div style={{ display:'flex', alignItems:'flex-start', gap:12, minWidth:0 }}>
+        <div style={{ width:34, height:34, borderRadius:10, background:'rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+          <span style={{ fontSize:12, fontWeight:700, color:'#1D1D1F' }}>{initials}</span>
+        </div>
+        <div style={{ minWidth:0 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap' }}>
+            <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{displayName}</p>
+            <Badge variant="outline">{user.role}</Badge>
+            <StatusBadge status={user.status} />
           </div>
+          <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0' }}>{[user.email, user.phone].filter(Boolean).join(' · ') || '—'}</p>
+          <p style={{ fontSize:11, color:'#8FA0B0', margin:'2px 0 0' }}>
+            Último acceso {user.last_login ? formatDate(user.last_login) : 'nunca'} · Creado {formatDate(user.created_at)}
+          </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* Module permissions only visible to OWNER for ADMIN users */}
-          {isOwner && user.role === 'ADMIN' && <ModulePermissionsDialog user={user} />}
-          <SessionsDialog user={user} />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={setStatus.isPending}
-            onClick={() => setStatus.mutate({ id: user.id, status: isActive ? 'INACTIVE' : 'ACTIVE' })}
-          >
-            {isActive ? 'Desactivar' : 'Activar'}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+      <div style={{ display:'flex', flexShrink:0, flexWrap:'wrap', alignItems:'center', gap:8 }}>
+        {/* Module permissions only visible to OWNER for ADMIN users */}
+        {isOwner && user.role === 'ADMIN' && <ModulePermissionsDialog user={user} />}
+        <SessionsDialog user={user} />
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={setStatus.isPending}
+          onClick={() => setStatus.mutate({ id: user.id, status: isActive ? 'INACTIVE' : 'ACTIVE' })}
+        >
+          {isActive ? 'Desactivar' : 'Activar'}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -304,7 +310,7 @@ export default function UsersPage() {
       )}
 
       {!isLoading && !isError && data && data.length > 0 && (
-        <div className="space-y-2">
+        <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
           {data.map((user) => (
             <UserCard key={user.id} user={user} isOwner={isOwner} />
           ))}

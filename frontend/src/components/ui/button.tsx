@@ -9,17 +9,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-lolo-teal text-white hover:bg-lolo-teal-dark shadow-lolo-sm',
+          'bg-[#0071E3] text-white hover:bg-[#0077ED] shadow-lolo-sm',
         destructive:
           'bg-lolo-red text-white hover:bg-lolo-red/90',
         outline:
-          'border-2 border-[rgba(31,58,95,0.20)] bg-transparent text-lolo-navy hover:bg-lolo-teal-bg hover:border-lolo-teal hover:text-lolo-teal',
+          'border border-[rgba(0,0,0,0.15)] bg-transparent text-[#1D1D1F] hover:bg-[rgba(0,0,0,0.04)]',
         secondary:
-          'bg-lolo-teal-bg text-lolo-navy hover:bg-lolo-beige-dark',
+          'bg-[rgba(0,0,0,0.05)] text-[#1D1D1F] hover:bg-[rgba(0,0,0,0.08)]',
         ghost:
-          'text-lolo-navy hover:bg-lolo-beige-dark',
+          'text-[#1D1D1F] hover:bg-[rgba(0,0,0,0.04)]',
         link:
-          'text-lolo-teal underline-offset-4 hover:underline',
+          'text-[#0071E3] underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-11 px-5 py-2',

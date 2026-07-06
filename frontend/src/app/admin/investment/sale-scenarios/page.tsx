@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
@@ -159,38 +158,36 @@ export default function SaleScenariosPage() {
           {data.map((s) => {
             const gain = Number(s.realized_gain_loss);
             return (
-              <Card key={s.id}>
-                <CardContent className="space-y-2 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-lg font-semibold">{formatMoney(s.hypothetical_sale_price)}</p>
-                    <span className="text-sm text-muted-foreground">{formatDate(s.scenario_date)}</span>
+              <div key={s.id} style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-lg font-semibold">{formatMoney(s.hypothetical_sale_price)}</p>
+                  <span className="text-sm text-muted-foreground">{formatDate(s.scenario_date)}</span>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <dt className="text-muted-foreground">{t('admin.investment.saleScenarios.sellingCosts')}</dt>
+                    <dd>{formatMoney(s.selling_costs)}</dd>
                   </div>
-                  <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">{t('admin.investment.saleScenarios.sellingCosts')}</dt>
-                      <dd>{formatMoney(s.selling_costs)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{t('admin.investment.saleScenarios.mortgagePayoff')}</dt>
-                      <dd>{formatMoney(s.mortgage_payoff)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">Impuesto Ganancias</dt>
-                      <dd>{formatMoney(s.capital_gains_tax_estimate)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">{t('admin.investment.saleScenarios.netProfit')}</dt>
-                      <dd className="font-semibold">{formatMoney(s.net_proceeds)}</dd>
-                    </div>
-                  </dl>
-                  <div className="flex items-center gap-2 pt-1">
-                    {gain >= 0 ? <TrendingUp className="h-4 w-4 text-success" /> : <TrendingDown className="h-4 w-4 text-destructive" />}
-                    <span className={`font-semibold ${gain >= 0 ? 'text-success' : 'text-destructive'}`}>
-                      {formatMoney(s.realized_gain_loss)} {gain >= 0 ? t('admin.investment.saleScenarios.gain') : t('admin.investment.saleScenarios.loss')}
-                    </span>
+                  <div>
+                    <dt className="text-muted-foreground">{t('admin.investment.saleScenarios.mortgagePayoff')}</dt>
+                    <dd>{formatMoney(s.mortgage_payoff)}</dd>
                   </div>
-                </CardContent>
-              </Card>
+                  <div>
+                    <dt className="text-muted-foreground">Impuesto Ganancias</dt>
+                    <dd>{formatMoney(s.capital_gains_tax_estimate)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">{t('admin.investment.saleScenarios.netProfit')}</dt>
+                    <dd className="font-semibold">{formatMoney(s.net_proceeds)}</dd>
+                  </div>
+                </dl>
+                <div className="flex items-center gap-2 pt-1">
+                  {gain >= 0 ? <TrendingUp className="h-4 w-4 text-success" /> : <TrendingDown className="h-4 w-4 text-destructive" />}
+                  <span className={`font-semibold ${gain >= 0 ? 'text-success' : 'text-destructive'}`}>
+                    {formatMoney(s.realized_gain_loss)} {gain >= 0 ? t('admin.investment.saleScenarios.gain') : t('admin.investment.saleScenarios.loss')}
+                  </span>
+                </div>
+              </div>
             );
           })}
         </div>

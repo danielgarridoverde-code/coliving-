@@ -6,7 +6,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { formatDate } from '@/lib/utils';
 import { useAuditLog } from '@/features/audit/hooks';
@@ -29,43 +28,41 @@ function resultVariant(result: string): 'outline' | 'secondary' {
 function AuditRow({ entry }: { entry: AuditLogEntry }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-4">
-        <div
-          className="flex cursor-pointer items-start justify-between gap-3"
-          onClick={() => entry.new_value && setExpanded((v) => !v)}
-        >
-          <div className="flex min-w-0 items-start gap-3">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0">
-              <p className="font-medium text-sm">{entry.action}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {entry.entity_type}
-                {entry.entity_id ? ` · ${entry.entity_id.slice(0, 8)}…` : ''}
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {entry.role ?? '—'}
-                {entry.user_id ? ` · ${entry.user_id.slice(0, 8)}…` : ''}
-                {' · '}{formatDate(entry.created_at)}
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Badge variant={categoryVariant(entry.category)} className="text-xs">
-              {entry.category}
-            </Badge>
-            <Badge variant={resultVariant(entry.result)} className="text-xs">
-              {entry.result}
-            </Badge>
+    <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, overflow: 'hidden' }}>
+      <div
+        className="flex cursor-pointer items-start justify-between gap-3"
+        onClick={() => entry.new_value && setExpanded((v) => !v)}
+      >
+        <div className="flex min-w-0 items-start gap-3">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          <div className="min-w-0">
+            <p className="font-medium text-sm">{entry.action}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {entry.entity_type}
+              {entry.entity_id ? ` · ${entry.entity_id.slice(0, 8)}…` : ''}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {entry.role ?? '—'}
+              {entry.user_id ? ` · ${entry.user_id.slice(0, 8)}…` : ''}
+              {' · '}{formatDate(entry.created_at)}
+            </p>
           </div>
         </div>
-        {expanded && entry.new_value && (
-          <pre className="mt-3 overflow-x-auto rounded-md bg-muted p-3 text-xs text-muted-foreground">
-            {JSON.stringify(entry.new_value, null, 2)}
-          </pre>
-        )}
-      </CardContent>
-    </Card>
+        <div className="flex shrink-0 gap-2">
+          <Badge variant={categoryVariant(entry.category)} className="text-xs">
+            {entry.category}
+          </Badge>
+          <Badge variant={resultVariant(entry.result)} className="text-xs">
+            {entry.result}
+          </Badge>
+        </div>
+      </div>
+      {expanded && entry.new_value && (
+        <pre className="mt-3 overflow-x-auto rounded-md bg-muted p-3 text-xs text-muted-foreground">
+          {JSON.stringify(entry.new_value, null, 2)}
+        </pre>
+      )}
+    </div>
   );
 }
 

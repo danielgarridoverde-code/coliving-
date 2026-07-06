@@ -221,6 +221,7 @@ export class PropertyService {
       // All contracts for this room ordered by start_date
       const { rows: contracts } = await client.query(
         `SELECT c.id, c.contract_number, c.status, c.start_date, c.end_date, c.monthly_rent, c.deposit_amount,
+                c.resident_id, r.user_id,
                 u.first_name, u.last_name
            FROM contracts c
            JOIN residents r ON r.id = c.resident_id

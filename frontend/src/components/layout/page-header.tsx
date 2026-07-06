@@ -9,16 +9,16 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
   return (
-    <div className={cn('mb-4 flex items-center justify-between gap-4', className)}>
+    <div className={cn('mb-5 flex items-start justify-between gap-4', className)}>
       <div className="min-w-0">
         <h1
-          className="text-[18px] font-[700] leading-tight truncate"
-          style={{ color: '#1F3A5F', letterSpacing: '-0.2px' }}
+          className="font-[700] leading-tight"
+          style={{ color: '#1D1D1F', letterSpacing: '-0.5px', fontSize: 24, lineHeight: 1.15, margin: 0 }}
         >
           {title}
         </h1>
         {description && (
-          <p className="text-[12px] mt-0.5" style={{ color: '#8FA0B0' }}>
+          <p className="text-[13px] mt-1" style={{ color: '#5F7488', margin: '4px 0 0' }}>
             {description}
           </p>
         )}

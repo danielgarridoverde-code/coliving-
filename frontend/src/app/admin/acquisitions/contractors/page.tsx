@@ -114,7 +114,7 @@ function StarRating({ rating }: { rating?: number | null }) {
 
 function ContractorCard({ contractor, onEdit }: { contractor: Contractor; onEdit: (c: Contractor) => void }) {
   return (
-    <div className={`bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 ${!contractor.active ? 'opacity-60' : ''}`}>
+    <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, opacity: contractor.active ? 1 : 0.6 }}>
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="flex items-center gap-2 min-w-0">
           <div className="shrink-0 p-2 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400">
@@ -188,7 +188,7 @@ export default function ContractorsPage() {
     <div className="max-w-4xl mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Directorio de Contratistas</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1D1D1F', letterSpacing: '-.5px' }}>Directorio de Contratistas</h1>
           <p className="text-sm text-gray-500 mt-0.5">Proveedores de servicios para cotizaciones de remodelación</p>
         </div>
         <button

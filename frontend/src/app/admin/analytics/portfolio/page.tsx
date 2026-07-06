@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { TrendingUp } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { MetricCard } from '@/components/finance/metric-card';
@@ -106,23 +105,21 @@ function RecommendationsSection() {
       {!isLoading && !isError && data && data.length > 0 && (
         <div className="space-y-3">
           {data.map((rec) => (
-            <Card key={rec.id}>
-              <CardContent className="flex items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="font-medium">{rec.description}</p>
-                  {rec.expected_impact && (
-                    <p className="text-sm text-muted-foreground">
-                      {t('admin.analytics.portfolio.expectedImpact')}{' '}
-                      {typeof rec.expected_impact === 'string' ? rec.expected_impact : JSON.stringify(rec.expected_impact)}
-                    </p>
-                  )}
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">{rec.action_type.replace(/_/g, ' ')}</p>
-                </div>
-                <Button size="sm" disabled={apply.isPending} onClick={() => apply.mutate(rec.id)}>
-                  {t('admin.analytics.portfolio.apply')}
-                </Button>
-              </CardContent>
-            </Card>
+            <div key={rec.id} style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div className="min-w-0">
+                <p className="font-medium">{rec.description}</p>
+                {rec.expected_impact && (
+                  <p className="text-sm text-muted-foreground">
+                    {t('admin.analytics.portfolio.expectedImpact')}{' '}
+                    {typeof rec.expected_impact === 'string' ? rec.expected_impact : JSON.stringify(rec.expected_impact)}
+                  </p>
+                )}
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">{rec.action_type.replace(/_/g, ' ')}</p>
+              </div>
+              <Button size="sm" disabled={apply.isPending} onClick={() => apply.mutate(rec.id)}>
+                {t('admin.analytics.portfolio.apply')}
+              </Button>
+            </div>
           ))}
         </div>
       )}
@@ -145,21 +142,19 @@ function ForecastsSection() {
       {!isLoading && !isError && data && data.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {data.map((f) => (
-            <Card key={f.id}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <TrendingUp className="h-4 w-4" />
-                  <span className="text-xs font-medium uppercase tracking-wide">{f.metric.replace(/_/g, ' ')}</span>
-                </div>
-                <p className="mt-1 text-xl font-semibold">{Number(f.projected_value)?.toLocaleString()}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t('admin.analytics.portfolio.projectedFor', {
-                    period: f.period,
-                    method: f.projection_method.replace(/_/g, ' '),
-                  })}
-                </p>
-              </CardContent>
-            </Card>
+            <div key={f.id} style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16 }}>
+              <div className="flex items-center gap-2" style={{ color: '#8FA0B0' }}>
+                <TrendingUp className="h-4 w-4" />
+                <span style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em' }}>{f.metric.replace(/_/g, ' ')}</span>
+              </div>
+              <p className="mt-1 text-xl font-semibold">{Number(f.projected_value)?.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('admin.analytics.portfolio.projectedFor', {
+                  period: f.period,
+                  method: f.projection_method.replace(/_/g, ' '),
+                })}
+              </p>
+            </div>
           ))}
         </div>
       )}

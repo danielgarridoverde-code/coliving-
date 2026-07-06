@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -141,25 +140,25 @@ function RuleCard({ rule }: { rule: AutomationRule }) {
   const setActive = useSetRuleActive();
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <p className="font-semibold">{rule.name}</p>
-          <div className="flex items-center gap-2">
-            <StatusBadge status={rule.trigger_type} />
-            <StatusBadge status={rule.active ? 'ACTIVE' : 'INACTIVE'} />
-          </div>
+    <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8, marginBottom:10 }}>
+        <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{rule.name}</p>
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <StatusBadge status={rule.trigger_type} />
+          <StatusBadge status={rule.active ? 'ACTIVE' : 'INACTIVE'} />
         </div>
-        <div className="grid gap-2 text-xs sm:grid-cols-2">
-          <div>
-            <p className="mb-1 text-muted-foreground">Trigger</p>
-            <pre className="max-h-24 overflow-auto rounded-md bg-muted p-2">{JSON.stringify(rule.trigger_definition, null, 2)}</pre>
-          </div>
-          <div>
-            <p className="mb-1 text-muted-foreground">Actions</p>
-            <pre className="max-h-24 overflow-auto rounded-md bg-muted p-2">{JSON.stringify(rule.action_sequence, null, 2)}</pre>
-          </div>
+      </div>
+      <div style={{ display:'grid', gap:8, gridTemplateColumns:'1fr 1fr', fontSize:12 }}>
+        <div>
+          <p style={{ marginBottom:4, color:'#8FA0B0', fontSize:11 }}>Trigger</p>
+          <pre className="max-h-24 overflow-auto rounded-md bg-muted p-2" style={{ fontSize:11 }}>{JSON.stringify(rule.trigger_definition, null, 2)}</pre>
         </div>
+        <div>
+          <p style={{ marginBottom:4, color:'#8FA0B0', fontSize:11 }}>Actions</p>
+          <pre className="max-h-24 overflow-auto rounded-md bg-muted p-2" style={{ fontSize:11 }}>{JSON.stringify(rule.action_sequence, null, 2)}</pre>
+        </div>
+      </div>
+      <div style={{ marginTop:10 }}>
         <Button
           size="sm"
           variant="outline"
@@ -168,8 +167,8 @@ function RuleCard({ rule }: { rule: AutomationRule }) {
         >
           {rule.active ? 'Deactivate' : 'Activate'}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
 
@@ -183,23 +182,25 @@ function WorkflowInstancesList() {
   }
 
   return (
-    <div className="space-y-2">
+    <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
       {data.map((instance) => (
-        <Card key={instance.id}>
-          <CardContent className="flex items-center justify-between gap-4 p-4">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">
-                {instance.related_entity_type ?? 'Workflow'}
-                {instance.related_entity_id ? ` · ${instance.related_entity_id}` : ''}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Started {formatDate(instance.started_at)}
-                {instance.current_step ? ` · Step: ${instance.current_step}` : ''}
-              </p>
-            </div>
-            <StatusBadge status={instance.status} />
-          </CardContent>
-        </Card>
+        <div key={instance.id}
+          style={{ padding:'14px 16px', borderBottom:'1px solid rgba(0,0,0,.06)', display:'flex', alignItems:'center', justifyContent:'space-between', gap:16, transition:'background .15s' }}
+          onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+          onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='transparent'}
+        >
+          <div style={{ minWidth:0 }}>
+            <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+              {instance.related_entity_type ?? 'Workflow'}
+              {instance.related_entity_id ? ` · ${instance.related_entity_id}` : ''}
+            </p>
+            <p style={{ fontSize:11, color:'#8FA0B0', margin:'2px 0 0' }}>
+              Iniciado {formatDate(instance.started_at)}
+              {instance.current_step ? ` · Paso: ${instance.current_step}` : ''}
+            </p>
+          </div>
+          <StatusBadge status={instance.status} />
+        </div>
       ))}
     </div>
   );

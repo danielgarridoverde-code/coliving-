@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Bell, Megaphone, CheckCheck } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,14 +56,14 @@ export default function NotificationsPage() {
       <PageHeader title="Notificaciones" description="Envía avisos masivos y revisa tus notificaciones" />
 
       {/* ── Broadcast panel ────────────────────────────────── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Megaphone className="h-4 w-4 text-primary" />
-            Enviar aviso masivo
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
+      <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', boxShadow:'0 2px 16px rgba(0,0,0,.06)', overflow:'hidden' }}>
+        <div style={{ padding:'14px 16px', borderBottom:'1px solid rgba(0,0,0,.06)' }}>
+          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <Megaphone className="h-4 w-4" style={{ color:'#1D1D1F' }} />
+            <p style={{ fontSize:14, fontWeight:600, color:'#1D1D1F', margin:0 }}>Enviar aviso masivo</p>
+          </div>
+        </div>
+        <div style={{ padding:'14px 16px' }} className="space-y-3">
           {broadcastResult !== null && (
             <div className="flex items-center gap-2 rounded-md bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-700">
               <CheckCheck className="h-4 w-4 shrink-0" />
@@ -128,12 +127,12 @@ export default function NotificationsPage() {
               {broadcast.isPending ? 'Enviando…' : 'Enviar aviso'}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* ── My notifications ──────────────────────────────── */}
       <div>
-        <p className="text-sm font-semibold text-muted-foreground mb-3">Mis notificaciones</p>
+        <p style={{ fontSize:13, fontWeight:600, color:'#8FA0B0', marginBottom:12 }}>Mis notificaciones</p>
         <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as (typeof STATUSES)[number])} className="mb-4">
           <TabsList>
             {STATUSES.map((s) => (
@@ -151,34 +150,38 @@ export default function NotificationsPage() {
         )}
 
         {!isLoading && !isError && data && data.length > 0 && (
-          <div className="space-y-2">
+          <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
             {data.map((n) => (
-              <Card key={n.id}>
-                <CardContent className="flex items-start justify-between gap-4 p-4">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium">{n.title ?? 'Notification'}</p>
-                        {n.priority && <StatusBadge status={n.priority} />}
-                      </div>
-                      {n.message && <p className="text-sm text-muted-foreground">{n.message}</p>}
-                      <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>{formatDate(n.created_at)}</span>
-                        <Badge variant="outline">{n.channel}</Badge>
-                      </div>
+              <div key={n.id}
+                style={{ padding:'14px 16px', borderBottom:'1px solid rgba(0,0,0,.06)', display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:16, transition:'background .15s' }}
+                onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+                onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='transparent'}
+              >
+                <div style={{ display:'flex', alignItems:'flex-start', gap:12, minWidth:0 }}>
+                  <div style={{ width:34, height:34, borderRadius:10, background:'rgba(91,170,157,.12)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+                    <Bell className="h-4 w-4" style={{ color:'#0071E3' }} />
+                  </div>
+                  <div style={{ minWidth:0 }}>
+                    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                      <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{n.title ?? 'Notification'}</p>
+                      {n.priority && <StatusBadge status={n.priority} />}
+                    </div>
+                    {n.message && <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0' }}>{n.message}</p>}
+                    <div style={{ marginTop:4, display:'flex', alignItems:'center', gap:8 }}>
+                      <span style={{ fontSize:11, color:'#8FA0B0' }}>{formatDate(n.created_at)}</span>
+                      <Badge variant="outline">{n.channel}</Badge>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <StatusBadge status={n.status} />
-                    {n.status !== 'READ' && (
-                      <Button size="sm" variant="outline" disabled={markRead.isPending} onClick={() => markRead.mutate(n.id)}>
-                        Marcar leída
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                </div>
+                <div style={{ display:'flex', flexShrink:0, alignItems:'center', gap:8 }}>
+                  <StatusBadge status={n.status} />
+                  {n.status !== 'READ' && (
+                    <Button size="sm" variant="outline" disabled={markRead.isPending} onClick={() => markRead.mutate(n.id)}>
+                      Marcar leída
+                    </Button>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
         )}

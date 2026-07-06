@@ -3,30 +3,30 @@
 import Link from 'next/link';
 import { useResidents } from '@/features/residents/hooks';
 import { useContracts } from '@/features/contracts/hooks';
-import { useObligations } from '@/features/finance-ops/hooks';
+import { useObligations, usePayments, useExpenses } from '@/features/finance-ops/hooks';
 import { useTickets } from '@/features/operations/hooks';
 import { useProperties } from '@/features/properties/hooks';
 import { formatMoney } from '@/lib/utils';
 
 // ─── Design tokens — idénticos al demo HTML ───────────────────
-const N = '#1F3A5F';
-const T = '#5BAA9D';
-const TBG = 'rgba(91,170,157,.1)';
+const N = '#1D1D1F';
+const T = '#0071E3';
+const TBG = 'rgba(0,0,0,.1)';
 const TE = '#E07A5F';
 const TEBG = 'rgba(224,122,95,.1)';
 const G = '#3DAA6E';
 const GBG = 'rgba(61,170,110,.1)';
 const R = '#D94F3D';
 const RBG = 'rgba(217,79,61,.08)';
-const G3 = '#8FA0B0';
+const G3 = '#5F7488';
 const G4 = '#B8C5D0';
-const BORDER = 'rgba(31,58,95,.10)';
+const BORDER = 'rgba(0,0,0,.10)';
 
 const card: React.CSSProperties = {
   background: '#fff',
   border: `1px solid ${BORDER}`,
   borderRadius: 14,
-  boxShadow: '0 2px 8px rgba(31,58,95,.06)',
+  boxShadow: '0 2px 8px rgba(0,0,0,.06)',
   overflow: 'hidden',
 };
 
@@ -39,8 +39,8 @@ function Kpi({ label, value, sub, color, href }: {
   return (
     <Link href={href} style={{ display: 'block' }}>
       <div style={{ ...card, padding: '14px 16px', cursor: 'pointer', transition: 'box-shadow .15s' }}
-        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 16px rgba(31,58,95,.12)')}
-        onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(31,58,95,.06)')}
+        onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,.08)')}
+        onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,.06)')}
       >
         <p style={{ fontSize: 11, fontWeight: 600, color: G3, textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 4 }}>{label}</p>
         <p style={{ fontSize: 22, fontWeight: 700, color: color ?? N, letterSpacing: '-.5px', lineHeight: 1.1 }}>{value}</p>
@@ -75,7 +75,7 @@ function Alert({ bg, border, iconColor, icon, title, sub, href }: {
 function Panel({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
     <div style={card}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 15px', borderBottom: `1px solid rgba(31,58,95,.06)` }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 15px', borderBottom: `1px solid rgba(0,0,0,.06)` }}>
         <span style={{ fontSize: 12, fontWeight: 600, color: N }}>{title}</span>
         <Link href={href} style={{ fontSize: 11, fontWeight: 500, color: T }}>Ver todo →</Link>
       </div>
@@ -89,8 +89,8 @@ function PRow({ dot, dotColor, primary, secondary, trailing, trailingColor, href
   trailing?: string; trailingColor?: string; href: string;
 }) {
   return (
-    <Link href={href} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 15px', borderBottom: `.5px solid rgba(31,58,95,.05)`, textDecoration: 'none' }}
-      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F7F3EF'}
+    <Link href={href} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 15px', borderBottom: `.5px solid rgba(0,0,0,.04)`, textDecoration: 'none' }}
+      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F8F6F2'}
       onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
     >
       {dot && <span style={{ width: 5, height: 5, borderRadius: '50%', background: dotColor ?? T, flexShrink: 0 }} />}
@@ -116,9 +116,13 @@ export default function DashboardPage() {
   const { data: obligations } = useObligations(undefined, 'OVERDUE');
   const { data: tickets } = useTickets();
   const { data: properties } = useProperties();
+  const { data: payments } = usePayments();
+  const { data: expenses } = useExpenses();
 
   const now   = Date.now();
   const in30  = now + 30 * 86400000;
+  const thisMonth = new Date().toISOString().slice(0, 7); // "2026-07"
+  const monthLabel = new Date().toLocaleString('es-MX', { month: 'short' }).replace('.', '').toUpperCase(); // "JUL"
 
   const totalRooms    = (properties ?? []).reduce((s, p) => s + ((p as any).room_count ?? 0), 0);
   const occupiedRooms = (properties ?? []).reduce((s, p) => s + ((p as any).occupied_count ?? 0), 0);
@@ -127,6 +131,11 @@ export default function DashboardPage() {
   const overdueCount  = obligations?.length ?? 0;
   const openTickets   = (tickets ?? []).filter(t => OPEN.has(t.status));
   const prop          = (properties ?? [])[0] as any;
+
+  const totalCollected    = (payments ?? []).reduce((s, p) => s + Number(p.amount ?? 0), 0);
+  const incomeThisMonth   = (payments ?? []).filter(p => p.payment_date?.startsWith(thisMonth)).reduce((s, p) => s + Number(p.amount ?? 0), 0);
+  const expensesThisMonth = (expenses ?? []).filter(e => e.expense_date?.startsWith(thisMonth)).reduce((s, e) => s + Number(e.amount ?? 0), 0);
+  const netoThisMonth     = incomeThisMonth - expensesThisMonth;
 
   const expiring = (contracts ?? [])
     .filter(c => { const d = new Date(c.end_date).getTime(); return d >= now && d <= in30; })
@@ -138,12 +147,12 @@ export default function DashboardPage() {
   const today = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div style={{ maxWidth: 1500, margin: '0 auto', fontFamily: "'Poppins', sans-serif" }}>
+    <div style={{ maxWidth: 1500, margin: '0 auto' }}>
 
       {/* ── Header ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
         <div>
-          <p style={{ fontSize: 16, fontWeight: 700, color: N, letterSpacing: '-.2px' }}>Dashboard</p>
+          <p style={{ fontSize: 24, fontWeight: 700, color: N, letterSpacing: '-.5px', margin: 0, lineHeight: 1.15 }}>Dashboard</p>
           <p style={{ fontSize: 12, color: G3, textTransform: 'capitalize', marginTop: 1 }}>{today} · USD</p>
         </div>
         <Link href="/admin/properties"
@@ -159,8 +168,8 @@ export default function DashboardPage() {
         {/* Property card */}
         {prop && (
           <div style={{ ...card, cursor: 'pointer', transition: 'box-shadow .15s, transform .1s' }}
-            onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 24px rgba(31,58,95,.14)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
-            onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(31,58,95,.06)'; e.currentTarget.style.transform = ''; }}>
+            onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 6px 24px rgba(0,0,0,.10)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+            onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,.06)'; e.currentTarget.style.transform = ''; }}>
 
             {/* Photo */}
             <div style={{ position: 'relative', height: 180, overflow: 'hidden' }}>
@@ -184,7 +193,7 @@ export default function DashboardPage() {
                 </div>
               )}
               {/* Gradient overlay */}
-              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 64, background: 'linear-gradient(transparent,rgba(31,58,95,.75))', pointerEvents: 'none' }} />
+              <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 64, background: 'linear-gradient(transparent,rgba(0,0,0,.75))', pointerEvents: 'none' }} />
               <p style={{ position: 'absolute', bottom: 10, left: 14, fontSize: 14, fontWeight: 700, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.4)', pointerEvents: 'none' }}>{prop.name}</p>
               <p style={{ position: 'absolute', bottom: 3, right: 14, fontSize: 11, color: 'rgba(255,255,255,.8)', pointerEvents: 'none' }}>{prop.city}, {prop.state}</p>
             </div>
@@ -192,14 +201,14 @@ export default function DashboardPage() {
             {/* Metrics grid */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderTop: `.5px solid ${BORDER}` }}>
               {[
-                { val: occupiedRooms, sub: `${totalRooms} hab. →`, color: N, href: '/admin/properties' },
+                { val: occupiedRooms, sub: `${totalRooms} hab. →`, color: N, href: `/admin/properties/${prop.id}` },
                 { val: formatMoney(mrr), sub: 'MRR / mes →', color: G, href: '/admin/finance/payments' },
                 { val: openTickets.length, sub: 'tickets →', color: openTickets.length > 0 ? TE : G, href: '/admin/operations/tickets' },
                 { val: overdueCount, sub: overdueCount > 0 ? 'vencidos →' : 'al día ✓', color: overdueCount > 0 ? R : G, href: '/admin/finance/obligations' },
               ].map((m, i) => (
                 <Link key={i} href={m.href}
                   style={{ padding: '14px 10px', textAlign: 'center', borderRight: i < 3 ? `.5px solid ${BORDER}` : 'none', textDecoration: 'none', transition: 'background .12s' }}
-                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F7F3EF'}
+                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F8F6F2'}
                   onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = '#fff'}
                 >
                   <p style={{ fontSize: 17, fontWeight: 700, color: m.color }}>{m.val}</p>
@@ -209,7 +218,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Footer */}
-            <div style={{ padding: '10px 14px', background: 'rgba(31,58,95,.03)', borderTop: `.5px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ padding: '10px 14px', background: 'rgba(0,0,0,.02)', borderTop: `.5px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <span style={{ fontSize: 11, color: G3 }}>MRR mensual: <strong style={{ color: N }}>{formatMoney(mrr)}</strong></span>
               <div style={{ display: 'flex', gap: 6 }}>
                 <Link href="/admin/finance/resumen"
@@ -217,8 +226,8 @@ export default function DashboardPage() {
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                   Reporte financiero
                 </Link>
-                <Link href="/admin/properties"
-                  style={{ fontSize: 11.5, fontWeight: 600, color: T, border: `1px solid rgba(91,170,157,.3)`, background: '#fff', padding: '5px 12px', borderRadius: 8, textDecoration: 'none' }}>
+                <Link href={`/admin/properties/${prop.id}`}
+                  style={{ fontSize: 11.5, fontWeight: 600, color: T, border: `1px solid rgba(0,0,0,.3)`, background: '#fff', padding: '5px 12px', borderRadius: 8, textDecoration: 'none' }}>
                   Ver propiedad →
                 </Link>
               </div>
@@ -227,9 +236,9 @@ export default function DashboardPage() {
         )}
 
         {/* Add property card */}
-        <div style={{ ...card, minHeight: 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, cursor: 'pointer', border: `2px dashed rgba(91,170,157,.3)`, background: 'transparent', boxShadow: 'none', transition: 'border-color .15s, background .15s' }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(91,170,157,.04)'; e.currentTarget.style.borderColor = 'rgba(91,170,157,.5)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(91,170,157,.3)'; }}>
+        <div style={{ ...card, minHeight: 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, cursor: 'pointer', border: `2px dashed rgba(0,0,0,.3)`, background: 'transparent', boxShadow: 'none', transition: 'border-color .15s, background .15s' }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0,0,0,.04)'; e.currentTarget.style.borderColor = 'rgba(0,0,0,.5)'; }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(0,0,0,.3)'; }}>
           <div style={{ width: 44, height: 44, background: TBG, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={T} strokeWidth="1.75" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </div>
@@ -240,7 +249,7 @@ export default function DashboardPage() {
 
       {/* ── Alertas ── */}
       <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-        <Alert bg={TBG} border="rgba(91,170,157,.2)" iconColor={T} href="/admin/properties"
+        <Alert bg={TBG} border="rgba(0,0,0,.2)" iconColor={T} href="/admin/properties"
           title={`${occupancyPct}% ocupado`} sub={`${occupiedRooms}/${totalRooms} habitaciones activas`}
           icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={T} strokeWidth="2" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>}
         />
@@ -261,9 +270,9 @@ export default function DashboardPage() {
         <Kpi label="Residentes"   value={residents?.length ?? 0}  sub="activos · click para ver →"                         href="/admin/residents" />
         <Kpi label="Ocupación"    value={`${occupancyPct}%`}       sub={`${occupiedRooms}/${totalRooms} hab. →`}  color={G} href="/admin/properties" />
         <Kpi label="MRR"          value={formatMoney(mrr)}          sub="mensual · ver pagos →"                    color={G} href="/admin/finance/payments" />
-        <Kpi label="Gastos Jun"   value="—"                         sub="este mes · ver gastos →"                  color={TE} href="/admin/finance/expenses" />
-        <Kpi label="Neto Jun"     value={formatMoney(mrr)}          sub="ingresos − gastos →"                      color={G} href="/admin/finance/resumen" />
-        <Kpi label="Total cobrado" value={formatMoney(mrr)}         sub="histórico · ver todo →"                            href="/admin/finance/payments" />
+        <Kpi label={`Gastos ${monthLabel}`}   value={expensesThisMonth > 0 ? formatMoney(expensesThisMonth) : '—'}  sub="este mes · ver gastos →"   color={TE} href="/admin/finance/expenses" />
+        <Kpi label={`Neto ${monthLabel}`}     value={formatMoney(netoThisMonth)}                                           sub="ingresos − gastos →"       color={netoThisMonth >= 0 ? G : R} href="/admin/finance/resumen" />
+        <Kpi label="Total cobrado"            value={formatMoney(totalCollected)}                                          sub="histórico · ver todo →"     href="/admin/finance/payments" />
       </div>
 
       {/* ── Paneles ── */}

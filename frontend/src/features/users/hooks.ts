@@ -58,3 +58,9 @@ export function useRevokeModulePermission(adminUserId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: usersKeys.modulePermissions(adminUserId) }),
   });
 }
+
+export function useGenerateClaimToken() {
+  return useMutation({
+    mutationFn: (userId: string) => usersApi.generateClaimToken(userId),
+  });
+}

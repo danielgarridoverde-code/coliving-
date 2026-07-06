@@ -12,7 +12,7 @@ import type { Penalty } from '@/types/domain';
 const PENALTY_STATUS: Record<string, { label: string; bg: string; text: string }> = {
   PENDING:  { label: 'Pendiente', bg: '#FFF5E6', text: '#FF9500' },
   PAID:     { label: 'Pagada',    bg: '#E8F8EC', text: '#1A7A35' },
-  WAIVED:   { label: 'Condonada', bg: '#F2F2F7', text: '#636366' },
+  WAIVED:   { label: 'Condonada', bg: '#F2F2F7', text: '#5F7488' },
   DISPUTED: { label: 'En disputa', bg: '#F2F0FF', text: '#5856D6' },
 };
 
@@ -50,26 +50,26 @@ function WarningRow({ warning, idx }: { warning: Warning; idx: number }) {
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full mt-0.5"
         style={{ background: isActive ? '#FFF5E6' : '#F2F2F7' }}
       >
-        <AlertTriangle className="h-4 w-4" style={{ color: isActive ? '#FF9500' : '#AEAEB2' }} />
+        <AlertTriangle className="h-4 w-4" style={{ color: isActive ? '#FF9500' : '#8FA0B0' }} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <p style={{ fontSize: '15px', fontWeight: 600, color: '#1C1C1E' }}>
+          <p style={{ fontSize: '15px', fontWeight: 600, color: '#1D1D1F' }}>
             Nivel {warning.level} — {warning.rule_type ? warning.rule_type.replace(/_/g, ' ') : 'Aviso'}
           </p>
           {!isActive && (
-            <span className="rounded-full px-2 py-0.5 shrink-0" style={{ fontSize: '11px', fontWeight: 700, background: '#F2F2F7', color: '#636366' }}>
+            <span className="rounded-full px-2 py-0.5 shrink-0" style={{ fontSize: '11px', fontWeight: 700, background: '#F2F2F7', color: '#5F7488' }}>
               Expirado
             </span>
           )}
         </div>
         {warning.description && (
-          <p style={{ fontSize: '13px', color: '#636366', marginTop: '2px' }}>{warning.description}</p>
+          <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '2px' }}>{warning.description}</p>
         )}
         {warning.rule_description && (
-          <p style={{ fontSize: '12px', color: '#8E8E93', marginTop: '2px' }}>{warning.rule_description}</p>
+          <p style={{ fontSize: '12px', color: '#8FA0B0', marginTop: '2px' }}>{warning.rule_description}</p>
         )}
-        <p style={{ fontSize: '12px', color: '#AEAEB2', marginTop: '4px' }}>
+        <p style={{ fontSize: '12px', color: '#8FA0B0', marginTop: '4px' }}>
           {formatDate(warning.created_at)} · Expira {formatDate(warning.expires_at)}
         </p>
       </div>
@@ -90,12 +90,12 @@ function StrikeRow({ strike, idx }: { strike: Strike; idx: number }) {
         <ShieldX className="h-4 w-4" style={{ color: '#FF3B30' }} />
       </div>
       <div className="flex-1 min-w-0">
-        <p style={{ fontSize: '15px', fontWeight: 600, color: '#1C1C1E' }}>
+        <p style={{ fontSize: '15px', fontWeight: 600, color: '#1D1D1F' }}>
           {strike.rule_type ? strike.rule_type.replace(/_/g, ' ') : 'Sanción'}
           {strike.strike_count ? ` #${strike.strike_count}` : ''}
         </p>
-        <p style={{ fontSize: '13px', color: '#636366', marginTop: '2px' }}>{strike.reason}</p>
-        <p style={{ fontSize: '12px', color: '#AEAEB2', marginTop: '4px' }}>
+        <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '2px' }}>{strike.reason}</p>
+        <p style={{ fontSize: '12px', color: '#8FA0B0', marginTop: '4px' }}>
           {formatDate(strike.created_at)}
           {(strike.issued_by_first_name || strike.issued_by_last_name)
             ? ` · Por ${[strike.issued_by_first_name, strike.issued_by_last_name].filter(Boolean).join(' ')}`
@@ -121,18 +121,18 @@ function PenaltyRow({ penalty, idx }: { penalty: Penalty; idx: number }) {
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <p style={{ fontSize: '15px', fontWeight: 600, color: '#1C1C1E' }}>
+          <p style={{ fontSize: '15px', fontWeight: 600, color: '#1D1D1F' }}>
             {penalty.type.replace(/_/g, ' ')}
           </p>
           <span className="rounded-full px-2.5 py-0.5 shrink-0" style={{ fontSize: '12px', fontWeight: 700, background: cfg.bg, color: cfg.text }}>
             {cfg.label}
           </span>
         </div>
-        <p style={{ fontSize: '13px', color: '#636366', marginTop: '2px' }}>{penalty.reason}</p>
-        <p style={{ fontSize: '14px', fontWeight: 600, color: '#1C1C1E', marginTop: '4px' }}>
+        <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '2px' }}>{penalty.reason}</p>
+        <p style={{ fontSize: '14px', fontWeight: 600, color: '#1D1D1F', marginTop: '4px' }}>
           {formatMoney(penalty.amount)}
         </p>
-        <p style={{ fontSize: '12px', color: '#AEAEB2', marginTop: '2px' }}>{formatDate(penalty.created_at)}</p>
+        <p style={{ fontSize: '12px', color: '#8FA0B0', marginTop: '2px' }}>{formatDate(penalty.created_at)}</p>
       </div>
     </motion.div>
   );
@@ -166,10 +166,10 @@ export default function PortalSancionesPage() {
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="px-5 pt-6 pb-2"
       >
-        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1C1C1E' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1D1D1F' }}>
           Sanciones
         </h1>
-        <p style={{ fontSize: '15px', color: '#636366', marginTop: '4px' }}>
+        <p style={{ fontSize: '15px', color: '#5F7488', marginTop: '4px' }}>
           Avisos, strikes y multas en tu cuenta
         </p>
       </motion.div>
@@ -187,8 +187,8 @@ export default function PortalSancionesPage() {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366' }}>Strikes activos</p>
-            <p style={{ fontSize: '32px', fontWeight: 700, color: strikeCount >= 3 ? '#FF3B30' : strikeCount > 0 ? '#FF9500' : '#1C1C1E' }}>
+            <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488' }}>Strikes activos</p>
+            <p style={{ fontSize: '32px', fontWeight: 700, color: strikeCount >= 3 ? '#FF3B30' : strikeCount > 0 ? '#FF9500' : '#1D1D1F' }}>
               {strikeCount} / 3
             </p>
             {strikeCount >= 3 && (
@@ -202,7 +202,7 @@ export default function PortalSancionesPage() {
               </p>
             )}
             {strikeCount === 0 && (
-              <p style={{ fontSize: '13px', color: '#636366', marginTop: '2px' }}>Sin strikes — sigue así</p>
+              <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '2px' }}>Sin strikes — sigue así</p>
             )}
           </div>
           <StrikeDots count={strikeCount} />
@@ -220,15 +220,15 @@ export default function PortalSancionesPage() {
           <div className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: '#E8F8EC' }}>
             <ShieldCheck className="h-8 w-8" style={{ color: '#34C759' }} />
           </div>
-          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>Todo en orden</p>
-          <p style={{ fontSize: '15px', color: '#636366' }}>No tienes avisos activos ni multas pendientes.</p>
+          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>Todo en orden</p>
+          <p style={{ fontSize: '15px', color: '#5F7488' }}>No tienes avisos activos ni multas pendientes.</p>
         </motion.div>
       )}
 
       {/* ── Warnings section ── */}
       {(warnings.isLoading || activeWarnings.length > 0) && (
         <>
-          <p className="px-5 pt-6 pb-2" style={{ fontSize: '20px', fontWeight: 700, color: '#1C1C1E' }}>
+          <p className="px-5 pt-6 pb-2" style={{ fontSize: '20px', fontWeight: 700, color: '#1D1D1F' }}>
             Avisos activos
           </p>
           {warnings.isLoading && <div className="px-5"><ListSkeleton rows={2} /></div>}
@@ -249,7 +249,7 @@ export default function PortalSancionesPage() {
       {/* ── Strikes history ── */}
       {(strikes.isLoading || allStrikes.length > 0) && (
         <>
-          <p className="px-5 pt-6 pb-2" style={{ fontSize: '20px', fontWeight: 700, color: '#1C1C1E' }}>
+          <p className="px-5 pt-6 pb-2" style={{ fontSize: '20px', fontWeight: 700, color: '#1D1D1F' }}>
             Historial de strikes
           </p>
           {strikes.isLoading && <div className="px-5"><ListSkeleton rows={2} /></div>}
@@ -270,7 +270,7 @@ export default function PortalSancionesPage() {
       {/* ── Penalties ── */}
       {allPenalties.length > 0 && (
         <>
-          <p className="px-5 pt-6 pb-2" style={{ fontSize: '20px', fontWeight: 700, color: '#1C1C1E' }}>
+          <p className="px-5 pt-6 pb-2" style={{ fontSize: '20px', fontWeight: 700, color: '#1D1D1F' }}>
             Multas
           </p>
           <motion.div
@@ -288,7 +288,7 @@ export default function PortalSancionesPage() {
       {/* ── Expired warnings ── */}
       {!warnings.isLoading && (warnings.data ?? []).filter(w => w.is_active === false).length > 0 && (
         <>
-          <p className="px-5 pt-6 pb-2" style={{ fontSize: '15px', fontWeight: 600, color: '#8E8E93' }}>
+          <p className="px-5 pt-6 pb-2" style={{ fontSize: '15px', fontWeight: 600, color: '#8FA0B0' }}>
             Avisos expirados
           </p>
           <motion.div

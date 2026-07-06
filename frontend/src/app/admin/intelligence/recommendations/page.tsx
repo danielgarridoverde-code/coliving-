@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/data/status-badge';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -42,27 +41,25 @@ export default function RecommendationsPage() {
       {!isLoading && !isError && data && data.length > 0 && (
         <div className="space-y-3">
           {data.map((rec) => (
-            <Card key={rec.id}>
-              <CardContent className="flex items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="font-medium">{rec.description}</p>
-                  {rec.expected_impact && (
-                    <p className="text-sm text-muted-foreground">
-                      {t('admin.intelligence.recommendations.expectedImpact')}{' '}
-                      {typeof rec.expected_impact === 'string' ? rec.expected_impact : JSON.stringify(rec.expected_impact)}
-                    </p>
-                  )}
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">{rec.action_type.replace(/_/g, ' ')}</p>
-                </div>
-                {rec.status === 'PENDING' ? (
-                  <Button size="sm" disabled={apply.isPending} onClick={() => apply.mutate(rec.id)}>
-                    {t('admin.intelligence.recommendations.apply')}
-                  </Button>
-                ) : (
-                  <StatusBadge status={rec.status} />
+            <div key={rec.id} style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div className="min-w-0">
+                <p className="font-medium">{rec.description}</p>
+                {rec.expected_impact && (
+                  <p className="text-sm text-muted-foreground">
+                    {t('admin.intelligence.recommendations.expectedImpact')}{' '}
+                    {typeof rec.expected_impact === 'string' ? rec.expected_impact : JSON.stringify(rec.expected_impact)}
+                  </p>
                 )}
-              </CardContent>
-            </Card>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">{rec.action_type.replace(/_/g, ' ')}</p>
+              </div>
+              {rec.status === 'PENDING' ? (
+                <Button size="sm" disabled={apply.isPending} onClick={() => apply.mutate(rec.id)}>
+                  {t('admin.intelligence.recommendations.apply')}
+                </Button>
+              ) : (
+                <StatusBadge status={rec.status} />
+              )}
+            </div>
           ))}
         </div>
       )}

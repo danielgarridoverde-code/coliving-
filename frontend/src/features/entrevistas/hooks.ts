@@ -1,0 +1,24 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { entrevistasApi, type CreateSlotInput } from './api';
+
+const SLOTS_KEY = ['visit-slots'] as const;
+
+export function useVisitSlots() {
+  return useQuery({ queryKey: SLOTS_KEY, queryFn: () => entrevistasApi.list() });
+}
+
+export function useCreateSlot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateSlotInput) => entrevistasApi.create(input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SLOTS_KEY }),
+  });
+}
+
+export function useDeleteSlot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => entrevistasApi.delete(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SLOTS_KEY }),
+  });
+}

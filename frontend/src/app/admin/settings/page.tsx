@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
@@ -132,28 +131,26 @@ export default function SettingsPage() {
       )}
 
       {!isLoading && !isError && data && data.length > 0 && (
-        <div className="space-y-3">
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           {data.map((setting) => (
-            <Card key={setting.id}>
-              <CardContent className="space-y-2 p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-sm font-semibold">{setting.key}</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">Updated {formatDate(setting.updated_at)}</span>
-                    <SettingDialog
-                      setting={setting}
-                      trigger={
-                        <Button size="sm" variant="outline">
-                          <Pencil className="mr-2 h-3.5 w-3.5" />
-                          Edit
-                        </Button>
-                      }
-                    />
-                  </div>
+            <div key={setting.id} style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
+              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:8 }}>
+                <p style={{ fontFamily:'monospace', fontSize:13, fontWeight:600, color:'#1D1D1F', margin:0 }}>{setting.key}</p>
+                <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                  <span style={{ fontSize:11, color:'#8FA0B0' }}>Actualizado {formatDate(setting.updated_at)}</span>
+                  <SettingDialog
+                    setting={setting}
+                    trigger={
+                      <Button size="sm" variant="outline">
+                        <Pencil className="mr-2 h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                    }
+                  />
                 </div>
-                <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-xs">{JSON.stringify(setting.value, null, 2)}</pre>
-              </CardContent>
-            </Card>
+              </div>
+              <pre className="max-h-40 overflow-auto rounded-md bg-muted p-2 text-xs">{JSON.stringify(setting.value, null, 2)}</pre>
+            </div>
           ))}
         </div>
       )}

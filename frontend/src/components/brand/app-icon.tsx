@@ -24,9 +24,9 @@ const SIZE_PX: Record<IconSize, number> = {
 };
 
 export const ICON_COLORS: Record<IconColor, string> = {
-  primary:   '#1F3A5F',   // texto / acciones normales
+  primary:   '#1D1D1F',   // texto / acciones normales
   secondary: '#8FA0B0',   // iconos inactivos, secundarios
-  active:    '#5BAA9D',   // tab activo, acción principal
+  active:    '#0071E3',   // tab activo, acción principal
   warning:   '#E07A5F',   // alertas, terracota
   success:   '#3DAA6E',   // éxito, confirmado
   muted:     '#B8C5D0',   // deshabilitado, placeholder

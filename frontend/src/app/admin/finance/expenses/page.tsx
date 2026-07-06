@@ -9,7 +9,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge } from '@/components/data/status-badge';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -188,27 +187,28 @@ function ExpenseCard({ expense }: { expense: Expense }) {
   const location = [expense.property_name, expense.room_name].filter(Boolean).join(' · ');
 
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{expense.vendor || 'Expense'}</p>
-            <p className="truncate text-sm text-muted-foreground">{location || '—'}</p>
-          </div>
-          <StatusBadge status={expense.category} />
+    <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)', transition:'background .15s' }}
+      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+      onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='#fff'}
+    >
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8, marginBottom:10 }}>
+        <div style={{ minWidth:0 }}>
+          <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{expense.vendor || 'Expense'}</p>
+          <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{location || '—'}</p>
         </div>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Date</dt>
-            <dd>{formatDate(expense.expense_date)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Amount</dt>
-            <dd>{formatMoney(expense.amount)}</dd>
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
+        <StatusBadge status={expense.category} />
+      </div>
+      <dl style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+        <div>
+          <dt style={{ fontSize:11, color:'#8FA0B0' }}>Fecha</dt>
+          <dd style={{ fontSize:13, color:'#1D1D1F', fontWeight:500 }}>{formatDate(expense.expense_date)}</dd>
+        </div>
+        <div>
+          <dt style={{ fontSize:11, color:'#8FA0B0' }}>Monto</dt>
+          <dd style={{ fontSize:13, color:'#1D1D1F', fontWeight:600 }}>{formatMoney(expense.amount)}</dd>
+        </div>
+      </dl>
+    </div>
   );
 }
 

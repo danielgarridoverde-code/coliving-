@@ -9,7 +9,7 @@ import {
   XCircle, DollarSign, History, Wrench, CalendarRange, BarChart2, Home,
   FileText, CreditCard, Receipt, PiggyBank, Ticket, ClipboardList, MessageSquare,
   UserMinus, UserCheck, Loader2, Check, X, Paperclip, Download, Eye,
-  Archive, ArchiveRestore, Trash2, Plus, Edit3,
+  Archive, ArchiveRestore, Trash2, Plus, Edit3, Clock, CheckCircle,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,8 @@ import { useTickets } from '@/features/operations/hooks';
 import { useExpenses, useObligations, usePayments, useDeposits, useCreateExpense, useDeletePayment, useDeleteExpense, useUpdatePayment, useUpdateExpense, useConfirmPayment } from '@/features/finance-ops/hooks';
 import { EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABELS, PAYMENT_METHODS, financeOpsApi } from '@/features/finance-ops/api';
 import { useWarnings, useStrikes, useCreateWarning, useCreateStrike } from '@/features/compliance/hooks';
+import { useVisits, useApproveVisit, useRejectVisit, useProspectSlots } from '@/features/visits/hooks';
+import type { Visit, ProspectSlot } from '@/features/visits/api';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
@@ -187,7 +189,7 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
         <div className="flex items-center gap-3 px-5 pb-4 pt-2 border-b shrink-0">
           <div
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white text-sm font-bold"
-            style={{ background: resident.status === 'SUSPENDED' ? '#FF9500' : '#007AFF' }}
+            style={{ background: resident.status === 'SUSPENDED' ? '#FF9500' : '#1D1D1F' }}
           >
             {initials}
           </div>
@@ -248,14 +250,14 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
                         className="h-full rounded-full transition-all"
                         style={{
                           width: `${contractProgress}%`,
-                          background: isUrgent ? '#FF9500' : isExpired ? '#FF3B30' : '#007AFF',
+                          background: isUrgent ? '#FF9500' : isExpired ? '#FF3B30' : '#1D1D1F',
                         }}
                       />
                     </div>
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span>{Math.round(contractProgress)}% transcurrido</span>
                       {daysLeft !== null && (
-                        <span style={{ color: isExpired ? '#FF3B30' : isUrgent ? '#FF9500' : '#007AFF', fontWeight: 600 }}>
+                        <span style={{ color: isExpired ? '#FF3B30' : isUrgent ? '#FF9500' : '#1D1D1F', fontWeight: 600 }}>
                           {isExpired ? 'Vencido' : `${daysLeft} días restantes`}
                         </span>
                       )}
@@ -267,8 +269,8 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
                     <div className="flex items-start gap-2 rounded-[10px] px-3 py-2"
                       style={{ background: isUrgent ? 'rgba(255,149,0,0.1)' : 'rgba(0,0,0,0.04)' }}>
                       <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0"
-                        style={{ color: isUrgent ? '#FF9500' : '#8E8E93' }} />
-                      <p className="text-xs" style={{ color: isUrgent ? '#C96A00' : '#636366' }}>
+                        style={{ color: isUrgent ? '#FF9500' : '#8FA0B0' }} />
+                      <p className="text-xs" style={{ color: isUrgent ? '#C96A00' : '#5F7488' }}>
                         Para terminar el contrato debes notificar <strong>antes del {formatDate(noticeDeadline.toISOString())}</strong>
                       </p>
                     </div>
@@ -276,7 +278,7 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
                 </div>
               ) : (
                 <div className="rounded-[14px] border p-4 text-center"
-                  style={{ borderColor: 'rgba(0,0,0,0.07)', background: '#FAFAFA' }}>
+                  style={{ borderColor: 'rgba(0,0,0,0.07)', background: '#F8F6F2' }}>
                   <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground opacity-40" />
                   <p className="text-sm font-medium text-muted-foreground">Sin contrato activo</p>
                 </div>
@@ -388,9 +390,9 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
                     <div key={o.id} className="flex items-center gap-3 rounded-[10px] px-3 py-2.5"
                       style={{ border: '1px solid rgba(0,0,0,0.06)' }}>
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                        style={{ background: o.status === 'PAID' ? '#E8F8EC' : o.status === 'OVERDUE' ? '#FFF0EF' : '#F2F2F7' }}>
+                        style={{ background: o.status === 'PAID' ? '#E8F8EC' : o.status === 'OVERDUE' ? '#FFF0EF' : '#F8F6F2' }}>
                         <CreditCard className="h-3.5 w-3.5"
-                          style={{ color: o.status === 'PAID' ? '#34C759' : o.status === 'OVERDUE' ? '#FF3B30' : '#8E8E93' }} />
+                          style={{ color: o.status === 'PAID' ? '#3DAA6E' : o.status === 'OVERDUE' ? '#FF3B30' : '#8FA0B0' }} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs text-muted-foreground">{formatDate(o.due_date)}</p>
@@ -459,7 +461,7 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
           {/* ── Notify form ── */}
           {mode === 'notify' && (
             <div className="space-y-3">
-              <div className="rounded-[12px] p-3" style={{ background: '#EBF3FF', border: '1px solid rgba(0,122,255,0.2)' }}>
+              <div className="rounded-[12px] p-3" style={{ background: 'rgba(0,0,0,.04)', border: '1px solid rgba(0,122,255,0.2)' }}>
                 <p className="text-sm font-semibold" style={{ color: '#0958D9' }}>Enviar notificación a {name}</p>
               </div>
               <input
@@ -475,7 +477,7 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
                 value={notifMsg}
                 onChange={(e) => setNotifMsg(e.target.value)}
               />
-              <Button className="w-full" disabled={!notifTitle.trim()} style={{ background: '#007AFF' }}
+              <Button className="w-full" disabled={!notifTitle.trim()} style={{ background: '#0071E3' }}
                 onClick={() => { setMode('profile'); setNotifTitle(''); setNotifMsg(''); onActionDone(); }}>
                 <Bell className="h-4 w-4 mr-2" />
                 Enviar notificación
@@ -487,12 +489,12 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
           {mode === 'cancel' && (
             <div className="space-y-3">
               <div className="rounded-[12px] p-3" style={{ background: '#FFF0EF', border: '1px solid rgba(255,59,48,0.2)' }}>
-                <p className="font-semibold text-sm" style={{ color: '#CC1C0F' }}>⚠️ Terminar contrato de {name}</p>
+                <p className="font-semibold text-sm" style={{ color: '#CC1C0F' }}>Terminar contrato de {name}</p>
                 <p className="text-xs text-muted-foreground mt-1">
                   El contrato quedará en estado CANCELLED. Esta acción no se puede deshacer.
                 </p>
                 {noticeDeadline && (
-                  <p className="text-xs mt-1" style={{ color: isUrgent ? '#CC1C0F' : '#636366' }}>
+                  <p className="text-xs mt-1" style={{ color: isUrgent ? '#CC1C0F' : '#5F7488' }}>
                     Fecha límite de notificación: <strong>{formatDate(noticeDeadline.toISOString())}</strong>
                   </p>
                 )}
@@ -531,8 +533,8 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
               </button>
               <button onClick={() => setMode('notify')}
                 className="flex flex-col items-center gap-1 rounded-[12px] py-2.5 text-xs font-semibold"
-                style={{ background: '#EBF3FF', color: '#0958D9' }}>
-                <Bell className="h-4 w-4" style={{ color: '#007AFF' }} />
+                style={{ background: 'rgba(0,0,0,.04)', color: '#0958D9' }}>
+                <Bell className="h-4 w-4" style={{ color: '#1D1D1F' }} />
                 Notificar
               </button>
               <button
@@ -551,7 +553,7 @@ function ResidentProfileSheet({ resident, activeContract, onClose, onActionDone 
               </button>
               <Link href={`/admin/residents/${resident.id}`} onClick={onClose}
                 className="flex flex-col items-center gap-1 rounded-[12px] py-2.5 text-xs font-semibold"
-                style={{ background: '#F2F2F7', color: '#636366' }}>
+                style={{ background: '#F8F6F2', color: '#5F7488' }}>
                 <History className="h-4 w-4 text-muted-foreground" />
                 Historial
               </Link>
@@ -592,7 +594,7 @@ function ResidentesTab({ propertyId }: { propertyId: string }) {
             >
               <div
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white text-sm font-bold"
-                style={{ background: r.status === 'SUSPENDED' ? '#FF9500' : '#007AFF' }}
+                style={{ background: r.status === 'SUSPENDED' ? '#FF9500' : '#1D1D1F' }}
               >
                 {(r.first_name?.[0] ?? '?').toUpperCase()}
               </div>
@@ -651,10 +653,10 @@ function ContractDocs({ contractId }: { contractId: string }) {
       {isLoading && <p className="text-xs text-muted-foreground">Cargando adjuntos…</p>}
       {(files ?? []).map(f => (
         <div key={f.id} className="flex items-center gap-2 rounded-[8px] border px-3 py-2"
-          style={{ borderColor: 'rgba(0,0,0,0.07)', background: '#FAFAFA' }}>
+          style={{ borderColor: 'rgba(0,0,0,0.07)', background: '#F8F6F2' }}>
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
-            style={{ background: isPdf(f.file_name ?? '') ? '#FFF0EF' : '#EBF3FF' }}>
-            <Paperclip className="h-3.5 w-3.5" style={{ color: isPdf(f.file_name ?? '') ? '#FF3B30' : '#007AFF' }} />
+            style={{ background: isPdf(f.file_name ?? '') ? '#FFF0EF' : 'rgba(0,0,0,.04)' }}>
+            <Paperclip className="h-3.5 w-3.5" style={{ color: isPdf(f.file_name ?? '') ? '#FF3B30' : '#1D1D1F' }} />
           </div>
           <p className="flex-1 text-xs font-medium truncate min-w-0">{f.file_name ?? 'Archivo'}</p>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -715,7 +717,7 @@ function ContratosTab({ propertyId }: { propertyId: string }) {
     <div className="rounded-[14px] border overflow-hidden" style={{ borderColor: 'rgba(0,0,0,0.08)' }}>
       {/* Contract header */}
       <div className="flex items-center gap-3 px-4 py-3 bg-white">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]" style={{ background: '#F2F2F7' }}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]" style={{ background: '#F8F6F2' }}>
           <FileText className="h-4 w-4 text-muted-foreground" />
         </div>
         <div className="flex-1 min-w-0">
@@ -793,7 +795,7 @@ function AddExpenseForm({ propertyId, onDone }: { propertyId: string; onDone: ()
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-[14px] border p-4 space-y-3" style={{ borderColor: 'rgba(0,0,0,0.08)', background: '#FAFAFA' }}>
+    <form onSubmit={handleSubmit} className="rounded-[14px] border p-4 space-y-3" style={{ borderColor: 'rgba(0,0,0,0.08)', background: '#F8F6F2' }}>
       <p className="font-semibold text-sm">Registrar gasto</p>
 
       {/* Category */}
@@ -866,8 +868,8 @@ function AddExpenseForm({ propertyId, onDone }: { propertyId: string; onDone: ()
 // ─── Pagos Panel (dentro de FinanzasTab) ──────────────────────────────────────
 
 const METHOD_LABEL: Record<string, string> = {
-  ZELLE: '💙 Zelle', TRANSFER: '🏦 Transferencia', CASH: '💵 Efectivo',
-  CARD: '💳 Tarjeta', OTHER: '📱 Otro',
+  ZELLE: 'Zelle', TRANSFER: 'Transferencia', CASH: 'Efectivo',
+  CARD: 'Tarjeta', OTHER: 'Otro',
 };
 
 function PagosPanel({ payments, isLoading }: { payments: import('@/types/domain').Payment[]; isLoading: boolean }) {
@@ -903,8 +905,8 @@ function PagosPanel({ payments, isLoading }: { payments: import('@/types/domain'
               style={{ borderColor: 'rgba(255,149,0,.25)', background: '#FFFBF0' }}>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold text-sm" style={{ color: '#1C1C1E' }}>{residentName(p)}</p>
-                  <p className="text-xs mt-0.5" style={{ color: '#636366' }}>
+                  <p className="font-semibold text-sm" style={{ color: '#1D1D1F' }}>{residentName(p)}</p>
+                  <p className="text-xs mt-0.5" style={{ color: '#5F7488' }}>
                     {METHOD_LABEL[p.method] ?? p.method} · {formatDate(p.payment_date)}
                   </p>
                   {p.notes && p.notes.replace('[SELF_REPORTED]', '').replace('Ref:', '').trim() && (
@@ -921,7 +923,7 @@ function PagosPanel({ payments, isLoading }: { payments: import('@/types/domain'
                 onClick={() => handleConfirm(p.id)}
                 disabled={confirming === p.id}
                 className="w-full h-10 rounded-[10px] text-sm font-semibold text-white flex items-center justify-center gap-2 transition-opacity"
-                style={{ background: '#1F3A5F', opacity: confirming === p.id ? .6 : 1 }}
+                style={{ background: '#0071E3', opacity: confirming === p.id ? .6 : 1 }}
               >
                 {confirming === p.id
                   ? <><Loader2 className="h-4 w-4 animate-spin" /> Confirmando…</>
@@ -946,7 +948,7 @@ function PagosPanel({ payments, isLoading }: { payments: import('@/types/domain'
               style={{ borderColor: 'rgba(0,0,0,0.06)' }}>
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
                 style={{ background: '#E8F8EC' }}>
-                <Check className="h-4 w-4" style={{ color: '#34C759' }} />
+                <Check className="h-4 w-4" style={{ color: '#3DAA6E' }} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{residentName(p)}</p>
@@ -961,7 +963,7 @@ function PagosPanel({ payments, isLoading }: { payments: import('@/types/domain'
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[11px] underline block"
-                  style={{ color: '#5BAA9D' }}
+                  style={{ color: '#1D1D1F' }}
                 >
                   Ver recibo
                 </a>
@@ -1016,9 +1018,9 @@ function FinanzasTab({ propertyId }: { propertyId: string }) {
           <p className="font-bold text-sm mt-0.5" style={{ color: '#C96A00' }}>{formatMoney(totalExpenses)}</p>
         </div>
         <div className="rounded-[10px] border p-3 text-center"
-          style={{ borderColor: overdueCount > 0 ? 'rgba(255,59,48,0.2)' : 'rgba(0,0,0,0.06)', background: overdueCount > 0 ? '#FFF0EF' : '#F2F2F7' }}>
+          style={{ borderColor: overdueCount > 0 ? 'rgba(255,59,48,0.2)' : 'rgba(0,0,0,0.06)', background: overdueCount > 0 ? '#FFF0EF' : '#F8F6F2' }}>
           <p className="text-xs text-muted-foreground">Cobros vencidos</p>
-          <p className="font-bold text-sm mt-0.5" style={{ color: overdueCount > 0 ? '#FF3B30' : '#636366' }}>{overdueCount}</p>
+          <p className="font-bold text-sm mt-0.5" style={{ color: overdueCount > 0 ? '#FF3B30' : '#5F7488' }}>{overdueCount}</p>
         </div>
       </div>
 
@@ -1029,7 +1031,7 @@ function FinanzasTab({ propertyId }: { propertyId: string }) {
             key={key}
             onClick={() => { setFin(key); setAddingExpense(false); }}
             className="relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors shrink-0"
-            style={{ background: fin === key ? '#007AFF' : '#F2F2F7', color: fin === key ? 'white' : '#636366' }}
+            style={{ background: fin === key ? '#0071E3' : '#F8F6F2', color: fin === key ? 'white' : '#5F7488' }}
           >
             <Icon className="h-3.5 w-3.5" />
             {label}
@@ -1049,8 +1051,8 @@ function FinanzasTab({ propertyId }: { propertyId: string }) {
               style={{ borderColor: o.status === 'OVERDUE' ? 'rgba(255,59,48,0.2)' : 'rgba(0,0,0,0.06)',
                        background: o.status === 'OVERDUE' ? '#FFF8F8' : 'white' }}>
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
-                style={{ background: o.status === 'OVERDUE' ? '#FFF0EF' : o.status === 'PAID' ? '#E8F8EC' : '#F2F2F7' }}>
-                <CreditCard className="h-4 w-4" style={{ color: o.status === 'OVERDUE' ? '#FF3B30' : o.status === 'PAID' ? '#34C759' : '#636366' }} />
+                style={{ background: o.status === 'OVERDUE' ? '#FFF0EF' : o.status === 'PAID' ? '#E8F8EC' : '#F8F6F2' }}>
+                <CreditCard className="h-4 w-4" style={{ color: o.status === 'OVERDUE' ? '#FF3B30' : o.status === 'PAID' ? '#3DAA6E' : '#5F7488' }} />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{(o as { resident_name?: string }).resident_name ?? 'Residente'}</p>
@@ -1139,25 +1141,250 @@ function FinanzasTab({ propertyId }: { propertyId: string }) {
   );
 }
 
+// ─── Visitas Panel ────────────────────────────────────────────────────────────
+
+function VisitasPanel({ propertyId }: { propertyId: string }) {
+  const { data: visits, isLoading: loadingVisits, refetch } = useVisits({ property_id: propertyId });
+  const { data: prospectSlots, isLoading: loadingSlots } = useProspectSlots(propertyId);
+  const approve = useApproveVisit();
+  const reject = useRejectVisit();
+
+  const [approvingId, setApprovingId] = React.useState<string | null>(null);
+  const [endAt, setEndAt] = React.useState('');
+  const [rejectingId, setRejectingId] = React.useState<string | null>(null);
+  const [rejectReason, setRejectReason] = React.useState('');
+
+  const pending = (visits ?? []).filter(v => v.status === 'PENDING_APPROVAL');
+  const approved = (visits ?? []).filter(v => v.status === 'APPROVED');
+  const others = (visits ?? []).filter(v => !['PENDING_APPROVAL','APPROVED'].includes(v.status));
+
+  const handleApprove = (visitId: string) => {
+    if (!endAt) return;
+    approve.mutate({ visitId, dto: { scheduled_end_at: endAt } }, {
+      onSuccess: () => { setApprovingId(null); setEndAt(''); refetch(); },
+    });
+  };
+
+  const handleReject = (visitId: string) => {
+    reject.mutate({ visitId, dto: { reason: rejectReason || undefined } }, {
+      onSuccess: () => { setRejectingId(null); setRejectReason(''); refetch(); },
+    });
+  };
+
+  if (loadingVisits || loadingSlots) return <ListSkeleton />;
+
+  const GuestVisitRow = ({ v }: { v: Visit }) => {
+    const isPending = v.status === 'PENDING_APPROVAL';
+    const isApproved = v.status === 'APPROVED';
+    const isExpanding = approvingId === v.id;
+    const isRejecting = rejectingId === v.id;
+
+    return (
+      <div className="rounded-[12px] border overflow-hidden mb-2" style={{ borderColor: isPending ? 'rgba(224,122,95,.25)' : 'rgba(0,0,0,0.06)', background: isPending ? '#FFFBF9' : '#fff' }}>
+        <div className="flex items-start gap-3 px-4 py-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
+            style={{ background: isPending ? '#FDF0EC' : isApproved ? '#E8F8EC' : '#F8F6F2' }}>
+            <Users2 className="h-4 w-4" style={{ color: isPending ? '#E07A5F' : isApproved ? '#3DAA6E' : '#5F7488' }} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="font-semibold text-sm" style={{ color: '#1D1D1F' }}>{v.visitor_name}</p>
+              <span className="rounded-full px-2 py-0.5 text-[11px] font-[700]" style={{
+                background: isPending ? '#FDF0EC' : isApproved ? '#E8F8EC' : '#F8F6F2',
+                color: isPending ? '#E07A5F' : isApproved ? '#3DAA6E' : '#5F7488',
+              }}>
+                {isPending ? 'Pendiente' : isApproved ? 'Aprobada' : v.status === 'REJECTED' ? 'Rechazada' : v.status === 'ARRIVED' ? 'En edificio' : v.status === 'DEPARTED' ? 'Salió' : v.status}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Residente: {v.first_name} {v.last_name} · {v.room_name ?? 'N/A'}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Llegada: {formatDate(v.scheduled_at)}
+              {v.scheduled_end_at && ` · Salida: ${formatDate(v.scheduled_end_at)}`}
+            </p>
+            {v.rejected_reason && <p className="text-xs mt-0.5" style={{ color: '#E07A5F' }}>Motivo: {v.rejected_reason}</p>}
+          </div>
+          {isPending && !isExpanding && !isRejecting && (
+            <div className="flex gap-1.5 shrink-0">
+              <button onClick={() => { setApprovingId(v.id); setRejectingId(null); }}
+                className="flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-[12px] font-[600] text-white"
+                style={{ background: '#3DAA6E' }}>
+                <Check className="h-3 w-3" /> Aprobar
+              </button>
+              <button onClick={() => { setRejectingId(v.id); setApprovingId(null); }}
+                className="flex items-center gap-1 rounded-[8px] px-2.5 py-1.5 text-[12px] font-[600]"
+                style={{ background: '#FDF0EC', color: '#E07A5F' }}>
+                <X className="h-3 w-3" /> Rechazar
+              </button>
+            </div>
+          )}
+        </div>
+
+        {isExpanding && (
+          <div className="px-4 pb-3 pt-0 border-t" style={{ borderColor: 'rgba(0,0,0,0.06)', background: '#F8FFF9' }}>
+            <p className="text-xs font-[600] text-muted-foreground mb-2 mt-2">Hora máxima de salida *</p>
+            <div className="flex gap-2 items-center">
+              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <input type="datetime-local" value={endAt} onChange={e => setEndAt(e.target.value)}
+                className="flex-1 rounded-[8px] border px-2.5 py-1.5 text-sm"
+                style={{ borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }} />
+              <button disabled={!endAt || approve.isPending} onClick={() => handleApprove(v.id)}
+                className="flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-[12px] font-[600] text-white disabled:opacity-50"
+                style={{ background: '#3DAA6E' }}>
+                <CheckCircle className="h-3 w-3" /> {approve.isPending ? '…' : 'Confirmar'}
+              </button>
+              <button onClick={() => setApprovingId(null)} className="rounded-[8px] px-2 py-1.5" style={{ background: '#E5E5EA' }}>
+                <X className="h-3.5 w-3.5" style={{ color: '#5F7488' }} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {isRejecting && (
+          <div className="px-4 pb-3 pt-0 border-t" style={{ borderColor: 'rgba(0,0,0,0.06)', background: '#FFF9F8' }}>
+            <p className="text-xs font-[600] text-muted-foreground mb-2 mt-2">Motivo (opcional)</p>
+            <div className="flex gap-2">
+              <input value={rejectReason} onChange={e => setRejectReason(e.target.value)}
+                placeholder="Ej. No hay cupo disponible ese día"
+                className="flex-1 rounded-[8px] border px-2.5 py-1.5 text-sm"
+                style={{ borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }} />
+              <button disabled={reject.isPending} onClick={() => handleReject(v.id)}
+                className="flex items-center gap-1 rounded-[8px] px-3 py-1.5 text-[12px] font-[600] text-white disabled:opacity-50"
+                style={{ background: '#E07A5F' }}>
+                {reject.isPending ? '…' : 'Rechazar'}
+              </button>
+              <button onClick={() => setRejectingId(null)} className="rounded-[8px] px-2 py-1.5" style={{ background: '#E5E5EA' }}>
+                <X className="h-3.5 w-3.5" style={{ color: '#5F7488' }} />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const ProspectSlotRow = ({ s }: { s: ProspectSlot }) => {
+    const hasProspect = !!s.prospect_id;
+    const isBooked = s.slot_status === 'BOOKED' || hasProspect;
+    return (
+      <div className="rounded-[12px] border mb-2 px-4 py-3 flex items-start gap-3"
+        style={{ borderColor: isBooked ? 'rgba(0,0,0,.3)' : 'rgba(0,0,0,0.06)', background: isBooked ? '#F0FAF9' : '#fff' }}>
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
+          style={{ background: isBooked ? '#D1F0EB' : '#F8F6F2' }}>
+          <CalendarRange className="h-4 w-4" style={{ color: isBooked ? '#3DAA6E' : '#5F7488' }} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <p className="font-semibold text-sm" style={{ color: '#1D1D1F' }}>
+              {formatDate(s.slot_datetime)}
+            </p>
+            <span className="rounded-full px-2 py-0.5 text-[11px] font-[700]"
+              style={{ background: isBooked ? '#D1F0EB' : '#F8F6F2', color: isBooked ? '#1A7A35' : '#5F7488' }}>
+              {isBooked ? 'Reservado' : 'Disponible'}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {s.room_name ?? 'Sin habitación asignada'} · {s.duration_min} min
+          </p>
+          {hasProspect && (
+            <p className="text-xs mt-0.5" style={{ color: '#1D1D1F' }}>
+              Prospecto: {s.prospect_first_name} {s.prospect_last_name}
+              {s.prospect_phone && ` · ${s.prospect_phone}`}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* ── Section 1: Tours de prospectos ── */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-[8px]" style={{ background: 'rgba(0,0,0,.04)' }}>
+            <CalendarRange className="h-4 w-4" style={{ color: '#1D1D1F' }} />
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Tours de prospectos ({(prospectSlots ?? []).length})
+          </p>
+        </div>
+        {(prospectSlots ?? []).length === 0
+          ? <p className="text-sm text-muted-foreground pl-1">Sin slots de visita activos.</p>
+          : (prospectSlots ?? []).map(s => <ProspectSlotRow key={s.id} s={s} />)
+        }
+      </div>
+
+      <div className="border-t" style={{ borderColor: 'rgba(0,0,0,0.06)' }} />
+
+      {/* ── Section 2: Invitados de residentes ── */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-[8px]" style={{ background: '#FDF0EC' }}>
+            <Users2 className="h-4 w-4" style={{ color: '#E07A5F' }} />
+          </div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            Invitados de residentes ({(visits ?? []).length})
+          </p>
+          {pending.length > 0 && (
+            <span className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-[800] text-white"
+              style={{ background: '#E07A5F' }}>
+              {pending.length}
+            </span>
+          )}
+        </div>
+
+        {pending.length > 0 && (
+          <div className="mb-3">
+            <p className="text-[11px] font-[600] uppercase tracking-wide mb-1.5" style={{ color: '#E07A5F' }}>
+              Pendientes de aprobación ({pending.length})
+            </p>
+            {pending.map(v => <GuestVisitRow key={v.id} v={v} />)}
+          </div>
+        )}
+
+        {approved.length > 0 && (
+          <div className="mb-3">
+            <p className="text-[11px] font-[600] uppercase tracking-wide mb-1.5" style={{ color: '#3DAA6E' }}>
+              Aprobadas ({approved.length})
+            </p>
+            {approved.map(v => <GuestVisitRow key={v.id} v={v} />)}
+          </div>
+        )}
+
+        {others.length > 0 && (
+          <div>
+            <p className="text-[11px] font-[600] uppercase tracking-wide mb-1.5 text-muted-foreground">
+              Historial ({others.length})
+            </p>
+            {others.slice(0, 5).map(v => <GuestVisitRow key={v.id} v={v} />)}
+          </div>
+        )}
+
+        {(visits ?? []).length === 0 && (
+          <p className="text-sm text-muted-foreground pl-1">Sin invitados registrados.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Operaciones Tab ──────────────────────────────────────────────────────────
 
 function OperacionesTab({ propertyId }: { propertyId: string }) {
-  const { data: tickets, isLoading, isError, error, refetch } = useTickets(undefined, propertyId);
-
-  if (isLoading) return <ListSkeleton />;
-  if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
-  if (!tickets?.length) return <EmptyState title="Sin tickets" description="No hay tickets registrados para esta propiedad." />;
+  const { data: tickets } = useTickets(undefined, propertyId);
 
   const OPEN = new Set(['NEW', 'IN_REVIEW', 'ASSIGNED', 'IN_PROGRESS']);
-  const open = tickets.filter(t => OPEN.has(t.status));
-  const closed = tickets.filter(t => !OPEN.has(t.status));
+  const open = (tickets ?? []).filter(t => OPEN.has(t.status));
+  const closed = (tickets ?? []).filter(t => !OPEN.has(t.status));
 
-  const TicketRow = ({ t }: { t: typeof tickets[0] }) => (
+  const TicketRow = ({ t }: { t: NonNullable<typeof tickets>[0] }) => (
     <Link href={`/admin/operations/tickets`}>
       <div className="flex items-center gap-3 px-4 py-3 rounded-[12px] hover:bg-accent transition-colors border" style={{ borderColor: 'rgba(0,0,0,0.06)' }}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
           style={{ background: OPEN.has(t.status) ? '#FFF0EF' : '#E8F8EC' }}>
-          <Ticket className="h-4 w-4" style={{ color: OPEN.has(t.status) ? '#FF3B30' : '#34C759' }} />
+          <Ticket className="h-4 w-4" style={{ color: OPEN.has(t.status) ? '#FF3B30' : '#3DAA6E' }} />
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm truncate">{t.category} {t.place_name ? `· ${t.place_name}` : ''}</p>
@@ -1169,19 +1396,30 @@ function OperacionesTab({ propertyId }: { propertyId: string }) {
   );
 
   return (
-    <div className="space-y-4">
-      {open.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Abiertos ({open.length})</p>
-          <div className="space-y-1">{open.map(t => <TicketRow key={t.id} t={t} />)}</div>
-        </div>
-      )}
-      {closed.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Cerrados ({closed.length})</p>
-          <div className="space-y-1">{closed.slice(0, 5).map(t => <TicketRow key={t.id} t={t} />)}</div>
-        </div>
-      )}
+    <div className="space-y-6">
+      <VisitasPanel propertyId={propertyId} />
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-3">Tickets</p>
+        {!tickets?.length
+          ? <p className="text-sm text-muted-foreground">No hay tickets registrados.</p>
+          : (
+            <div className="space-y-3">
+              {open.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Abiertos ({open.length})</p>
+                  <div className="space-y-1">{open.map(t => <TicketRow key={t.id} t={t} />)}</div>
+                </div>
+              )}
+              {closed.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Cerrados ({closed.length})</p>
+                  <div className="space-y-1">{closed.slice(0, 5).map(t => <TicketRow key={t.id} t={t} />)}</div>
+                </div>
+              )}
+            </div>
+          )
+        }
+      </div>
     </div>
   );
 }
@@ -1279,11 +1517,11 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
     ticketsByRoom.set(rid, (ticketsByRoom.get(rid) ?? 0) + 1);
   });
 
-  const N = '#1F3A5F'; const T = '#5BAA9D'; const G = '#3DAA6E';
-  const R = '#C05040'; const G3 = '#7D94A8'; const BORDER = 'rgba(31,58,95,.08)';
+  const N = '#1D1D1F'; const T = '#0071E3'; const G = '#3DAA6E';
+  const R = '#C05040'; const G3 = '#5F7488'; const BORDER = 'rgba(0,0,0,.07)';
 
   return (
-    <div style={{ fontFamily: "'Poppins',sans-serif" }}>
+    <div style={{  }}>
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
         <p style={{ fontSize:12, color:G3 }}>Haz click en una habitación para ver todo su detalle</p>
         <CreateRoomDialog propertyId={propertyId} />
@@ -1303,7 +1541,7 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
           return (
             <Link key={room.id} href={`/admin/properties/${propertyId}/rooms/${room.id}`} style={{ textDecoration:'none' }}>
               <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', cursor:'pointer', transition:'box-shadow .15s, transform .1s' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow='0 6px 24px rgba(31,58,95,.14)'; (e.currentTarget as HTMLElement).style.transform='translateY(-2px)'; }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow='0 6px 24px rgba(0,0,0,.10)'; (e.currentTarget as HTMLElement).style.transform='translateY(-2px)'; }}
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow=''; (e.currentTarget as HTMLElement).style.transform=''; }}>
 
                 {/* Photo */}
@@ -1321,11 +1559,11 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
                     {isOccupied ? 'Ocupado' : 'Vacante'}
                   </span>
                   {/* Gradient overlay */}
-                  <div style={{ position:'absolute', bottom:0, left:0, right:0, height:64, background:'linear-gradient(transparent,rgba(31,58,95,.75))', pointerEvents:'none' }} />
+                  <div style={{ position:'absolute', bottom:0, left:0, right:0, height:64, background:'linear-gradient(transparent,rgba(0,0,0,.75))', pointerEvents:'none' }} />
                   {/* Resident name */}
                   {name && <p style={{ position:'absolute', bottom:8, left:12, fontSize:13, fontWeight:700, color:'#fff', textShadow:'0 1px 4px rgba(0,0,0,.4)', margin:0 }}>{name}</p>}
                   {/* Photo button */}
-                  <button onClick={e => e.preventDefault()} style={{ position:'absolute', bottom:8, right:12, background:'rgba(255,255,255,.15)', backdropFilter:'blur(8px)', border:'1px solid rgba(255,255,255,.3)', borderRadius:8, padding:'4px 10px', color:'#fff', fontSize:11, fontWeight:600, cursor:'pointer', fontFamily:"'Poppins',sans-serif", display:'flex', alignItems:'center', gap:4 }}>
+                  <button onClick={e => e.preventDefault()} style={{ position:'absolute', bottom:8, right:12, background:'rgba(255,255,255,.15)', backdropFilter:'blur(8px)', border:'1px solid rgba(255,255,255,.3)', borderRadius:8, padding:'4px 10px', color:'#fff', fontSize:11, fontWeight:600, cursor:'pointer', display:'flex', alignItems:'center', gap:4 }}>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                     {photo ? 'Cambiar' : '+ Foto'}
                   </button>
@@ -1365,7 +1603,7 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
 
 const MONTH_NAMES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 
-const PRIORITY_COLOR_MAP: Record<string, string> = { LOW: '#34C759', MEDIUM: '#007AFF', HIGH: '#FF9500', URGENT: '#FF3B30' };
+const PRIORITY_COLOR_MAP: Record<string, string> = { LOW: '#3DAA6E', MEDIUM: '#1D1D1F', HIGH: '#FF9500', URGENT: '#FF3B30' };
 const TICKET_STATUS_LABEL: Record<string, string> = { NEW: 'Nuevo', IN_REVIEW: 'En revisión', ASSIGNED: 'Asignado', IN_PROGRESS: 'En progreso', RESOLVED: 'Resuelto', CLOSED: 'Cerrado' };
 
 const BLANK_EXPENSE = { vendor: '', amount: '', category: 'OTHER' as string, expense_date: '' };
@@ -1456,9 +1694,9 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
   return (
     <div className="rounded-[14px] border mt-3" style={{ borderColor: 'rgba(0,122,255,0.2)', background: '#F5F9FF' }}>
       <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'rgba(0,122,255,0.12)' }}>
-        <p className="text-sm font-semibold" style={{ color: '#007AFF' }}>Detalle — {label}</p>
+        <p className="text-sm font-semibold" style={{ color: '#1D1D1F' }}>Detalle — {label}</p>
         <button onClick={onClose} className="p-1 rounded-lg hover:bg-blue-100 transition-colors">
-          <X className="h-4 w-4" style={{ color: '#007AFF' }} />
+          <X className="h-4 w-4" style={{ color: '#1D1D1F' }} />
         </button>
       </div>
 
@@ -1511,7 +1749,7 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={saveNewPayment} disabled={!newPayment.contract_id || !newPayment.amount} className={btnSave} style={{ background: '#34C759' }}>Guardar</button>
+                  <button onClick={saveNewPayment} disabled={!newPayment.contract_id || !newPayment.amount} className={btnSave} style={{ background: '#3DAA6E' }}>Guardar</button>
                   <button onClick={() => setAddingPayment(false)} className={btnCancel}>Cancelar</button>
                 </div>
               </div>
@@ -1541,7 +1779,7 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
                         </div>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={savePaymentEdit} disabled={updatePayment.isPending} className={btnSave} style={{ background: '#007AFF' }}>Guardar</button>
+                        <button onClick={savePaymentEdit} disabled={updatePayment.isPending} className={btnSave} style={{ background: '#0071E3' }}>Guardar</button>
                         <button onClick={() => setEditingPayment(null)} className={btnCancel}>Cancelar</button>
                       </div>
                     </div>
@@ -1551,10 +1789,10 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
                         <p className="text-xs font-medium">{p.room_name} · {p.resident}</p>
                         <p className="text-xs text-muted-foreground">{p.contract_number} · {formatDate(p.payment_date)} · {p.method}</p>
                       </div>
-                      <span className="text-sm font-bold shrink-0" style={{ color: '#34C759' }}>{formatMoney(p.amount)}</span>
+                      <span className="text-sm font-bold shrink-0" style={{ color: '#3DAA6E' }}>{formatMoney(p.amount)}</span>
                       <button onClick={() => { setEditingPayment({ id: p.id, amount: String(p.amount), payment_date: p.payment_date, method: p.method }); setAddingPayment(false); }}
                         className="p-1 rounded-lg hover:bg-blue-50 transition-colors shrink-0">
-                        <Edit3 className="h-3.5 w-3.5" style={{ color: '#007AFF' }} />
+                        <Edit3 className="h-3.5 w-3.5" style={{ color: '#1D1D1F' }} />
                       </button>
                       {confirmId === p.id ? (
                         <div className="flex gap-1 shrink-0">
@@ -1656,7 +1894,7 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
                         </div>
                       </div>
                       <div className="flex gap-2 mt-2">
-                        <button onClick={saveExpenseEdit} disabled={updateExpense.isPending} className={btnSave} style={{ background: '#007AFF' }}>Guardar</button>
+                        <button onClick={saveExpenseEdit} disabled={updateExpense.isPending} className={btnSave} style={{ background: '#0071E3' }}>Guardar</button>
                         <button onClick={() => setEditingExpense(null)} className={btnCancel}>Cancelar</button>
                       </div>
                     </div>
@@ -1669,7 +1907,7 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
                       <span className="text-sm font-bold shrink-0" style={{ color: '#FF3B30' }}>{formatMoney(e.amount)}</span>
                       <button onClick={() => { setEditingExpense({ id: e.id, vendor: e.vendor, amount: String(e.amount), category: e.category, expense_date: e.expense_date }); setAddingExpense(false); }}
                         className="p-1 rounded-lg hover:bg-blue-50 transition-colors shrink-0">
-                        <Edit3 className="h-3.5 w-3.5" style={{ color: '#007AFF' }} />
+                        <Edit3 className="h-3.5 w-3.5" style={{ color: '#1D1D1F' }} />
                       </button>
                       {confirmId === e.id ? (
                         <div className="flex gap-1 shrink-0">
@@ -1714,7 +1952,7 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
 
           {/* ── TICKETS ── */}
           <div className="px-4 py-3 space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#8E8E93' }}>
+            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#8FA0B0' }}>
               Tickets · {data.tickets.length}
             </p>
             {data.tickets.length === 0 ? (
@@ -1729,7 +1967,7 @@ function MonthDetailPanel({ propertyId, yr, mo, onClose }: { propertyId: string;
                         <p className="text-xs text-muted-foreground">{t.room_name} · {formatDate(t.created_at)}</p>
                       </div>
                       <span className="text-xs font-semibold px-2 py-0.5 rounded-full shrink-0"
-                        style={{ color: PRIORITY_COLOR_MAP[t.priority] ?? '#8E8E93', background: `${PRIORITY_COLOR_MAP[t.priority] ?? '#8E8E93'}18` }}>
+                        style={{ color: PRIORITY_COLOR_MAP[t.priority] ?? '#8FA0B0', background: `${PRIORITY_COLOR_MAP[t.priority] ?? '#8FA0B0'}18` }}>
                         {t.priority}
                       </span>
                       <StatusBadge status={t.status} />
@@ -1799,12 +2037,12 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
       {/* ─── KPI row ──────────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {[
-          { label: 'Ocupación', value: `${occupancy}%`, sub: `${occupiedRooms}/${totalRooms} hab.`, color: occupancy >= 85 ? '#34C759' : '#FF9500' },
-          { label: 'MRR', value: formatMoney(analytics?.mrr ?? 0), sub: 'Ingresos recurrentes', color: '#007AFF' },
-          { label: 'Tickets abiertos', value: String(openTickets), sub: openTickets === 0 ? 'Todo en orden ✓' : 'Requieren atención', color: openTickets === 0 ? '#34C759' : '#FF3B30' },
-          { label: 'Cobros vencidos', value: String(overdueCount), sub: overdueCount === 0 ? 'Al día ✓' : 'Acción requerida', color: overdueCount === 0 ? '#34C759' : '#FF3B30' },
-          { label: 'Habitaciones vacantes', value: String(vacantRooms), sub: vacantRooms === 0 ? 'Propiedad llena ✓' : 'Disponibles', color: vacantRooms === 0 ? '#34C759' : '#007AFF' },
-          { label: 'Meta anual', value: `${avancePct}%`, sub: `${formatMoney(thisYearRev)} / ${formatMoney(annualGoal)}`, color: avancePct >= 100 ? '#34C759' : avancePct >= 60 ? '#FF9500' : '#007AFF' },
+          { label: 'Ocupación', value: `${occupancy}%`, sub: `${occupiedRooms}/${totalRooms} hab.`, color: occupancy >= 85 ? '#3DAA6E' : '#FF9500' },
+          { label: 'MRR', value: formatMoney(analytics?.mrr ?? 0), sub: 'Ingresos recurrentes', color: '#1D1D1F' },
+          { label: 'Tickets abiertos', value: String(openTickets), sub: openTickets === 0 ? 'Todo en orden ✓' : 'Requieren atención', color: openTickets === 0 ? '#3DAA6E' : '#FF3B30' },
+          { label: 'Cobros vencidos', value: String(overdueCount), sub: overdueCount === 0 ? 'Al día ✓' : 'Acción requerida', color: overdueCount === 0 ? '#3DAA6E' : '#FF3B30' },
+          { label: 'Habitaciones vacantes', value: String(vacantRooms), sub: vacantRooms === 0 ? 'Propiedad llena ✓' : 'Disponibles', color: vacantRooms === 0 ? '#3DAA6E' : '#1D1D1F' },
+          { label: 'Meta anual', value: `${avancePct}%`, sub: `${formatMoney(thisYearRev)} / ${formatMoney(annualGoal)}`, color: avancePct >= 100 ? '#3DAA6E' : avancePct >= 60 ? '#FF9500' : '#1D1D1F' },
         ].map(s => (
           <div key={s.label} className="rounded-[12px] border p-4" style={{ borderColor: 'rgba(0,0,0,0.06)', background: 'white' }}>
             <p className="text-xs text-muted-foreground uppercase tracking-wide">{s.label}</p>
@@ -1849,7 +2087,7 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
             <button
               onClick={() => setSelectedYear('all')}
               className="px-3 py-1 rounded-full text-xs font-medium transition-all"
-              style={{ background: selectedYear === 'all' ? '#007AFF' : '#F2F2F7', color: selectedYear === 'all' ? '#fff' : '#3C3C43' }}
+              style={{ background: selectedYear === 'all' ? '#0071E3' : '#F8F6F2', color: selectedYear === 'all' ? '#fff' : '#4A5568' }}
             >
               Todo
             </button>
@@ -1858,7 +2096,7 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
                 key={yr}
                 onClick={() => setSelectedYear(yr)}
                 className="px-3 py-1 rounded-full text-xs font-medium transition-all"
-                style={{ background: selectedYear === yr ? '#007AFF' : '#F2F2F7', color: selectedYear === yr ? '#fff' : '#3C3C43' }}
+                style={{ background: selectedYear === yr ? '#0071E3' : '#F8F6F2', color: selectedYear === yr ? '#fff' : '#4A5568' }}
               >
                 {yr}
               </button>
@@ -1875,10 +2113,10 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
             {/* Summary cards for selected period */}
             <div className="grid grid-cols-2 gap-px sm:grid-cols-4" style={{ background: 'rgba(0,0,0,0.05)' }}>
               {[
-                { label: 'Ingresos', value: formatMoney(viewRevenue), color: '#34C759' },
+                { label: 'Ingresos', value: formatMoney(viewRevenue), color: '#3DAA6E' },
                 { label: 'Gastos', value: formatMoney(viewExpenses), color: '#FF3B30' },
-                { label: 'Utilidad', value: formatMoney(viewNet), color: viewNet >= 0 ? '#007AFF' : '#FF3B30' },
-                { label: 'Margen', value: `${margin}%`, color: margin >= 30 ? '#34C759' : margin >= 0 ? '#FF9500' : '#FF3B30' },
+                { label: 'Utilidad', value: formatMoney(viewNet), color: viewNet >= 0 ? '#1D1D1F' : '#FF3B30' },
+                { label: 'Margen', value: `${margin}%`, color: margin >= 30 ? '#3DAA6E' : margin >= 0 ? '#FF9500' : '#FF3B30' },
               ].map(s => (
                 <div key={s.label} className="px-4 py-3" style={{ background: 'white' }}>
                   <p className="text-xs text-muted-foreground">{s.label}</p>
@@ -1900,12 +2138,12 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
                       key={y.year}
                       onClick={() => setSelectedYear(y.year)}
                       className="w-full grid text-xs px-3 py-2.5 text-left hover:bg-blue-50 transition-colors"
-                      style={{ gridTemplateColumns: '60px 1fr 1fr 1fr 60px', background: i % 2 === 0 ? 'white' : '#FAFAFA' }}
+                      style={{ gridTemplateColumns: '60px 1fr 1fr 1fr 60px', background: i % 2 === 0 ? 'white' : '#F8F6F2' }}
                     >
                       <span className="font-semibold">{y.year}</span>
-                      <span className="text-right font-medium" style={{ color: '#34C759' }}>{formatMoney(y.revenue)}</span>
+                      <span className="text-right font-medium" style={{ color: '#3DAA6E' }}>{formatMoney(y.revenue)}</span>
                       <span className="text-right" style={{ color: '#FF3B30' }}>{formatMoney(y.expenses)}</span>
-                      <span className="text-right font-medium" style={{ color: y.net >= 0 ? '#007AFF' : '#FF3B30' }}>{formatMoney(y.net)}</span>
+                      <span className="text-right font-medium" style={{ color: y.net >= 0 ? '#1D1D1F' : '#FF3B30' }}>{formatMoney(y.net)}</span>
                       <span className="text-right text-muted-foreground">{y.occupancyAvg}%</span>
                     </button>
                   ))}
@@ -1927,20 +2165,20 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
                   </div>
                   <div style={{ maxHeight: 340, overflowY: 'auto' }}>
                     {[...filteredMonths].reverse().map((m, i) => {
-                      const netColor = m.net > 0 ? '#007AFF' : m.net < 0 ? '#FF3B30' : '#8E8E93';
+                      const netColor = m.net > 0 ? '#1D1D1F' : m.net < 0 ? '#FF3B30' : '#8FA0B0';
                       const isExpanded = expandedMonth?.yr === m.yr && expandedMonth?.mo === m.mo;
                       return (
                         <button
                           key={`${m.yr}-${m.mo}`}
                           onClick={() => toggleMonth(m.yr, m.mo)}
                           className="w-full grid text-xs px-3 py-2.5 text-left hover:bg-blue-50 transition-colors"
-                          style={{ gridTemplateColumns: selectedYear === 'all' ? '100px 1fr 1fr 1fr 50px' : '80px 1fr 1fr 1fr 50px', background: isExpanded ? '#EBF4FF' : i % 2 === 0 ? 'white' : '#FAFAFA', borderLeft: isExpanded ? '3px solid #007AFF' : '3px solid transparent' }}
+                          style={{ gridTemplateColumns: selectedYear === 'all' ? '100px 1fr 1fr 1fr 50px' : '80px 1fr 1fr 1fr 50px', background: isExpanded ? 'rgba(0,0,0,.025)' : i % 2 === 0 ? 'white' : '#F8F6F2', borderLeft: isExpanded ? '3px solid #0071E3' : '3px solid transparent' }}
                         >
-                          <span className="font-medium text-foreground" style={{ color: isExpanded ? '#007AFF' : undefined }}>
+                          <span className="font-medium text-foreground" style={{ color: isExpanded ? '#1D1D1F' : undefined }}>
                             {selectedYear === 'all' ? `${MONTH_NAMES[m.mo - 1]} ${m.yr}` : MONTH_NAMES[m.mo - 1]}
                           </span>
-                          <span className="text-right" style={{ color: m.revenue > 0 ? '#34C759' : '#8E8E93' }}>{m.revenue > 0 ? formatMoney(m.revenue) : '—'}</span>
-                          <span className="text-right" style={{ color: m.expenses > 0 ? '#FF3B30' : '#8E8E93' }}>{m.expenses > 0 ? formatMoney(m.expenses) : '—'}</span>
+                          <span className="text-right" style={{ color: m.revenue > 0 ? '#3DAA6E' : '#8FA0B0' }}>{m.revenue > 0 ? formatMoney(m.revenue) : '—'}</span>
+                          <span className="text-right" style={{ color: m.expenses > 0 ? '#FF3B30' : '#8FA0B0' }}>{m.expenses > 0 ? formatMoney(m.expenses) : '—'}</span>
                           <span className="text-right font-medium" style={{ color: netColor }}>{(m.revenue > 0 || m.expenses > 0) ? formatMoney(m.net) : '—'}</span>
                           <span className="text-right text-muted-foreground">{m.occupancyPct > 0 ? `${m.occupancyPct}%` : '—'}</span>
                         </button>
@@ -1948,11 +2186,11 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
                     })}
                   </div>
                   {/* Footer totals */}
-                  <div className="grid text-xs font-semibold px-3 py-2.5 border-t" style={{ gridTemplateColumns: selectedYear === 'all' ? '100px 1fr 1fr 1fr 50px' : '80px 1fr 1fr 1fr 50px', borderColor: 'rgba(0,0,0,0.08)', background: '#F2F2F7' }}>
+                  <div className="grid text-xs font-semibold px-3 py-2.5 border-t" style={{ gridTemplateColumns: selectedYear === 'all' ? '100px 1fr 1fr 1fr 50px' : '80px 1fr 1fr 1fr 50px', borderColor: 'rgba(0,0,0,0.08)', background: '#F8F6F2' }}>
                     <span>Total</span>
-                    <span className="text-right" style={{ color: '#34C759' }}>{formatMoney(viewRevenue)}</span>
+                    <span className="text-right" style={{ color: '#3DAA6E' }}>{formatMoney(viewRevenue)}</span>
                     <span className="text-right" style={{ color: '#FF3B30' }}>{formatMoney(viewExpenses)}</span>
-                    <span className="text-right" style={{ color: viewNet >= 0 ? '#007AFF' : '#FF3B30' }}>{formatMoney(viewNet)}</span>
+                    <span className="text-right" style={{ color: viewNet >= 0 ? '#1D1D1F' : '#FF3B30' }}>{formatMoney(viewNet)}</span>
                     <span className="text-right text-muted-foreground">
                       {selectedYearData ? `${selectedYearData.occupancyAvg}%` : ''}
                     </span>

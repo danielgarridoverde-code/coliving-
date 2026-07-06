@@ -29,7 +29,7 @@ function formatTime(t?: string | null) {
 
 const ACCESS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   LIBRE: { label: 'Acceso libre',     color: '#34C759', bg: '#E8F8EC' },
-  DIA:   { label: 'Reservar por día', color: '#007AFF', bg: '#EBF3FF' },
+  DIA:   { label: 'Reservar por día', color: '#0071E3', bg: '#EBF3FF' },
   HORA:  { label: 'Reservar por hora', color: '#5856D6', bg: '#F2F0FF' },
 };
 
@@ -57,32 +57,32 @@ function BookingSheet({
     >
       <div className="mx-auto mb-4 h-1 w-10 rounded-full" style={{ background: '#E5E5EA' }} />
       <div className="flex items-center justify-between mb-5">
-        <p style={{ fontSize: '20px', fontWeight: 700, color: '#1C1C1E' }}>Reservar {amenity.name}</p>
+        <p style={{ fontSize: '20px', fontWeight: 700, color: '#1D1D1F' }}>Reservar {amenity.name}</p>
         <button onClick={onClose}>
-          <X className="h-5 w-5" style={{ color: '#AEAEB2' }} />
+          <X className="h-5 w-5" style={{ color: '#8FA0B0' }} />
         </button>
       </div>
 
       <div className="space-y-4">
         <div>
-          <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '6px' }}>Fecha *</p>
+          <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '6px' }}>Fecha *</p>
           <input
             type="date"
             min={minDate}
             value={date}
             onChange={e => setDate(e.target.value)}
             className="w-full rounded-[10px] border px-3 py-2.5"
-            style={{ fontSize: '15px', color: '#1C1C1E', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
+            style={{ fontSize: '15px', color: '#1D1D1F', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
           />
         </div>
         <div>
-          <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '6px' }}>Notas (opcional)</p>
+          <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '6px' }}>Notas (opcional)</p>
           <input
             placeholder="Comentarios…"
             value={notes}
             onChange={e => setNotes(e.target.value)}
             className="w-full rounded-[10px] border px-3 py-2.5"
-            style={{ fontSize: '15px', color: '#1C1C1E', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
+            style={{ fontSize: '15px', color: '#1D1D1F', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
           />
         </div>
       </div>
@@ -105,7 +105,7 @@ function BookingSheet({
         disabled={!date || create.isPending}
         onClick={() => create.mutate({ booking_date: date, notes: notes || undefined }, { onSuccess: onClose })}
         className="mt-5 w-full rounded-[14px] py-3.5 text-white"
-        style={{ fontSize: '17px', fontWeight: 600, background: !date ? '#AEAEB2' : '#007AFF' }}
+        style={{ fontSize: '17px', fontWeight: 600, background: !date ? '#8FA0B0' : '#0071E3' }}
       >
         {create.isPending ? 'Reservando…' : 'Confirmar reserva'}
       </button>
@@ -148,9 +148,9 @@ function AmenityCard({ amenity, idx }: { amenity: PropertyAmenity; idx: number }
                 <AccessIcon className="h-5 w-5" style={{ color: access.color }} />
               </div>
               <div>
-                <p style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>{amenity.name}</p>
+                <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>{amenity.name}</p>
                 {(open || close) && (
-                  <p style={{ fontSize: '13px', color: '#636366' }}>
+                  <p style={{ fontSize: '13px', color: '#5F7488' }}>
                     <Clock className="inline h-3 w-3 mr-0.5" />
                     {open && close ? `${open} – ${close}` : open ?? close}
                   </p>
@@ -166,19 +166,19 @@ function AmenityCard({ amenity, idx }: { amenity: PropertyAmenity; idx: number }
           </div>
 
           {amenity.description && (
-            <p className="mt-2" style={{ fontSize: '14px', color: '#636366' }}>{amenity.description}</p>
+            <p className="mt-2" style={{ fontSize: '14px', color: '#5F7488' }}>{amenity.description}</p>
           )}
         </div>
 
         {/* My bookings */}
         {upcoming.length > 0 && (
           <div className="border-t px-5 py-3" style={{ borderColor: 'rgba(0,0,0,0.06)', background: '#F9F9FB' }}>
-            <p style={{ fontSize: '12px', fontWeight: 600, color: '#AEAEB2', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '6px' }}>
+            <p style={{ fontSize: '12px', fontWeight: 600, color: '#8FA0B0', textTransform: 'uppercase', letterSpacing: '0.3px', marginBottom: '6px' }}>
               Mis reservas
             </p>
             {upcoming.map((b: AmenityDayBooking) => (
               <div key={b.id} className="flex items-center justify-between py-1">
-                <p style={{ fontSize: '14px', color: '#1C1C1E' }}>{formatBookingDate(b.booking_date)}</p>
+                <p style={{ fontSize: '14px', color: '#1D1D1F' }}>{formatBookingDate(b.booking_date)}</p>
                 <button
                   onClick={() => cancel.mutate(b.id)}
                   disabled={cancel.isPending}
@@ -198,7 +198,7 @@ function AmenityCard({ amenity, idx }: { amenity: PropertyAmenity; idx: number }
               whileTap={{ scale: 0.97 }}
               onClick={() => setBookingOpen(true)}
               className="w-full rounded-[12px] py-3"
-              style={{ background: '#007AFF', fontSize: '15px', fontWeight: 600, color: '#fff' }}
+              style={{ background: '#0071E3', fontSize: '15px', fontWeight: 600, color: '#fff' }}
             >
               Reservar un día
             </motion.button>
@@ -211,7 +211,7 @@ function AmenityCard({ amenity, idx }: { amenity: PropertyAmenity; idx: number }
               <motion.div
                 whileTap={{ scale: 0.97 }}
                 className="flex items-center justify-center gap-2 w-full rounded-[12px] py-3"
-                style={{ background: '#F2F2F7', fontSize: '15px', fontWeight: 600, color: '#007AFF' }}
+                style={{ background: '#F2F2F7', fontSize: '15px', fontWeight: 600, color: '#0071E3' }}
               >
                 Reservar por hora
                 <ChevronRight className="h-4 w-4" />
@@ -267,10 +267,10 @@ export default function PortalAmenitiesPage() {
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}
         className="px-5 pt-6 pb-2"
       >
-        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1C1C1E' }}>
+        <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1D1D1F' }}>
           {t('portal.amenities.title')}
         </h1>
-        <p style={{ fontSize: '15px', color: '#636366', marginTop: '4px' }}>
+        <p style={{ fontSize: '15px', color: '#5F7488', marginTop: '4px' }}>
           {t('portal.amenities.description')}
         </p>
       </motion.div>
@@ -286,10 +286,10 @@ export default function PortalAmenitiesPage() {
       {!amenities.isLoading && !amenities.isError && (amenities.data?.length ?? 0) === 0 && (
         <div className="mt-16 flex flex-col items-center gap-3 px-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: '#F2F2F7' }}>
-            <CalendarRange className="h-8 w-8" style={{ color: '#AEAEB2' }} />
+            <CalendarRange className="h-8 w-8" style={{ color: '#8FA0B0' }} />
           </div>
-          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>{t('portal.amenities.noAmenities')}</p>
-          <p style={{ fontSize: '15px', color: '#636366' }}>{t('portal.amenities.noAmenitiesDesc')}</p>
+          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>{t('portal.amenities.noAmenities')}</p>
+          <p style={{ fontSize: '15px', color: '#5F7488' }}>{t('portal.amenities.noAmenitiesDesc')}</p>
         </div>
       )}
 

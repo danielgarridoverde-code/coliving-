@@ -10,31 +10,32 @@ import { CreateResourceBookingDto } from './dto/create-resource-booking.dto';
 interface KitchenBlock { id: string; startH: number; startM: number; endH: number; endM: number; prime: boolean }
 interface LaundryBlock { id: string; startH: number; startM: number; endH: number; endM: number }
 
-/** Canonical block schedule — mirrors CK_BLOCKS/LND_BLOCKS in resident-V1F.html. Clients send block_id, never raw times. */
+/**
+ * Canonical block schedule.
+ * KITCHEN: breakfast 6:00-10:30 AM is free (no reservation).
+ *          Reservation blocks start at 10:30 AM — 8 blocks of 1h30m.
+ * LAUNDRY: 5 blocks of 2h30m (8:00 AM – 8:30 PM). Max 2 loads/week.
+ */
 const KITCHEN_BLOCKS: KitchenBlock[] = [
-  { id: 'k0',  startH: 6,  startM: 0,  endH: 7,  endM: 30, prime: false },
-  { id: 'k1',  startH: 7,  startM: 30, endH: 9,  endM: 0,  prime: false },
-  { id: 'k2',  startH: 9,  startM: 0,  endH: 10, endM: 30, prime: false },
-  { id: 'k3',  startH: 10, startM: 30, endH: 12, endM: 0,  prime: false },
-  { id: 'k4',  startH: 12, startM: 0,  endH: 13, endM: 30, prime: false },
-  { id: 'k5',  startH: 13, startM: 30, endH: 15, endM: 0,  prime: false },
-  { id: 'k6',  startH: 15, startM: 0,  endH: 16, endM: 30, prime: false },
-  { id: 'k7',  startH: 16, startM: 30, endH: 18, endM: 0,  prime: true  },
-  { id: 'k8',  startH: 18, startM: 0,  endH: 19, endM: 30, prime: true  },
-  { id: 'k9',  startH: 19, startM: 30, endH: 21, endM: 0,  prime: true  },
-  { id: 'k10', startH: 21, startM: 0,  endH: 22, endM: 30, prime: true  },
+  { id: 'k0', startH: 10, startM: 30, endH: 12, endM: 0,  prime: false },
+  { id: 'k1', startH: 12, startM: 0,  endH: 13, endM: 30, prime: false },
+  { id: 'k2', startH: 13, startM: 30, endH: 15, endM: 0,  prime: false },
+  { id: 'k3', startH: 15, startM: 0,  endH: 16, endM: 30, prime: false },
+  { id: 'k4', startH: 16, startM: 30, endH: 18, endM: 0,  prime: true  },
+  { id: 'k5', startH: 18, startM: 0,  endH: 19, endM: 30, prime: true  },
+  { id: 'k6', startH: 19, startM: 30, endH: 21, endM: 0,  prime: true  },
+  { id: 'k7', startH: 21, startM: 0,  endH: 22, endM: 30, prime: true  },
 ];
 
 const LAUNDRY_BLOCKS: LaundryBlock[] = [
-  { id: 'l0', startH: 8,  startM: 0,  endH: 10, endM: 0  },
-  { id: 'l1', startH: 10, startM: 0,  endH: 12, endM: 0  },
-  { id: 'l2', startH: 12, startM: 0,  endH: 14, endM: 0  },
-  { id: 'l3', startH: 14, startM: 0,  endH: 16, endM: 0  },
-  { id: 'l4', startH: 16, startM: 0,  endH: 18, endM: 0  },
-  { id: 'l5', startH: 18, startM: 30, endH: 20, endM: 30 },
+  { id: 'l0', startH: 8,  startM: 0,  endH: 10, endM: 30 },
+  { id: 'l1', startH: 10, startM: 30, endH: 13, endM: 0  },
+  { id: 'l2', startH: 13, startM: 0,  endH: 15, endM: 30 },
+  { id: 'l3', startH: 15, startM: 30, endH: 18, endM: 0  },
+  { id: 'l4', startH: 18, startM: 0,  endH: 20, endM: 30 },
 ];
 
-const LAUNDRY_WEEKLY_CAP = 4;
+const LAUNDRY_WEEKLY_CAP = 2;
 const KITCHEN_WEEKLY_PRIME_CAP = 2;
 
 function pad(n: number) { return String(n).padStart(2, '0'); }
@@ -168,6 +169,41 @@ export class SharedResourcesService {
     });
   }
 
+  // ── Resource access management ────────────────────────────────────────────
+
+  async getResidentResourceAccess(residentId: string) {
+    return this.db.withTenantReadClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT id, allowed_resources FROM residents WHERE id=$1 AND company_id=$2`,
+        [residentId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Resident not found');
+      return { resident_id: residentId, allowed_resources: rows[0].allowed_resources ?? [] };
+    });
+  }
+
+  async updateResidentResourceAccess(residentId: string, allowedResources: string[]) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE residents SET allowed_resources=$1 WHERE id=$2 AND company_id=$3 RETURNING id, allowed_resources`,
+        [allowedResources, residentId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Resident not found');
+      return { resident_id: residentId, allowed_resources: rows[0].allowed_resources };
+    });
+  }
+
+  private async checkResourceAccess(client: import('pg').PoolClient, residentId: string, resourceType: string) {
+    const { rows } = await client.query(
+      `SELECT allowed_resources FROM residents WHERE id=$1`,
+      [residentId],
+    );
+    const allowed: string[] = rows[0]?.allowed_resources ?? ['KITCHEN', 'LAUNDRY', 'PARKING', 'GYM'];
+    if (!allowed.includes(resourceType)) {
+      throw new ForbiddenException(`No tienes acceso a ${resourceType === 'KITCHEN' ? 'la cocina' : 'la lavandería'}. Contacta al administrador.`);
+    }
+  }
+
   private async bookKitchen(
     client: import('pg').PoolClient,
     resource: { id: string; type: string },
@@ -176,6 +212,7 @@ export class SharedResourcesService {
     blockId: string,
     extended: boolean,
   ) {
+    await this.checkResourceAccess(client, residentId, 'KITCHEN');
     const block = KITCHEN_BLOCKS.find((b) => b.id === blockId);
     if (!block) throw new NotFoundException('Invalid kitchen block');
     if (date < new Date().toISOString().slice(0, 10)) throw new ConflictException('No puedes reservar en fechas pasadas.');
@@ -268,6 +305,7 @@ export class SharedResourcesService {
     blockId: string,
     extended: boolean,
   ) {
+    await this.checkResourceAccess(client, residentId, 'LAUNDRY');
     const idx = LAUNDRY_BLOCKS.findIndex((b) => b.id === blockId);
     const block = LAUNDRY_BLOCKS[idx];
     if (!block) throw new NotFoundException('Invalid laundry block');

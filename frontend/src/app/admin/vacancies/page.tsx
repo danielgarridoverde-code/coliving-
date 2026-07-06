@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { Home, Users, DoorOpen, SendHorizontal } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -132,31 +131,34 @@ function ReserveDialog({ vacancy }: { vacancy: Vacancy }) {
 function VacancyCard({ vacancy }: { vacancy: Vacancy }) {
   const location = [vacancy.property_name, vacancy.room_name].filter(Boolean).join(' · ');
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Home className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <div>
-              <p className="font-semibold">{location || vacancy.room_id.slice(0, 8) + '…'}</p>
-              <div className="mt-1 flex items-center gap-2">
-                <StatusBadge status={vacancy.status} />
-                {vacancy.type && (
-                  <Badge variant="outline" className="text-xs">{vacancy.type}</Badge>
-                )}
-                <span className="text-xs text-muted-foreground">{formatDate(vacancy.created_at)}</span>
-              </div>
+    <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)', transition:'background .15s' }}
+      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
+      onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='#fff'}
+    >
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:12 }}>
+        <div style={{ display:'flex', alignItems:'flex-start', gap:12 }}>
+          <div style={{ width:34, height:34, borderRadius:10, background:'rgba(0,0,0,.1)', display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0 }}>
+            <Home className="h-4 w-4" style={{ color:'#1D1D1F' }} />
+          </div>
+          <div>
+            <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0 }}>{location || vacancy.room_id.slice(0, 8) + '…'}</p>
+            <div style={{ marginTop:4, display:'flex', alignItems:'center', gap:8 }}>
+              <StatusBadge status={vacancy.status} />
+              {vacancy.type && (
+                <Badge variant="outline" className="text-xs">{vacancy.type}</Badge>
+              )}
+              <span style={{ fontSize:11, color:'#8FA0B0' }}>{formatDate(vacancy.created_at)}</span>
             </div>
           </div>
-          {vacancy.status === 'AVAILABLE' && (
-            <div className="flex shrink-0 gap-2">
-              <InviteDialog vacancy={vacancy} />
-              <ReserveDialog vacancy={vacancy} />
-            </div>
-          )}
         </div>
-      </CardContent>
-    </Card>
+        {vacancy.status === 'AVAILABLE' && (
+          <div style={{ display:'flex', flexShrink:0, gap:8 }}>
+            <InviteDialog vacancy={vacancy} />
+            <ReserveDialog vacancy={vacancy} />
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -183,11 +185,7 @@ export default function VacanciesPage() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              statusFilter === s
-                ? 'bg-blue-600 text-white'
-                : 'bg-muted text-muted-foreground hover:bg-muted/80'
-            }`}
+            style={{ borderRadius:20, padding:'4px 12px', fontSize:12, fontWeight:600, border:'none', cursor:'pointer', transition:'all .15s', background: statusFilter === s ? '#1D1D1F' : 'rgba(0,0,0,.06)', color: statusFilter === s ? '#fff' : '#8FA0B0' }}
           >
             {s === 'ALL' ? 'Todas' : s}
           </button>

@@ -1,84 +1,217 @@
 'use client';
 
 import Link from 'next/link';
-import { Mail, Phone, Star } from 'lucide-react';
-import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
+import { Mail, Phone, Calendar, Building2, UserCircle } from 'lucide-react';
 import { ListSkeleton, ErrorState } from '@/components/data/query-states';
 import { useProspects } from '@/features/prospects/hooks';
 import type { Prospect, ProspectStatus } from '@/types/domain';
-import { useI18n } from '@/lib/i18n';
 
-const PIPELINE_STATUSES: { status: ProspectStatus; labelKey: string }[] = [
-  { status: 'NEW', labelKey: 'admin.prospects.colNew' },
-  { status: 'APPROVED_FOR_VISIT', labelKey: 'admin.prospects.colApprovedForVisit' },
-  { status: 'VISITED', labelKey: 'admin.prospects.colVisited' },
-  { status: 'APPROVED', labelKey: 'admin.prospects.colApproved' },
-  { status: 'REJECTED', labelKey: 'admin.prospects.colRejected' },
+// ── Tokens ──────────────────────────────────────────────────────────────────
+const N      = '#1D1D1F';   // LoLô navy
+const T      = '#0071E3';   // LoLô teal
+const G      = '#3DAA6E';
+const GBG    = 'rgba(61,170,110,.10)';
+const OR     = '#E07A5F';
+const ORBG   = 'rgba(224,122,95,.10)';
+const RED    = '#D94F3D';
+const REDBG  = 'rgba(217,79,61,.10)';
+const G3     = '#8FA0B0';   // LoLô gray
+const BORDER = 'rgba(0,0,0,.09)';
+
+type ColDef = { status: ProspectStatus; label: string; accent: string; accentBg: string };
+
+const COLUMNS: ColDef[] = [
+  { status: 'NEW',               label: 'Nuevos',          accent: N,   accentBg: 'rgba(0,0,0,.08)' },
+  { status: 'APPROVED_FOR_VISIT',label: 'Visita aprobada', accent: OR,  accentBg: ORBG        },
+  { status: 'VISITED',           label: 'Visitó',          accent: '#9B6DCA', accentBg: 'rgba(155,109,202,.10)' },
+  { status: 'APPROVED',          label: 'Aprobados',       accent: G,   accentBg: GBG         },
+  { status: 'REJECTED',          label: 'Rechazados',      accent: RED, accentBg: REDBG       },
 ];
 
-function ProspectCard({ prospect }: { prospect: Prospect }) {
-  const { t } = useI18n();
-  const name = [prospect.first_name, prospect.last_name].filter(Boolean).join(' ') || t('admin.prospects.noName');
+function scoreColor(s: number) {
+  if (s >= 70) return { text: G,   bg: GBG,   label: 'Alto'   };
+  if (s >= 50) return { text: OR,  bg: ORBG,  label: 'Medio'  };
+  return             { text: RED,  bg: REDBG, label: 'Bajo'   };
+}
+
+function initials(p: Prospect) {
+  const a = p.first_name?.[0] ?? '';
+  const b = p.last_name?.[0]  ?? '';
+  return (a + b).toUpperCase() || '?';
+}
+
+function fmtMoveIn(iso?: string | null) {
+  if (!iso) return null;
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function ProspectCard({ prospect, accent, accentBg }: { prospect: Prospect; accent: string; accentBg: string }) {
+  const name   = [prospect.first_name, prospect.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+  const sc     = scoreColor(prospect.score ?? 0);
+  const moveIn = fmtMoveIn(prospect.desired_move_in);
+
   return (
-    <Link href={`/admin/prospects/${prospect.id}`}>
-      <Card className="transition-colors hover:bg-accent/50">
-        <CardContent className="p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="truncate font-semibold">{name}</p>
-            <div className="flex items-center gap-1 text-sm text-muted-foreground">
-              <Star className="h-3.5 w-3.5" />
-              {prospect.score}
+    <Link href={`/admin/prospects/${prospect.id}`} style={{ textDecoration: 'none' }}>
+      <div style={{
+        background: '#fff',
+        border: `1px solid ${BORDER}`,
+        borderRadius: 14,
+        padding: '12px 14px',
+        boxShadow: '0 2px 12px rgba(0,0,0,.06)',
+        transition: 'transform .12s, box-shadow .12s',
+        cursor: 'pointer',
+      }}
+        onMouseEnter={e => {
+          const el = e.currentTarget as HTMLElement;
+          el.style.transform   = 'translateY(-1px)';
+          el.style.boxShadow   = '0 4px 16px rgba(0,0,0,.10)';
+        }}
+        onMouseLeave={e => {
+          const el = e.currentTarget as HTMLElement;
+          el.style.transform   = 'none';
+          el.style.boxShadow   = '0 1px 4px rgba(0,0,0,.04)';
+        }}
+      >
+        {/* Row 1: avatar + name + score */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 10,
+            background: accentBg, border: `1.5px solid ${accent}30`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 12, fontWeight: 700, color: accent, flexShrink: 0,
+          }}>
+            {initials(prospect)}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={{
+              fontSize: 13, fontWeight: 700, color: N, margin: 0,
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>{name}</p>
+            {prospect.job_title && (
+              <p style={{ fontSize: 10, color: G3, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {prospect.job_title}
+              </p>
+            )}
+          </div>
+          {/* Score pill */}
+          <div style={{
+            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            padding: '3px 8px', borderRadius: 8,
+            background: sc.bg, flexShrink: 0,
+          }}>
+            <span style={{ fontSize: 14, fontWeight: 800, color: sc.text, lineHeight: 1 }}>
+              {prospect.score ?? '—'}
+            </span>
+            <span style={{ fontSize: 8, fontWeight: 700, color: sc.text, letterSpacing: '.03em' }}>
+              {sc.label.toUpperCase()}
+            </span>
+          </div>
+        </div>
+
+        {/* Row 2: contact + move-in */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {prospect.email && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Mail size={11} color={G3} strokeWidth={1.75} />
+              <span style={{ fontSize: 11, color: G3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {prospect.email}
+              </span>
             </div>
-          </div>
-          <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
-            {prospect.email && (
-              <div className="flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{prospect.email}</span>
-              </div>
-            )}
-            {prospect.phone && (
-              <div className="flex items-center gap-1.5">
-                <Phone className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{prospect.phone}</span>
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+          )}
+          {prospect.phone && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Phone size={11} color={G3} strokeWidth={1.75} />
+              <span style={{ fontSize: 11, color: G3 }}>{prospect.phone}</span>
+            </div>
+          )}
+          {moveIn && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
+              <Calendar size={11} color={T} strokeWidth={1.75} />
+              <span style={{ fontSize: 11, color: T, fontWeight: 600 }}>Mudanza: {moveIn}</span>
+            </div>
+          )}
+          {prospect.employer && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              <Building2 size={11} color={G3} strokeWidth={1.75} />
+              <span style={{ fontSize: 11, color: G3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {prospect.employer}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
     </Link>
   );
 }
 
-function PipelineColumn({ status, labelKey }: { status: ProspectStatus; labelKey: string }) {
-  const { t } = useI18n();
+function PipelineColumn({ status, label, accent, accentBg }: ColDef) {
   const { data, isLoading, isError, error, refetch } = useProspects(status);
+  const count = data?.length ?? 0;
 
   return (
-    <div className="flex min-w-[280px] flex-1 flex-col gap-3 sm:min-w-0">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">{t(labelKey)}</h2>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{data?.length ?? 0}</span>
+    <div style={{ flex: 1, minWidth: 240, display: 'flex', flexDirection: 'column', gap: 0 }}>
+      {/* Column header */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '0 2px 10px',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <div style={{ width: 8, height: 8, borderRadius: '50%', background: accent }} />
+          <span style={{ fontSize: 12, fontWeight: 700, color: N }}>
+            {label}
+          </span>
+        </div>
+        <span style={{
+          fontSize: 11, fontWeight: 700, color: accent,
+          background: accentBg, borderRadius: 999, padding: '1px 8px',
+        }}>
+          {count}
+        </span>
       </div>
-      {isLoading && <ListSkeleton rows={2} />}
-      {isError && <ErrorState error={error} onRetry={() => refetch()} />}
-      {!isLoading && !isError && data?.length === 0 && (
-        <p className="rounded-md border border-dashed p-4 text-center text-sm text-muted-foreground">{t('admin.prospects.noProspects')}</p>
-      )}
-      {!isLoading && !isError && data?.map((p) => <ProspectCard key={p.id} prospect={p} />)}
+
+      {/* Cards */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {isLoading && <ListSkeleton rows={2} />}
+        {isError && <ErrorState error={error} onRetry={() => refetch()} />}
+        {!isLoading && !isError && count === 0 && (
+          <div style={{
+            border: `1.5px dashed ${BORDER}`, borderRadius: 14,
+            padding: '20px 12px', textAlign: 'center',
+          }}>
+            <UserCircle size={22} color={G3} style={{ margin: '0 auto 6px' }} />
+            <p style={{ fontSize: 11, color: G3, margin: 0 }}>Sin prospectos</p>
+          </div>
+        )}
+        {!isLoading && !isError && data?.map(p => (
+          <ProspectCard key={p.id} prospect={p} accent={accent} accentBg={accentBg} />
+        ))}
+      </div>
     </div>
   );
 }
 
 export default function ProspectsPage() {
-  const { t } = useI18n();
   return (
-    <div>
-      <PageHeader title={t('nav.items.prospects')} description={t('admin.prospects.pipelineDesc')} />
-      <div className="flex flex-col gap-6 sm:flex-row sm:gap-4 sm:overflow-x-auto">
-        {PIPELINE_STATUSES.map((col) => (
-          <PipelineColumn key={col.status} status={col.status} labelKey={col.labelKey} />
+    <div style={{  }}>
+      {/* Header */}
+      <div style={{ marginBottom: 22 }}>
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.5px', lineHeight: 1.15 }}>
+          Pipeline de Prospectos
+        </h1>
+        <p style={{ fontSize: 13, color: G3, margin: '4px 0 0' }}>
+          Estado de cada aplicante desde primer contacto hasta aprobación
+        </p>
+      </div>
+
+      {/* Kanban */}
+      <div style={{
+        display: 'flex', gap: 14,
+        overflowX: 'auto', paddingBottom: 20,
+        alignItems: 'flex-start',
+      }}>
+        {COLUMNS.map(col => (
+          <PipelineColumn key={col.status} {...col} />
         ))}
       </div>
     </div>

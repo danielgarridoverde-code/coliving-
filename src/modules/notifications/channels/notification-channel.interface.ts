@@ -3,6 +3,7 @@ import * as nodemailer from 'nodemailer';
 export interface NotificationPayload {
   userId: string;
   email?: string;
+  phone?: string;
   title: string;
   message: string;
 }
@@ -61,8 +62,32 @@ export class EmailChannelAdapter implements NotificationChannelAdapter {
 
 export class SmsChannelAdapter implements NotificationChannelAdapter {
   async send(payload: NotificationPayload): Promise<boolean> {
-    console.log(`[sms] -> user ${payload.userId}: ${payload.title}`);
-    return true;
+    const sid = process.env.TWILIO_ACCOUNT_SID;
+    const token = process.env.TWILIO_AUTH_TOKEN;
+    const from = process.env.TWILIO_SMS_FROM;
+    const to = payload.phone;
+
+    if (!sid || !token || !from || !to) {
+      console.log(`[sms:skip] no phone/creds — user ${payload.userId}: ${payload.title}`);
+      return false;
+    }
+
+    try {
+      const auth = Buffer.from(`${sid}:${token}`).toString('base64');
+      const body = `LoLô Co-Living: ${payload.message}`;
+      const resp = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+        {
+          method: 'POST',
+          headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ From: from, To: to, Body: body }),
+        },
+      );
+      return resp.ok;
+    } catch (err) {
+      console.error(`[sms] failed to send to ${to}:`, err);
+      return false;
+    }
   }
 }
 

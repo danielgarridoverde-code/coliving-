@@ -10,7 +10,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -132,52 +131,52 @@ function EvaluationCard({ ev }: { ev: PropertyEvaluation }) {
   const roi = computeROI(ev, renovationCost);
 
   return (
-    <Card
-      className="cursor-pointer transition-shadow hover:shadow-md"
+    <div
+      style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', padding: 16, cursor: 'pointer', transition: 'box-shadow 0.2s', display: 'flex', flexDirection: 'column', gap: 12 }}
+      onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 24px rgba(0,0,0,.10)')}
+      onMouseLeave={e => (e.currentTarget.style.boxShadow = '0 2px 16px rgba(0,0,0,.06)')}
       onClick={() => router.push(`/admin/evaluations/${ev.id}`)}
     >
-      <CardContent className="p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="font-semibold leading-tight">{ev.name}</p>
-            {(ev.address || ev.city) && (
-              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                <MapPin className="h-3 w-3" />
-                {[ev.address, ev.city].filter(Boolean).join(', ')}
-              </p>
-            )}
-          </div>
-          <Badge variant={STATUS_VARIANT[ev.status]}>{STATUS_LABELS[ev.status]}</Badge>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold leading-tight">{ev.name}</p>
+          {(ev.address || ev.city) && (
+            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+              <MapPin className="h-3 w-3" />
+              {[ev.address, ev.city].filter(Boolean).join(', ')}
+            </p>
+          )}
         </div>
+        <Badge variant={STATUS_VARIANT[ev.status]}>{STATUS_LABELS[ev.status]}</Badge>
+      </div>
 
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <div>
+          <dt className="text-muted-foreground text-xs">Precio negociado</dt>
+          <dd className="font-medium">
+            {ev.negotiated_price ? formatMoney(ev.negotiated_price, 'CRC') : ev.asking_price ? formatMoney(ev.asking_price, 'CRC') : '—'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-xs">Remodelación</dt>
+          <dd>{renovationCost > 0 ? formatMoney(renovationCost, 'CRC') : '—'}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground text-xs">Cuartos</dt>
+          <dd>{ev.num_rooms}</dd>
+        </div>
+        {roi && (
           <div>
-            <dt className="text-muted-foreground text-xs">Precio negociado</dt>
-            <dd className="font-medium">
-              {ev.negotiated_price ? formatMoney(ev.negotiated_price, 'CRC') : ev.asking_price ? formatMoney(ev.asking_price, 'CRC') : '—'}
+            <dt className="text-muted-foreground text-xs flex items-center gap-1">
+              <TrendingUp className="h-3 w-3" /> Cap Rate
+            </dt>
+            <dd className="font-semibold" style={{ color: roi.verdict_color }}>
+              {roi.cap_rate.toFixed(1)}%
             </dd>
           </div>
-          <div>
-            <dt className="text-muted-foreground text-xs">Remodelación</dt>
-            <dd>{renovationCost > 0 ? formatMoney(renovationCost, 'CRC') : '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground text-xs">Cuartos</dt>
-            <dd>{ev.num_rooms}</dd>
-          </div>
-          {roi && (
-            <div>
-              <dt className="text-muted-foreground text-xs flex items-center gap-1">
-                <TrendingUp className="h-3 w-3" /> Cap Rate
-              </dt>
-              <dd className="font-semibold" style={{ color: roi.verdict_color }}>
-                {roi.cap_rate.toFixed(1)}%
-              </dd>
-            </div>
-          )}
-        </dl>
-      </CardContent>
-    </Card>
+        )}
+      </dl>
+    </div>
   );
 }
 

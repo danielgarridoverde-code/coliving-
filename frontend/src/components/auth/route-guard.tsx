@@ -32,7 +32,7 @@ export function RouteGuard({ allow, children }: RouteGuardProps) {
   }, [mounted, token, role, allow, router]);
 
   if (!mounted || !token) {
-    return <div style={{ minHeight: '100vh', background: '#F7F3EF' }} />;
+    return <div style={{ minHeight: '100vh', background: '#F8F6F2' }} />;
   }
 
   if (role && !allow.includes(role)) return null;

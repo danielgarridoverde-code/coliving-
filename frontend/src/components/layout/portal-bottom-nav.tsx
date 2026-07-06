@@ -33,7 +33,7 @@ export function PortalBottomNav() {
         background: 'rgba(255,255,255,0.96)',
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        borderTop: '0.5px solid rgba(31,58,95,0.08)',
+        borderTop: '0.5px solid rgba(0,0,0,0.08)',
       }}
     >
       <div className="flex h-[52px]">
@@ -75,7 +75,6 @@ export function PortalBottomNav() {
                     fontWeight: active ? 600 : 400,
                     color,
                     lineHeight: 1,
-                    fontFamily: 'Poppins, sans-serif',
                   }}
                 >
                   {label}

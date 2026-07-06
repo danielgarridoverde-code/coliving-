@@ -2,12 +2,12 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { LoloLogo } from '@/components/brand/lolo-logo';
+import { LoloLogoWink } from '@/components/brand/lolo-logo';
 import { apiClient } from '@/lib/api-client';
 
-const NAVY  = '#1F3A5F';
-const TEAL  = '#5BAA9D';
-const BEIGE = '#F7F3EF';
+const NAVY  = '#1D1D1F';
+const TEAL  = '#0071E3';
+const BEIGE = '#F8F6F2';
 const GRAY  = '#8FA0B0';
 const RED   = '#D94F3D';
 const GREEN = '#3DAA6E';
@@ -35,12 +35,12 @@ function Keypad({ onKey, onDelete }: { onKey: (k: string) => void; onDelete: () 
         k === '' ? <div key={i} /> :
         k === '⌫' ? (
           <button key={i} type="button" onClick={onDelete}
-            style={{ height: 52, borderRadius: 14, border: '1.5px solid rgba(31,58,95,.12)', background: '#fff', fontSize: 20, color: NAVY, cursor: 'pointer', fontFamily: 'Poppins, sans-serif' }}
+            style={{ height: 52, borderRadius: 14, border: '1.5px solid rgba(0,0,0,.12)', background: '#fff', fontSize: 20, color: NAVY, cursor: 'pointer' }}
             onMouseDown={e => (e.currentTarget.style.background = BEIGE)}
             onMouseUp={e => (e.currentTarget.style.background = '#fff')}>⌫</button>
         ) : (
           <button key={i} type="button" onClick={() => onKey(k)}
-            style={{ height: 52, borderRadius: 14, border: '1.5px solid rgba(31,58,95,.12)', background: '#fff', fontSize: 20, fontWeight: 600, color: NAVY, cursor: 'pointer', fontFamily: 'Poppins, sans-serif' }}
+            style={{ height: 52, borderRadius: 14, border: '1.5px solid rgba(0,0,0,.12)', background: '#fff', fontSize: 20, fontWeight: 600, color: NAVY, cursor: 'pointer' }}
             onMouseDown={e => (e.currentTarget.style.background = BEIGE)}
             onMouseUp={e => (e.currentTarget.style.background = '#fff')}>{k}</button>
         )
@@ -106,16 +106,16 @@ function RequestStep() {
             placeholder="juan@gmail.com"
             value={identifier}
             onChange={e => setIdentifier(e.target.value)}
-            style={{ width: '100%', height: 44, border: '1.5px solid rgba(31,58,95,.15)', borderRadius: 11, padding: '0 14px', fontSize: 14, color: NAVY, fontFamily: 'Poppins, sans-serif', outline: 'none', boxSizing: 'border-box' }}
+            style={{ width: '100%', height: 44, border: '1.5px solid rgba(0,0,0,.15)', borderRadius: 11, padding: '0 14px', fontSize: 14, color: NAVY, outline: 'none', boxSizing: 'border-box' }}
             onFocus={e => e.target.style.borderColor = TEAL}
-            onBlur={e => e.target.style.borderColor = 'rgba(31,58,95,.15)'}
+            onBlur={e => e.target.style.borderColor = 'rgba(0,0,0,.15)'}
           />
         </div>
 
         {error && <p style={{ fontSize: 12, color: RED, textAlign: 'center' }}>{error}</p>}
 
         <button type="submit" disabled={!identifier.trim() || loading}
-          style={{ width: '100%', height: 48, borderRadius: 13, background: identifier.trim() ? TEAL : 'rgba(91,170,157,.35)', color: '#fff', fontSize: 15, fontWeight: 600, border: 'none', cursor: identifier.trim() ? 'pointer' : 'not-allowed', fontFamily: 'Poppins, sans-serif' }}>
+          style={{ width: '100%', height: 48, borderRadius: 13, background: identifier.trim() ? TEAL : 'rgba(91,170,157,.35)', color: '#fff', fontSize: 15, fontWeight: 600, border: 'none', cursor: identifier.trim() ? 'pointer' : 'not-allowed' }}>
           {loading ? 'Enviando…' : 'Enviar enlace'}
         </button>
       </form>
@@ -183,7 +183,7 @@ function ResetStep({ token }: { token: string }) {
         <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, marginBottom: 8 }}>PIN actualizado</h2>
         <p style={{ fontSize: 13, color: GRAY, marginBottom: 20 }}>Ya puedes ingresar con tu nuevo PIN.</p>
         <a href="/login"
-          style={{ display: 'inline-block', height: 44, lineHeight: '44px', padding: '0 28px', borderRadius: 13, background: TEAL, color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', fontFamily: 'Poppins, sans-serif' }}>
+          style={{ display: 'inline-block', height: 44, lineHeight: '44px', padding: '0 28px', borderRadius: 13, background: TEAL, color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>
           Ir al login
         </a>
       </div>
@@ -216,12 +216,12 @@ function Inner() {
 // ── Page wrapper ──────────────────────────────────────────────────────────────
 export default function ResetPinPage() {
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', background: BEIGE, fontFamily: 'Poppins, sans-serif', alignItems: 'center', justifyContent: 'center', padding: '24px 16px' }}>
+    <div style={{ display: 'flex', minHeight: '100vh', background: BEIGE, alignItems: 'center', justifyContent: 'center', padding: '24px 16px' }}>
       <div style={{ width: '100%', maxWidth: 380 }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <LoloLogo width={100} />
+          <LoloLogoWink width={160} bg={BEIGE} />
         </div>
-        <div style={{ background: '#fff', borderRadius: 20, padding: '32px 28px', boxShadow: '0 4px 24px rgba(31,58,95,.09)', border: '1px solid rgba(31,58,95,.07)' }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: '32px 28px', boxShadow: '0 4px 24px rgba(0,0,0,.09)', border: '1px solid rgba(0,0,0,.07)' }}>
           <Suspense fallback={<div style={{ textAlign: 'center', color: GRAY }}>Cargando…</div>}>
             <Inner />
           </Suspense>

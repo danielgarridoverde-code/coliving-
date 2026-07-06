@@ -3,252 +3,349 @@
 @tailwind utilities;
 
 /* ══════════════════════════════════════════════════════════════
-   LoLô Design System — idéntico al demo HTML lolo-admin.html
+   LoLô Design System — Apple Design Directive 2026
+   Primary font: -apple-system / SF Pro Display.
+   Background: #FBFBFD (Apple near-white).
+   Color: monochromatic, #0071E3 CTA, #1D1D1F text.
    ══════════════════════════════════════════════════════════════ */
-
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
 *, *::before, *::after { box-sizing: border-box; }
 
 :root {
-  /* ── Paleta oficial LoLô ── */
+  /* ── LoLô brand (immutable) ── */
   --navy:      #1F3A5F;
   --teal:      #5BAA9D;
   --teal-d:    #3D8C81;
-  --teal-bg:   #EBF5F3;
+  --teal-bg:   rgba(91,170,157,.10);
   --terra:     #E07A5F;
   --terra-d:   #C05040;
-  --terra-bg:  #FDF0EC;
-  --beige:     #F7F3EF;
-  --beige-d:   #EDE8E3;
-  --white:     #FFFFFF;
+  --terra-bg:  rgba(224,122,95,.10);
 
-  /* Estados semánticos */
-  --green:     #3DAA6E;
-  --green-bg:  #E6F7EE;
-  --red:       #C05040;
-  --red-bg:    #FAEAE6;
-  --amber:     #C17E1A;
-  --amber-bg:  #FDF3E0;
+  /* ── Surface palette ── */
+  --apple-bg:       #FBFBFD;   /* Apple near-white */
+  --apple-surface:  #FFFFFF;   /* cards, sheets */
+  --apple-dark:     #1D1D1F;   /* Apple near-black */
+  --apple-gray:     #F5F5F7;   /* Apple secondary bg */
+  --apple-fill:     rgba(0,0,0,.04);
+  --apple-fill-2:   rgba(0,0,0,.08);
+  --apple-blue:     #0071E3;   /* Apple CTA blue — exact */
+  --trust-blue:     #0071E3;   /* Apple CTA blue */
+  --trust-blue-d:   #0077ED;   /* hover */
 
-  /* Jerarquía de texto */
-  --g1: #1F3A5F;
-  --g2: #4A5E73;
-  --g3: #7D94A8;
-  --g4: #B0C0CC;
+  /* ── Text hierarchy ── */
+  --label-1:   #1A1A1A;   /* near-black — body text, tables, data */
+  --label-2:   #4A5568;   /* dark gray — secondary text */
+  --label-3:   #8FA0B0;   /* LoLô gray — tertiary / hints */
+  --label-4:   #B8C8D8;   /* quaternary */
 
-  --border: rgba(31,58,95,.08);
-  --border-md: rgba(31,58,95,.14);
-  --shadow: 0 1px 3px rgba(31,58,95,.07);
-  --shadow-md: 0 4px 16px rgba(31,58,95,.10);
-  --shadow-lg: 0 8px 32px rgba(31,58,95,.14);
+  /* Legacy aliases */
+  --g1: #1D1D1F;
+  --g2: #6E6E73;
+  --g3: #AEAEB2;
+  --g4: #C7C7CC;
+  --beige: #F5F5F7;
+  --beige-d: #E8E8ED;
+  --white: #FFFFFF;
 
-  --radius: 14px;
+  /* ── Status ── */
+  --green:     #28A745;
+  --green-bg:  rgba(40,167,69,.10);
+  --red:       #D94F3D;
+  --red-bg:    rgba(217,79,61,.10);
+  --amber:     #FF9500;
+  --amber-bg:  rgba(255,149,0,.10);
 
-  /* shadcn compatibility */
-  --background: 30 33% 95%;
-  --foreground: 215 50% 25%;
-  --card: 0 0% 100%;
-  --card-foreground: 215 50% 25%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 215 50% 25%;
-  --primary: 170 32% 51%;
+  /* ── Borders (Apple — neutral, not navy-tinted) ── */
+  --border:     rgba(0,0,0,.07);
+  --border-md:  rgba(0,0,0,.12);
+  --border-nav: rgba(0,0,0,.12); /* hairline */
+
+  /* ── Shadows (Apple — pure neutral) ── */
+  --shadow:    0 1px 3px rgba(0,0,0,.06), 0 0 1px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.08), 0 1px 4px rgba(0,0,0,.04);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06);
+
+  /* ── Radius (Apple standard) ── */
+  --radius: 16px;
+
+  /* ── shadcn tokens ── */
+  --background: 240 6% 99%;          /* #FBFBFD Apple near-white */
+  --foreground:  0 0% 11%;           /* #1D1D1F Apple near-black */
+  --card:        0 0% 100%;
+  --card-foreground: 0 0% 11%;
+  --popover:     0 0% 100%;
+  --popover-foreground: 0 0% 11%;
+  --primary:     214 100% 44%;       /* #0071E3 Apple CTA blue */
   --primary-foreground: 0 0% 100%;
-  --secondary: 170 30% 93%;
-  --secondary-foreground: 215 50% 25%;
-  --muted: 30 20% 91%;
-  --muted-foreground: 215 20% 47%;
-  --accent: 13 63% 62%;
-  --accent-foreground: 0 0% 100%;
-  --destructive: 6 65% 45%;
+  --secondary:   240 5% 96%;
+  --secondary-foreground: 0 0% 12%;
+  --muted:       240 5% 96%;
+  --muted-foreground: 240 4% 46%;    /* #6E6E73 Apple secondary */
+  --accent:      240 5% 96%;
+  --accent-foreground: 0 0% 11%;
+  --destructive: 6 65% 54%;
   --destructive-foreground: 0 0% 100%;
-  --border-hsl: 215 30% 87%;
-  --input: 215 25% 90%;
-  --ring: 170 32% 51%;
+  --border-hsl:  240 6% 90%;
+  --input:       240 5% 96%;
+  --ring:        214 100% 44%;       /* Apple blue focus ring */
 }
 
+/* ── Base ────────────────────────────────────────────────────── */
 html { -webkit-text-size-adjust: 100%; }
 body {
-  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
-  background: var(--beige);
-  color: var(--navy);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+               "Helvetica Neue", Arial, sans-serif;
+  background: var(--apple-bg);
+  color: var(--label-1);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.016em;
 }
 
-/* ── CARD ── */
+/* ── Page entry animation ─────────────────────────────────────── */
+@keyframes apple-page-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.apple-page {
+  animation: apple-page-in 0.38s cubic-bezier(.25,.46,.45,.94) both;
+}
+
+/* ── Staggered list items ─────────────────────────────────────── */
+@keyframes apple-item-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.apple-item { animation: apple-item-in 0.32s cubic-bezier(.25,.46,.45,.94) both; }
+.apple-item:nth-child(1)  { animation-delay: .04s; }
+.apple-item:nth-child(2)  { animation-delay: .08s; }
+.apple-item:nth-child(3)  { animation-delay: .12s; }
+.apple-item:nth-child(4)  { animation-delay: .16s; }
+.apple-item:nth-child(5)  { animation-delay: .20s; }
+.apple-item:nth-child(6)  { animation-delay: .24s; }
+.apple-item:nth-child(7)  { animation-delay: .28s; }
+.apple-item:nth-child(8)  { animation-delay: .32s; }
+
+/* ── Frosted glass ────────────────────────────────────────────── */
+.glass {
+  background: rgba(255,255,255,.82);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+.glass-dark {
+  background: rgba(29,29,31,.88);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* ── CARD ─────────────────────────────────────────────────────── */
 .lolo-card {
-  background: #fff;
-  border-radius: 14px;
+  background: var(--apple-surface);
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+.lolo-card:hover {
+  box-shadow: var(--shadow-md);
 }
 
-/* ── BADGE ── */
+/* ── BADGE ────────────────────────────────────────────────────── */
 .lolo-badge {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  letter-spacing: .01em;
 }
 
-/* ── BUTTONS ── */
+/* ── BUTTONS ──────────────────────────────────────────────────── */
 .lolo-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 9px;
-  font-size: 12px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 980px;   /* Apple pill */
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   border: none;
-  font-family: 'Poppins', sans-serif;
-  transition: all .12s;
+  font-family: inherit;
+  transition: transform .14s cubic-bezier(.25,.46,.45,.94),
+              background .14s ease,
+              box-shadow .14s ease;
   white-space: nowrap;
+  -webkit-font-smoothing: antialiased;
 }
-.lolo-btn-primary { background: var(--teal); color: #fff; }
-.lolo-btn-primary:hover { background: var(--teal-d); }
-.lolo-btn-outline { background: #fff; color: var(--navy); border: 1px solid rgba(31,58,95,.15); }
-.lolo-btn-outline:hover { background: var(--beige); }
-.lolo-btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid rgba(192,80,64,.2); }
-.lolo-btn-danger:hover { background: #f0d8d4; }
-.lolo-btn-ghost { background: transparent; color: var(--g2); border: none; }
-.lolo-btn-ghost:hover { background: var(--beige-d); }
+.lolo-btn:active { transform: scale(0.97); }
 
-/* ── PAGE HEADER ── */
+/* ONE primary color — Apple blue #0071E3 — used everywhere */
+.lolo-btn-primary  { background: #0071E3; color: #fff; }
+.lolo-btn-primary:hover { background: #0077ED; box-shadow: 0 2px 12px rgba(0,113,227,.35); }
+.lolo-btn-blue     { background: #0071E3; color: #fff; }
+.lolo-btn-blue:hover { background: #0077ED; box-shadow: 0 2px 12px rgba(0,113,227,.35); }
+.lolo-btn-dark     { background: #1D1D1F; color: #fff; }
+.lolo-btn-dark:hover { background: #3A3A3C; box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+.lolo-btn-outline  { background: transparent; color: var(--label-1); border: 1.5px solid rgba(0,0,0,.12); }
+.lolo-btn-outline:hover { background: var(--apple-fill); border-color: rgba(0,0,0,.2); }
+.lolo-btn-danger   { background: var(--red-bg); color: var(--red); }
+.lolo-btn-danger:hover { background: rgba(217,79,61,.15); }
+.lolo-btn-ghost    { background: transparent; color: var(--label-2); }
+.lolo-btn-ghost:hover { background: var(--apple-fill); }
+
+/* ── FILTER PILLS — used by EVERY page with filters ──────────── */
+.lolo-filter-pill {
+  display: inline-flex; align-items: center;
+  height: 34px; padding: 0 16px;
+  border-radius: 999px; border: 1.5px solid rgba(0,0,0,.10);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  background: transparent; color: var(--label-2);
+  font-family: inherit; white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.lolo-filter-pill:hover {
+  background: var(--apple-fill-2);
+  border-color: rgba(0,0,0,.18);
+  color: var(--label-1);
+}
+.lolo-filter-pill.active,
+.lolo-filter-pill[data-active="true"] {
+  background: #1D1D1F;
+  border-color: #1D1D1F;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+/* ── PAGE HEADER ──────────────────────────────────────────────── */
 .lolo-ph {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 20px;
 }
 .lolo-ph-title {
-  font-size: 16px;
+  font-size: 24px;
   font-weight: 700;
-  color: var(--navy);
-  letter-spacing: -.2px;
+  color: #1D1D1F;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
 }
 .lolo-ph-sub {
-  font-size: 11.5px;
-  color: var(--g3);
-  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+  margin-top: 3px;
+  letter-spacing: .01em;
 }
 
-/* ── SECTION LABEL ── */
+/* ── SECTION LABEL ────────────────────────────────────────────── */
 .lolo-section-label {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--g3);
-  margin-bottom: 10px;
+  letter-spacing: .09em;
+  color: var(--label-2);
+  margin-bottom: 12px;
 }
 
-/* ── KPI ROW ── */
+/* ── KPI ROW ──────────────────────────────────────────────────── */
 .lolo-kpi-row {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 .lolo-kpi {
-  padding: 14px 16px;
+  padding: 16px 18px;
+  background: var(--apple-surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
 }
 .lolo-kpi-label {
   font-size: 11px;
   font-weight: 600;
-  color: var(--g3);
+  color: var(--label-2);
   text-transform: uppercase;
   letter-spacing: .07em;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 .lolo-kpi-value {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
-  color: var(--navy);
-  letter-spacing: -.5px;
+  color: var(--label-1);
+  letter-spacing: -0.6px;
   line-height: 1.1;
 }
 .lolo-kpi-sub {
   font-size: 11px;
-  color: var(--g3);
-  margin-top: 3px;
+  color: var(--label-3);
+  margin-top: 4px;
 }
 
-/* ── ALERTS ROW ── */
+/* ── ALERTS ROW ───────────────────────────────────────────────── */
 .lolo-alerts {
   display: flex;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .lolo-alert {
   flex: 1;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
   cursor: pointer;
   text-decoration: none;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
+.lolo-alert:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .lolo-alert-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 32px; height: 32px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
 
-/* ── PANELS ── */
+/* ── PANELS ───────────────────────────────────────────────────── */
 .lolo-panels {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 12px;
+  gap: 14px;
 }
 .lolo-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 11px 15px;
-  border-bottom: 1px solid rgba(31,58,95,.06);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
 }
 .lolo-panel-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--navy);
+  color: var(--label-1);
 }
 .lolo-panel-link {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  color: var(--teal);
+  color: #0071E3;
   text-decoration: none;
 }
 .lolo-panel-row {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 9px 15px;
-  border-bottom: .5px solid rgba(31,58,95,.05);
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  border-bottom: .5px solid rgba(0,0,0,.04);
   cursor: pointer;
   transition: background .12s;
   text-decoration: none;
 }
 .lolo-panel-row:last-child { border-bottom: none; }
-.lolo-panel-row:hover { background: var(--beige); }
-.lolo-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
+.lolo-panel-row:hover { background: rgba(0,0,0,.025); }
+.lolo-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
 
-/* ── PROPERTY CARD METRICS ── */
+/* ── PROPERTY CARD METRICS ────────────────────────────────────── */
 .lolo-prop-metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -264,109 +361,284 @@ body {
   display: block;
 }
 .lolo-prop-metric:last-child { border-right: none; }
-.lolo-prop-metric:hover { background: var(--beige); }
-.lolo-prop-metric-val {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--navy);
-}
-.lolo-prop-metric-sub {
-  font-size: 9.5px;
-  color: var(--g3);
-  margin-top: 2px;
-}
+.lolo-prop-metric:hover { background: rgba(0,0,0,.025); }
+.lolo-prop-metric-val { font-size: 18px; font-weight: 700; color: var(--label-1); }
+.lolo-prop-metric-sub { font-size: 10px; color: var(--label-3); margin-top: 2px; }
 
-/* ── TABLE ── */
+/* ── TABLE ────────────────────────────────────────────────────── */
 .lolo-table { width: 100%; border-collapse: collapse; }
 .lolo-table th {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .07em;
-  color: var(--g3);
+  color: var(--label-2);
   padding: 10px 14px;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
 .lolo-table td {
-  font-size: 12.5px;
-  color: var(--navy);
+  font-size: 13px;
+  color: var(--label-1);
   padding: 11px 14px;
-  border-bottom: .5px solid rgba(31,58,95,.05);
+  border-bottom: .5px solid rgba(0,0,0,.04);
 }
 .lolo-table tr:last-child td { border-bottom: none; }
-.lolo-table tr:hover td { background: rgba(247,243,239,.7); }
+.lolo-table tr:hover td { background: rgba(0,0,0,.018); }
 
-/* ── FORM ── */
+/* ── FORM ─────────────────────────────────────────────────────── */
 .lolo-form-label {
   font-size: 11px;
   font-weight: 700;
-  color: var(--g3);
+  color: var(--label-2);
   text-transform: uppercase;
   letter-spacing: .07em;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   display: block;
 }
 .lolo-form-input {
   width: 100%;
-  height: 38px;
-  border: 1.5px solid rgba(31,58,95,.15);
-  border-radius: 9px;
-  padding: 0 12px;
-  font-size: 13px;
-  color: var(--navy);
-  font-family: 'Poppins', sans-serif;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--label-1);
+  font-family: inherit;
   outline: none;
-  background: #fff;
-  transition: border-color .15s;
+  background: var(--apple-fill);
+  transition: background .15s, box-shadow .15s;
 }
-.lolo-form-input:focus { border-color: var(--teal); }
+.lolo-form-input:focus {
+  background: var(--apple-surface);
+  box-shadow: 0 0 0 3px rgba(0,113,227,.20), 0 1px 4px rgba(0,0,0,.06);
+}
 
-/* ── SHIMMER SKELETON ── */
+/* ── SHIMMER SKELETON ─────────────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
   100% { background-position:  200% 0; }
 }
 .animate-shimmer {
-  background: linear-gradient(90deg, #EDE8E3 25%, #E5DFD9 50%, #EDE8E3 75%);
+  background: linear-gradient(90deg, #F2F2F7 25%, #E8E8ED 50%, #F2F2F7 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.5s linear infinite;
+  animation: shimmer 1.6s linear infinite;
   border-radius: 8px;
 }
 
-/* ── ROW SEPARATOR ── */
+/* ── ROW SEPARATOR ────────────────────────────────────────────── */
 .lolo-row-sep { position: relative; }
 .lolo-row-sep:not(:last-child)::after {
   content: '';
   position: absolute;
-  bottom: 0; left: 56px; right: 0;
-  height: 1px;
-  background: rgba(31,58,95,.06);
+  bottom: 0; left: 52px; right: 0;
+  height: .5px;
+  background: rgba(0,0,0,.06);
 }
 
-/* ── SCROLLBAR ── */
-::-webkit-scrollbar { width: 6px; height: 6px; }
+/* ── SCROLLBAR ────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(31,58,95,.15); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(31,58,95,.25); }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,.12); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.20); }
 
-/* ── FOCUS ── */
-:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+/* ── FOCUS ────────────────────────────────────────────────────── */
+:focus-visible { outline: 2px solid rgba(0,0,0,.35); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 
-/* ── SHADCN BORDER COMPAT ── */
-* { border-color: rgba(31,58,95,.08); }
+/* ── SHADCN BORDER COMPAT ─────────────────────────────────────── */
+* { border-color: rgba(0,0,0,.07); }
 
-/* ── TAILWIND LOLO SHORTCUTS ── */
+/* ── TAILWIND LOLO SHORTCUTS ──────────────────────────────────── */
 .shadow-lolo-sm  { box-shadow: var(--shadow); }
 .shadow-lolo-md  { box-shadow: var(--shadow-md); }
 .shadow-lolo-lg  { box-shadow: var(--shadow-lg); }
 
-/* ── iOS PORTAL UTILITIES ── */
+/* ── iOS PORTAL UTILITIES ─────────────────────────────────────── */
 .ios-scroll {
   -webkit-overflow-scrolling: touch;
   overflow-y: auto;
 }
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   APPLE MOTION SYSTEM — v2 (2026-07-05)
+   Todas las animaciones son puramente visuales.
+   Misma filosofía que apple.com: sutil, rápido, con propósito.
+   ══════════════════════════════════════════════════════════════ */
+
+/* ── Card hover lift (Apple-style) ──────────────────────────── */
+.lolo-card {
+  transition: box-shadow .22s cubic-bezier(.25,.46,.45,.94),
+              transform  .22s cubic-bezier(.25,.46,.45,.94) !important;
+  will-change: transform, box-shadow;
+}
+.lolo-card:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.05) !important;
+}
+
+/* ── KPI card hover ──────────────────────────────────────────── */
+.lolo-kpi {
+  transition: box-shadow .22s cubic-bezier(.25,.46,.45,.94),
+              transform  .22s cubic-bezier(.25,.46,.45,.94);
+  will-change: transform;
+  cursor: default;
+}
+.lolo-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,.09), 0 1px 3px rgba(0,0,0,.04);
+}
+
+/* ── Interactive row hover ───────────────────────────────────── */
+.lolo-panel-row,
+.lolo-table tr,
+.lolo-prop-metric {
+  transition: background .12s cubic-bezier(.25,.46,.45,.94);
+}
+
+/* ── Smooth focus ring (Apple-style) ────────────────────────── */
+.lolo-form-input:focus {
+  background: var(--apple-surface) !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.12), 0 1px 4px rgba(0,0,0,.06) !important;
+  transition: box-shadow .18s cubic-bezier(.25,.46,.45,.94),
+              background .18s ease !important;
+}
+
+/* ── Button press feedback ───────────────────────────────────── */
+.lolo-btn {
+  transition: transform .12s cubic-bezier(.34,1.56,.64,1),
+              background .14s ease,
+              box-shadow .14s ease,
+              opacity    .14s ease !important;
+}
+.lolo-btn:hover { transform: scale(1.015); }
+.lolo-btn:active { transform: scale(0.96) !important; }
+
+/* ── Link hover (Apple nav style) ───────────────────────────── */
+.lolo-link {
+  position: relative;
+  text-decoration: none;
+  transition: opacity .12s ease;
+}
+.lolo-link::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .2s cubic-bezier(.25,.46,.45,.94);
+}
+.lolo-link:hover::after { transform: scaleX(1); }
+.lolo-link:hover { opacity: 0.75; }
+
+/* ── Alert / action card hover ───────────────────────────────── */
+.lolo-alert {
+  transition: transform .2s cubic-bezier(.25,.46,.45,.94),
+              box-shadow .2s cubic-bezier(.25,.46,.45,.94) !important;
+}
+.lolo-alert:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.10) !important;
+}
+
+/* ── Sidebar nav item spring (Apple left-indicator) ─────────── */
+.lolo-nav-item {
+  transition: background .15s cubic-bezier(.25,.46,.45,.94),
+              color      .15s cubic-bezier(.25,.46,.45,.94),
+              border-color .15s cubic-bezier(.25,.46,.45,.94);
+}
+
+/* ── Page section reveal ─────────────────────────────────────── */
+@keyframes lolo-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.lolo-reveal {
+  animation: lolo-reveal 0.36s cubic-bezier(.25,.46,.45,.94) both;
+}
+.lolo-reveal-1 { animation-delay: .04s; }
+.lolo-reveal-2 { animation-delay: .09s; }
+.lolo-reveal-3 { animation-delay: .14s; }
+.lolo-reveal-4 { animation-delay: .19s; }
+.lolo-reveal-5 { animation-delay: .24s; }
+.lolo-reveal-6 { animation-delay: .29s; }
+
+/* ── Bottom sheet / modal slide-up (portal) ──────────────────── */
+@keyframes lolo-sheet-up {
+  from { opacity: 0; transform: translateY(24px) scale(0.99); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.lolo-sheet {
+  animation: lolo-sheet-up 0.3s cubic-bezier(.32,.72,0,1) both;
+}
+
+/* ── Fade in (generic) ───────────────────────────────────────── */
+@keyframes lolo-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.lolo-fade { animation: lolo-fade 0.24s ease both; }
+
+/* ── Pulse badge (live indicator) ───────────────────────────── */
+@keyframes lolo-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.55; transform: scale(0.9); }
+}
+.lolo-pulse { animation: lolo-pulse 2s ease-in-out infinite; }
+
+/* ── Table row appear (stagger via JS/motion) ────────────────── */
+.lolo-row-appear {
+  animation: lolo-reveal 0.28s cubic-bezier(.25,.46,.45,.94) both;
+}
+
+/* ── Smooth image scale hover ────────────────────────────────── */
+.lolo-img-hover {
+  overflow: hidden;
+}
+.lolo-img-hover img,
+.lolo-img-hover [data-img] {
+  transition: transform .4s cubic-bezier(.25,.46,.45,.94);
+}
+.lolo-img-hover:hover img,
+.lolo-img-hover:hover [data-img] {
+  transform: scale(1.03);
+}
+
+/* ── Logo wink — ceja + ojo coordinados ─────────────────────── */
+@keyframes lolo-png-lid {
+  0%,  78% { transform: scaleY(0); }
+  84%      { transform: scaleY(1); }
+  92%      { transform: scaleY(1); }
+  97%      { transform: scaleY(0); }
+  100%     { transform: scaleY(0); }
+}
+@keyframes lolo-png-brow {
+  0%,  76% { transform: translateY(0); }
+  84%      { transform: translateY(var(--lolo-brow-travel, 10px)); }
+  92%      { transform: translateY(var(--lolo-brow-travel, 10px)); }
+  98%      { transform: translateY(0); }
+  100%     { transform: translateY(0); }
+}
+.lolo-png-lid {
+  transform-origin: top center;
+  animation: lolo-png-lid 4.5s cubic-bezier(.45,0,.55,1) infinite;
+}
+.lolo-png-brow {
+  animation: lolo-png-brow 4.5s cubic-bezier(.45,0,.55,1) infinite;
+}
+
+/* ── Top bar scroll effect (glass intensifies) ───────────────── */
+.lolo-topbar-scrolled {
+  background: rgba(255,255,255,.92) !important;
+  box-shadow: 0 0.5px 0 rgba(0,0,0,.12) !important;
+  backdrop-filter: blur(28px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
 }

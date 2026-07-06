@@ -4,6 +4,7 @@ import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
 import { CreateContractDto } from './dto/create-contract.dto';
+import { EmailService } from '../../common/email/email.service';
 
 @Injectable()
 export class LeasingService {
@@ -11,6 +12,7 @@ export class LeasingService {
     private readonly db: DatabaseService,
     private readonly tenant: TenantContext,
     private readonly bus: DomainEventBus,
+    private readonly email: EmailService,
   ) {}
 
   async create(dto: CreateContractDto) {
@@ -49,6 +51,33 @@ export class LeasingService {
         [contractId],
       );
       const contract = rows[0];
+
+      // Fetch resident email + name for notification
+      const { rows: resRows } = await client.query(
+        `SELECT u.email, u.first_name, u.last_name
+           FROM contracts c
+           JOIN residents r ON r.id = c.resident_id
+           JOIN users u ON u.id = r.user_id
+          WHERE c.id=$1`,
+        [contractId],
+      );
+      const portalUrl = process.env.FRONTEND_URL ?? 'https://lolocoliving.com';
+      if (resRows[0]?.email) {
+        const name = [resRows[0].first_name, resRows[0].last_name].filter(Boolean).join(' ') || 'Residente';
+        this.email.send({
+          to: resRows[0].email,
+          subject: `Tu contrato está listo para firmar — LoLô Co-Living`,
+          html: this.email.contractSentHtml({
+            name,
+            contractNumber: contract.contract_number ?? contractId.slice(0, 8),
+            startDate: new Date(contract.start_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+            endDate: new Date(contract.end_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+            rent: `$${Number(contract.monthly_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+            portalUrl: `${portalUrl}/portal/contrato`,
+          }),
+        }).catch(() => {/* non-blocking */});
+      }
+
       await this.bus.publish(
         DomainEvent.CONTRACT_SENT,
         this.tenant.companyId,
@@ -60,11 +89,11 @@ export class LeasingService {
     });
   }
 
-  async sign(contractId: string, signer: string) {
+  async sign(contractId: string, signer: string, signerIp = 'unknown', signerUserAgent = 'unknown', consentGivenAt?: string) {
     return this.db.withTenantClient(async (client) => {
       if (this.tenant.role === 'RESIDENT') {
         const { rows: ownerRows } = await client.query(
-          `SELECT r.user_id FROM contracts c JOIN residents r ON r.id = c.resident_id WHERE c.id=$1`,
+          `SELECT r.user_id, u.email FROM contracts c JOIN residents r ON r.id = c.resident_id JOIN users u ON u.id = r.user_id WHERE c.id=$1`,
           [contractId],
         );
         if (ownerRows[0]?.user_id !== this.tenant.userId) {
@@ -72,18 +101,69 @@ export class LeasingService {
         }
       }
 
+      // Get signer email from user record
+      const { rows: userRows } = await client.query(
+        `SELECT u.email, u.first_name, u.last_name FROM users u WHERE u.id=$1`,
+        [this.tenant.userId],
+      );
+      const signerEmail = userRows[0]?.email ?? signer;
+      const firstName = userRows[0]?.first_name ?? '';
+      const lastName = userRows[0]?.last_name ?? '';
+
       const { rows } = await client.query(
-        `UPDATE contracts SET status='SIGNED', signed_at=now() WHERE id=$1 RETURNING *`,
-        [contractId],
+        `UPDATE contracts SET status='SIGNED', signed_at=now(),
+           signer_email=$2, signer_ip=$3, signer_user_agent=$4,
+           consent_given_at=COALESCE($5::timestamptz, now())
+         WHERE id=$1 RETURNING *`,
+        [contractId, signerEmail, signerIp, signerUserAgent, consentGivenAt ?? null],
       );
       const contract = rows[0];
+
       await this.bus.publish(
         DomainEvent.CONTRACT_SIGNED,
         this.tenant.companyId,
         { user_id: this.tenant.userId, role: this.tenant.role },
         { contract_id: contract.id },
-        { signed_at: contract.signed_at, signer },
+        { signed_at: contract.signed_at, signer, signer_email: signerEmail, signer_ip: signerIp },
       );
+
+      // Email confirmation to resident + admin
+      const portalUrl = process.env.FRONTEND_URL ?? 'https://lolocoliving.com';
+      const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@lolocoliving.com';
+      const fullName = [firstName, lastName].filter(Boolean).join(' ') || signer;
+
+      this.email.send({
+        to: signerEmail,
+        subject: `Contrato ${contract.contract_number ?? ''} firmado — LoLô Co-Living`,
+        html: this.email.contractSignedResidentHtml({
+          name: fullName,
+          contractNumber: contract.contract_number ?? contractId.slice(0, 8),
+          startDate: new Date(contract.start_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+          endDate: new Date(contract.end_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+          rent: `$${Number(contract.monthly_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+          signedAt: new Date(contract.signed_at).toLocaleString('es-MX', { dateStyle: 'full', timeStyle: 'short' }),
+          signerIp,
+          portalUrl,
+        }),
+      }).catch(() => {/* non-blocking */});
+
+      this.email.send({
+        to: adminEmail,
+        subject: `Contrato ${contract.contract_number ?? ''} firmado por ${fullName}`,
+        html: this.email.contractSignedAdminHtml({
+          residentName: fullName,
+          residentEmail: signerEmail,
+          contractNumber: contract.contract_number ?? contractId.slice(0, 8),
+          startDate: new Date(contract.start_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+          endDate: new Date(contract.end_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+          rent: `$${Number(contract.monthly_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+          signedAt: new Date(contract.signed_at).toLocaleString('es-MX', { dateStyle: 'full', timeStyle: 'short' }),
+          signerIp,
+          signerUserAgent,
+          adminUrl: `${portalUrl}/admin/contracts/${contractId}`,
+        }),
+      }).catch(() => {/* non-blocking */});
+
       return contract;
     });
   }

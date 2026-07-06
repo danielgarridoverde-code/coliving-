@@ -11,8 +11,8 @@ import type { NotificationItem } from '@/types/system';
 const PRIORITY_DOT: Record<string, string> = {
   CRITICAL: '#FF3B30',
   HIGH: '#FF9500',
-  MEDIUM: '#007AFF',
-  LOW: '#8E8E93',
+  MEDIUM: '#0071E3',
+  LOW: '#8FA0B0',
 };
 
 function NotificationCard({ n }: { n: NotificationItem }) {
@@ -28,12 +28,12 @@ function NotificationCard({ n }: { n: NotificationItem }) {
     >
       <div className="relative mt-0.5 flex-shrink-0">
         <div className="flex h-9 w-9 items-center justify-center rounded-full" style={{ background: '#F2F2F7' }}>
-          <Bell className="h-4 w-4" style={{ color: '#636366' }} />
+          <Bell className="h-4 w-4" style={{ color: '#5F7488' }} />
         </div>
         {isUnread && (
           <span
             className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white"
-            style={{ background: PRIORITY_DOT[n.priority] ?? '#007AFF' }}
+            style={{ background: PRIORITY_DOT[n.priority] ?? '#0071E3' }}
           />
         )}
       </div>
@@ -49,7 +49,7 @@ function NotificationCard({ n }: { n: NotificationItem }) {
         {isUnread && (
           <button
             className="mt-2 text-[13px] font-semibold"
-            style={{ color: '#007AFF' }}
+            style={{ color: '#0071E3' }}
             disabled={markRead.isPending}
             onClick={() => markRead.mutate(n.id)}
           >
@@ -78,8 +78,8 @@ export default function PortalNotificationsPage() {
             className="rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors"
             style={
               filter === f
-                ? { background: '#007AFF', color: '#fff' }
-                : { background: '#F2F2F7', color: '#636366' }
+                ? { background: '#0071E3', color: '#fff' }
+                : { background: '#F2F2F7', color: '#5F7488' }
             }
           >
             {f === 'ALL' ? 'Todas' : 'Sin leer'}

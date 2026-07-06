@@ -42,4 +42,6 @@ export const usersApi = {
   create: (input: CreateUserInput) => apiClient.post<User>('/users', input),
   setStatus: (id: string, status: string) => apiClient.patch<{ id: string; status: string }>(`/users/${id}/status`, { status }),
   listSessions: (id: string) => apiClient.get<UserSession[]>(`/users/${id}/sessions`),
+  generateClaimToken: (userId: string) =>
+    apiClient.post<{ token: string; claim_url: string; email_sent: boolean }>(`/users/${userId}/claim-token`, {}),
 };

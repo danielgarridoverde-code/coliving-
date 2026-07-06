@@ -40,9 +40,13 @@ export interface ResidentVisit {
   vehicle?: string | null;
   plate?: string | null;
   scheduled_at: string;
+  scheduled_end_at?: string | null;
+  approved_at?: string | null;
+  rejected_at?: string | null;
+  rejected_reason?: string | null;
   checkin_at?: string | null;
   checkout_at?: string | null;
-  status: 'REGISTERED' | 'ARRIVED' | 'DEPARTED' | 'CANCELLED' | string;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'REGISTERED' | 'ARRIVED' | 'DEPARTED' | 'CANCELLED' | string;
   first_name?: string | null;
   last_name?: string | null;
   room_name?: string | null;

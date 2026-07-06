@@ -7,6 +7,7 @@ import {
   ArrowLeft, Ruler, Users, TrendingUp, Package, Wrench,
   Plus, Loader2, Check, X, Edit3, Ticket, ExternalLink,
   ChevronRight, DollarSign, Clock, Trash2,
+  ShieldCheck, Send, CheckCircle, Utensils, Wind, Car, Dumbbell,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,8 @@ import {
 import { useTickets, useCreateTicket, useCreateMaintenanceOrder, useCompleteMaintenanceOrder } from '@/features/operations/hooks';
 import { useUpdateContract, useRenewalProcess, useSetRenewalDecision } from '@/features/contracts/hooks';
 import { useResidentSearch } from '@/features/residents/hooks';
+import { useResidentResourceAccess, useUpdateResidentResourceAccess } from '@/features/shared-resources/hooks';
+import { useGenerateClaimToken } from '@/features/users/hooks';
 import { EditRoomDialog } from './edit-room-dialog';
 import type { RoomInventoryItem } from '@/features/properties/api';
 
@@ -42,11 +45,11 @@ const CHECKLIST: {
 ];
 
 const CONDITIONS: { value: RoomInventoryItem['condition']; label: string; color: string }[] = [
-  { value: 'NEW',     label: 'Nuevo',   color: '#007AFF' },
-  { value: 'GOOD',    label: 'Bueno',   color: '#34C759' },
+  { value: 'NEW',     label: 'Nuevo',   color: '#1D1D1F' },
+  { value: 'GOOD',    label: 'Bueno',   color: '#3DAA6E' },
   { value: 'FAIR',    label: 'Regular', color: '#FF9500' },
   { value: 'POOR',    label: 'Malo',    color: '#FF3B30' },
-  { value: 'DAMAGED', label: 'Dañado',  color: '#8E8E93' },
+  { value: 'DAMAGED', label: 'Dañado',  color: '#8FA0B0' },
 ];
 
 // Categorías de mantenimiento FÍSICO de habitación (excluyen quejas operacionales: cocina, basura, etc.)
@@ -58,7 +61,7 @@ const TICKET_CAT_LABELS: Record<string, string> = {
   STRUCTURAL: 'Estructura / Pintura', CLEANING: 'Limpieza profunda', OTHER: 'Otro',
 };
 const PRIORITY_LABELS: Record<string, string> = { LOW: 'Baja', MEDIUM: 'Media', HIGH: 'Alta', URGENT: 'Urgente' };
-const PRIORITY_COLOR: Record<string, string> = { LOW: '#34C759', MEDIUM: '#007AFF', HIGH: '#FF9500', URGENT: '#FF3B30' };
+const PRIORITY_COLOR: Record<string, string> = { LOW: '#3DAA6E', MEDIUM: '#1D1D1F', HIGH: '#FF9500', URGENT: '#FF3B30' };
 
 const MONTH_NAMES_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 
@@ -185,8 +188,8 @@ function InventarioTab({ roomId }: { roomId: string }) {
             disabled={addItem.isPending || deleteItem.isPending}
             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-2 transition-all"
             style={{
-              borderColor: isChecked ? '#34C759' : isPending ? '#007AFF' : '#D1D1D6',
-              background: isChecked ? '#34C759' : isPending ? 'rgba(0,122,255,0.1)' : 'transparent',
+              borderColor: isChecked ? '#3DAA6E' : isPending ? '#1D1D1F' : '#D1D1D6',
+              background: isChecked ? '#3DAA6E' : isPending ? 'rgba(0,122,255,0.1)' : 'transparent',
             }}
           >
             {isChecked && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
@@ -262,8 +265,8 @@ function InventarioTab({ roomId }: { roomId: string }) {
                 <button key={c.value} onClick={() => setPending(p => ({ ...p, [name]: { ...p[name]!, condition: c.value } }))}
                   className="text-xs font-medium px-2 py-0.5 rounded-full transition-all"
                   style={{
-                    color: pf.condition === c.value ? c.color : '#8E8E93',
-                    background: pf.condition === c.value ? `${c.color}18` : '#F2F2F7',
+                    color: pf.condition === c.value ? c.color : '#8FA0B0',
+                    background: pf.condition === c.value ? `${c.color}18` : '#F8F6F2',
                     fontWeight: pf.condition === c.value ? 700 : 400,
                   }}>
                   {c.label}
@@ -273,7 +276,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
             <div className="flex gap-2">
               <button onClick={() => confirmAdd(name, category)} disabled={addItem.isPending}
                 className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                style={{ background: '#34C759', color: '#fff' }}>
+                style={{ background: '#3DAA6E', color: '#fff' }}>
                 {addItem.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
                 Confirmar
               </button>
@@ -309,8 +312,8 @@ function InventarioTab({ roomId }: { roomId: string }) {
                 <button key={c.value} onClick={() => setEditing(ed => ({ ...ed, [existing.id]: { ...ed[existing.id]!, condition: c.value } }))}
                   className="text-xs font-medium px-2 py-0.5 rounded-full transition-all"
                   style={{
-                    color: ef.condition === c.value ? c.color : '#8E8E93',
-                    background: ef.condition === c.value ? `${c.color}18` : '#F2F2F7',
+                    color: ef.condition === c.value ? c.color : '#8FA0B0',
+                    background: ef.condition === c.value ? `${c.color}18` : '#F8F6F2',
                     fontWeight: ef.condition === c.value ? 700 : 400,
                   }}>
                   {c.label}
@@ -320,7 +323,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
             <div className="flex gap-2">
               <button onClick={() => confirmEdit(existing)} disabled={updateItem.isPending}
                 className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                style={{ background: '#007AFF', color: '#fff' }}>
+                style={{ background: '#0071E3', color: '#fff' }}>
                 {updateItem.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
                 Guardar
               </button>
@@ -389,7 +392,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
             {CONDITIONS.map(c => (
               <button key={c.value} onClick={() => setCustomForm(f => ({ ...f, condition: c.value }))}
                 className="text-xs font-medium px-2 py-0.5 rounded-full"
-                style={{ color: customForm.condition === c.value ? c.color : '#8E8E93', background: customForm.condition === c.value ? `${c.color}18` : '#F2F2F7', fontWeight: customForm.condition === c.value ? 700 : 400 }}>
+                style={{ color: customForm.condition === c.value ? c.color : '#8FA0B0', background: customForm.condition === c.value ? `${c.color}18` : '#F8F6F2', fontWeight: customForm.condition === c.value ? 700 : 400 }}>
                 {c.label}
               </button>
             ))}
@@ -397,7 +400,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
           <div className="flex gap-2">
             <button onClick={handleCustomAdd} disabled={addItem.isPending || !customForm.name.trim()}
               className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg"
-              style={{ background: '#007AFF', color: '#fff' }}>
+              style={{ background: '#0071E3', color: '#fff' }}>
               <Check className="h-3 w-3" /> Agregar
             </button>
             <button onClick={() => setAddingCustom(false)}
@@ -431,7 +434,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
                 <div key={item.id} className={idx > 0 ? 'border-t' : ''} style={{ borderColor: 'rgba(0,0,0,0.05)' }}>
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: '#F8FFFA' }}>
                     <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border-2"
-                      style={{ borderColor: '#34C759', background: '#34C759' }}>
+                      style={{ borderColor: '#3DAA6E', background: '#3DAA6E' }}>
                       <Check className="h-3 w-3 text-white" strokeWidth={3} />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -476,7 +479,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
                         {CONDITIONS.map(c => (
                           <button key={c.value} onClick={() => setEditing(ed => ({ ...ed, [item.id]: { ...ed[item.id]!, condition: c.value } }))}
                             className="text-xs font-medium px-2 py-0.5 rounded-full"
-                            style={{ color: ef.condition === c.value ? c.color : '#8E8E93', background: ef.condition === c.value ? `${c.color}18` : '#F2F2F7', fontWeight: ef.condition === c.value ? 700 : 400 }}>
+                            style={{ color: ef.condition === c.value ? c.color : '#8FA0B0', background: ef.condition === c.value ? `${c.color}18` : '#F8F6F2', fontWeight: ef.condition === c.value ? 700 : 400 }}>
                             {c.label}
                           </button>
                         ))}
@@ -484,7 +487,7 @@ function InventarioTab({ roomId }: { roomId: string }) {
                       <div className="flex gap-2">
                         <button onClick={() => confirmEdit(item)} disabled={updateItem.isPending}
                           className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg"
-                          style={{ background: '#007AFF', color: '#fff' }}>
+                          style={{ background: '#0071E3', color: '#fff' }}>
                           <Check className="h-3 w-3" /> Guardar
                         </button>
                         <button onClick={() => handleUncheck(item)}
@@ -562,7 +565,7 @@ function MantenimientoTab({ roomId, propertyId }: { roomId: string; propertyId: 
 
       {/* New ticket form */}
       {showForm && (
-        <div className="rounded-[14px] border p-4 space-y-3" style={{ background: '#FAFAFA', borderColor: 'rgba(0,0,0,0.1)' }}>
+        <div className="rounded-[14px] border p-4 space-y-3" style={{ background: '#F8F6F2', borderColor: 'rgba(0,0,0,0.1)' }}>
           <p className="font-semibold text-sm">Nuevo ticket de mantenimiento</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -611,7 +614,7 @@ function MantenimientoTab({ roomId, propertyId }: { roomId: string; propertyId: 
           <div className="space-y-2">
             {open.map(ticket => {
               const showOrderForm = !!orderForms[ticket.id];
-              const pColor = PRIORITY_COLOR[ticket.priority] ?? '#007AFF';
+              const pColor = PRIORITY_COLOR[ticket.priority] ?? '#1D1D1F';
               return (
                 <div key={ticket.id} className="rounded-[14px] border overflow-hidden" style={{ borderColor: 'rgba(0,0,0,0.08)' }}>
                   <div className="flex items-center gap-3 px-4 py-3 bg-white">
@@ -672,7 +675,7 @@ function MantenimientoTab({ roomId, propertyId }: { roomId: string; propertyId: 
                       <div className="flex gap-2">
                         <button onClick={() => handleCreateOrder(ticket.id)} disabled={createOrder.isPending}
                           className="flex items-center gap-1 text-xs font-medium px-3 py-1.5 rounded-lg"
-                          style={{ background: '#007AFF', color: '#fff' }}>
+                          style={{ background: '#0071E3', color: '#fff' }}>
                           <Check className="h-3 w-3" /> Crear orden
                         </button>
                       </div>
@@ -692,7 +695,7 @@ function MantenimientoTab({ roomId, propertyId }: { roomId: string; propertyId: 
           <div className="space-y-1">
             {closed.map(ticket => (
               <div key={ticket.id} className="flex items-center gap-3 px-4 py-2.5 rounded-[10px] border"
-                style={{ borderColor: 'rgba(0,0,0,0.06)', background: '#FAFAFA' }}>
+                style={{ borderColor: 'rgba(0,0,0,0.06)', background: '#F8F6F2' }}>
                 <Wrench className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm truncate">{ticket.description ?? TICKET_CAT_LABELS[ticket.category] ?? ticket.category}</p>
@@ -739,7 +742,7 @@ function RenewalBanner({
         {alreadySet ? (
           <div className="mt-2 flex items-center gap-2">
             <span className="text-xs font-medium px-2 py-0.5 rounded-full"
-              style={{ background: isRenew ? '#E8F8EE' : '#FFF1F0', color: isRenew ? '#34C759' : '#FF3B30' }}>
+              style={{ background: isRenew ? '#E8F8EE' : '#FFF1F0', color: isRenew ? '#3DAA6E' : '#FF3B30' }}>
               {isRenew ? '✓ Programado: Renovar' : '✗ Programado: No renovar'}
             </span>
             <button
@@ -756,7 +759,7 @@ function RenewalBanner({
               disabled={setDecision.isPending}
               onClick={() => setDecision.mutate('RENEW')}
               className="text-xs font-medium px-3 py-1 rounded-full transition-opacity"
-              style={{ background: '#E8F8EE', color: '#34C759', opacity: setDecision.isPending ? 0.5 : 1 }}
+              style={{ background: '#E8F8EE', color: '#3DAA6E', opacity: setDecision.isPending ? 0.5 : 1 }}
             >
               ✓ Renovar
             </button>
@@ -788,7 +791,7 @@ function RenewalDecisionRow({ contractId }: { contractId: string }) {
       {alreadySet ? (
         <>
           <span className="text-xs font-medium px-2 py-0.5 rounded-full"
-            style={{ background: isRenew ? '#E8F8EE' : '#FFF1F0', color: isRenew ? '#34C759' : '#FF3B30' }}>
+            style={{ background: isRenew ? '#E8F8EE' : '#FFF1F0', color: isRenew ? '#3DAA6E' : '#FF3B30' }}>
             {isRenew ? '✓ Programado: Renovar' : '✗ Programado: No renovar'}
           </span>
           <button
@@ -804,7 +807,7 @@ function RenewalDecisionRow({ contractId }: { contractId: string }) {
             disabled={setDecision.isPending}
             onClick={() => setDecision.mutate('RENEW')}
             className="text-xs font-medium px-3 py-1 rounded-full"
-            style={{ background: '#E8F8EE', color: '#34C759', opacity: setDecision.isPending ? 0.5 : 1 }}
+            style={{ background: '#E8F8EE', color: '#3DAA6E', opacity: setDecision.isPending ? 0.5 : 1 }}
           >
             ✓ Renovar
           </button>
@@ -870,9 +873,9 @@ function EditForm({ context, quickDuration, kpiEditFocus, editForm, setEditForm,
               <button key={d.months} onClick={() => selectDuration(d.months)}
                 className="text-xs font-semibold px-3 py-1.5 rounded-full transition-all"
                 style={{
-                  background: active ? '#007AFF' : '#F2F2F7',
-                  color: active ? '#fff' : '#3C3C43',
-                  border: d.months === 3 && !active ? '1.5px dashed #007AFF' : '1.5px solid transparent',
+                  background: active ? '#0071E3' : '#F8F6F2',
+                  color: active ? '#fff' : '#4A5568',
+                  border: d.months === 3 && !active ? '1.5px dashed #0071E3' : '1.5px solid transparent',
                 }}>
                 {d.label}
                 {d.months === 3 && <span className="ml-1 opacity-60 text-[10px]">▾</span>}
@@ -910,7 +913,7 @@ function EditForm({ context, quickDuration, kpiEditFocus, editForm, setEditForm,
           <input type="date"
             autoFocus={kpiEditFocus === 'end'}
             className="w-full rounded-[8px] border px-2 py-1.5 text-xs"
-            style={{ outline: kpiEditFocus === 'end' ? '2px solid #8E8E93' : undefined }}
+            style={{ outline: kpiEditFocus === 'end' ? '2px solid #8FA0B0' : undefined }}
             value={editForm.end_date}
             onChange={e => {
               setEditForm(f => ({ ...f, end_date: e.target.value }));
@@ -927,7 +930,7 @@ function EditForm({ context, quickDuration, kpiEditFocus, editForm, setEditForm,
 
       {periodSummary && (
         <p className="text-xs font-medium px-3 py-1.5 rounded-lg inline-block"
-          style={{ background: 'rgba(0,122,255,0.06)', color: '#007AFF' }}>
+          style={{ background: 'rgba(0,122,255,0.06)', color: '#1D1D1F' }}>
           {periodSummary}
         </p>
       )}
@@ -941,7 +944,7 @@ function EditForm({ context, quickDuration, kpiEditFocus, editForm, setEditForm,
       <div className="flex gap-2">
         <button onClick={handleSave} disabled={isPending}
           className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg"
-          style={{ background: '#007AFF', color: '#fff' }}>
+          style={{ background: '#0071E3', color: '#fff' }}>
           {isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
           Guardar
         </button>
@@ -1028,8 +1031,8 @@ function ResumenTab({ roomId }: { roomId: string }) {
 
         {/* Revenue Total */}
         <button onClick={() => toggleKpi('revenue-total')} className="rounded-[16px] p-4 text-left transition-all"
-          style={{ background: '#F5F9FF', border: expandedKpi === 'revenue-total' ? '1.5px solid #007AFF' : '1px solid rgba(0,122,255,0.12)' }}>
-          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#007AFF' }}>Revenue total</p>
+          style={{ background: '#F5F9FF', border: expandedKpi === 'revenue-total' ? '1.5px solid #0071E3' : '1px solid rgba(0,122,255,0.12)' }}>
+          <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#1D1D1F' }}>Revenue total</p>
           <p className="mt-1 text-2xl font-bold">{formatMoney(history.totalRevenue)}</p>
           <p className="text-xs text-muted-foreground mt-0.5">{history.totalContracts} contrato{history.totalContracts !== 1 ? 's' : ''} · toca para ver</p>
         </button>
@@ -1063,7 +1066,7 @@ function ResumenTab({ roomId }: { roomId: string }) {
 
         {/* Contrato actual */}
         <div className="rounded-[16px] p-4 relative" style={{
-          background: '#F5F5F5', border: kpiEditFocus === 'end' ? '1.5px solid #8E8E93' : '1px solid rgba(0,0,0,0.06)',
+          background: '#F5F5F5', border: kpiEditFocus === 'end' ? '1.5px solid #8FA0B0' : '1px solid rgba(0,0,0,0.06)',
         }}>
           <button onClick={() => toggleKpi('current')} className="w-full text-left">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contrato actual</p>
@@ -1100,7 +1103,7 @@ function ResumenTab({ roomId }: { roomId: string }) {
                   <div className="flex flex-wrap gap-1.5">
                     {months.map(m => (
                       <span key={m.month} className="text-xs px-2 py-0.5 rounded-full font-medium"
-                        style={{ background: 'rgba(0,122,255,0.08)', color: '#007AFF' }}>
+                        style={{ background: 'rgba(0,122,255,0.08)', color: '#1D1D1F' }}>
                         {MONTH_NAMES_ES[m.month - 1]} {formatMoney(m.amount)}
                       </span>
                     ))}
@@ -1129,10 +1132,10 @@ function ResumenTab({ roomId }: { roomId: string }) {
               return (
                 <div key={i} className="rounded-[10px] p-2.5 text-center"
                   style={{ background: m ? 'rgba(52,199,89,0.1)' : isPast ? '#FFF0F0' : '#F5F5F5' }}>
-                  <p className="text-xs font-semibold" style={{ color: m ? '#1A7A35' : isPast ? '#FF3B30' : '#8E8E93' }}>
+                  <p className="text-xs font-semibold" style={{ color: m ? '#1A7A35' : isPast ? '#FF3B30' : '#8FA0B0' }}>
                     {MONTH_NAMES_ES[i]}
                   </p>
-                  <p className="text-xs mt-0.5 font-medium" style={{ color: m ? '#34C759' : isPast ? '#FF3B30' : '#C7C7CC' }}>
+                  <p className="text-xs mt-0.5 font-medium" style={{ color: m ? '#3DAA6E' : isPast ? '#FF3B30' : '#C7C7CC' }}>
                     {m ? formatMoney(m.amount) : isPast ? 'Sin pago' : '—'}
                   </p>
                 </div>
@@ -1164,8 +1167,8 @@ function ResumenTab({ roomId }: { roomId: string }) {
               return (
                 <div key={c.id} className="px-4 py-3 flex items-center gap-3">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
-                    style={{ background: c.status === 'ACTIVE' ? 'rgba(0,122,255,0.1)' : '#F2F2F7' }}>
-                    <span className="text-xs font-bold" style={{ color: c.status === 'ACTIVE' ? '#007AFF' : '#8E8E93' }}>
+                    style={{ background: c.status === 'ACTIVE' ? 'rgba(0,122,255,0.1)' : '#F8F6F2' }}>
+                    <span className="text-xs font-bold" style={{ color: c.status === 'ACTIVE' ? '#1D1D1F' : '#8FA0B0' }}>
                       {months}m
                     </span>
                   </div>
@@ -1227,7 +1230,7 @@ function ResumenTab({ roomId }: { roomId: string }) {
                 .filter(m => m.contract_id === currentContract.id)
                 .map(m => (
                   <span key={`${m.year}-${m.month}`} className="text-xs px-2 py-0.5 rounded-full font-medium"
-                    style={{ background: 'rgba(0,122,255,0.08)', color: '#007AFF' }}>
+                    style={{ background: 'rgba(0,122,255,0.08)', color: '#1D1D1F' }}>
                     {MONTH_NAMES_ES[m.month - 1]} {m.year} · {formatMoney(m.amount)}
                   </span>
                 ))}
@@ -1260,7 +1263,7 @@ function ResumenTab({ roomId }: { roomId: string }) {
                 <div key={yr} className="flex items-center gap-3">
                   <span className="w-12 text-xs font-medium text-muted-foreground shrink-0">{yr}</span>
                   <div className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: '#007AFF' }} />
+                    <div className="h-full rounded-full" style={{ width: `${pct}%`, background: '#1D1D1F' }} />
                   </div>
                   <span className="w-24 text-xs font-semibold text-right shrink-0">{formatMoney(rev)}</span>
                 </div>
@@ -1295,12 +1298,12 @@ function ResumenTab({ roomId }: { roomId: string }) {
 
               return (
                 <div key={c.id} className="rounded-[14px] border overflow-hidden"
-                  style={{ borderColor: 'rgba(0,0,0,0.07)', background: c.status === 'ACTIVE' ? '#F5F9FF' : '#FAFAFA' }}>
+                  style={{ borderColor: 'rgba(0,0,0,0.07)', background: c.status === 'ACTIVE' ? '#F5F9FF' : '#F8F6F2' }}>
                   {/* Row */}
                   <div className="flex items-center gap-3 px-4 py-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]"
-                      style={{ background: c.status === 'ACTIVE' ? 'rgba(0,122,255,0.1)' : '#F2F2F7' }}>
-                      <Users className="h-4 w-4" style={{ color: c.status === 'ACTIVE' ? '#007AFF' : '#8E8E93' }} />
+                      style={{ background: c.status === 'ACTIVE' ? 'rgba(0,122,255,0.1)' : '#F8F6F2' }}>
+                      <Users className="h-4 w-4" style={{ color: c.status === 'ACTIVE' ? '#1D1D1F' : '#8FA0B0' }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm">{name}</p>
@@ -1310,7 +1313,7 @@ function ResumenTab({ roomId }: { roomId: string }) {
                       {/* Notification date — always visible on active contracts */}
                       {c.status === 'ACTIVE' && cNotifyDate && (
                         <p className="text-xs mt-0.5 font-medium" style={{ color: '#FF9500' }}>
-                          🔔 Notificar antes del {cNotifyDate.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          Notificar antes del {cNotifyDate.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
                         </p>
                       )}
                     </div>
@@ -1389,7 +1392,7 @@ function ResumenTab({ roomId }: { roomId: string }) {
         <button
           onClick={() => setShowHistoricalForm(true)}
           className="w-full flex items-center justify-center gap-2 py-2.5 rounded-[12px] text-sm font-medium transition-colors"
-          style={{ border: '1.5px dashed #C7C7CC', color: '#007AFF', background: 'transparent' }}
+          style={{ border: '1.5px dashed #C7C7CC', color: '#1D1D1F', background: 'transparent' }}
         >
           <Plus className="h-4 w-4" /> Registrar ocupación anterior
         </button>
@@ -1457,8 +1460,8 @@ function ResumenTab({ roomId }: { roomId: string }) {
                   }}
                   className="px-3 py-1 rounded-full text-xs font-medium transition-all"
                   style={{
-                    background: historicalDuration === months ? '#007AFF' : '#F2F2F7',
-                    color: historicalDuration === months ? '#fff' : '#3C3C43',
+                    background: historicalDuration === months ? '#0071E3' : '#F8F6F2',
+                    color: historicalDuration === months ? '#fff' : '#4A5568',
                   }}
                 >
                   {label}
@@ -1552,18 +1555,236 @@ function ResumenTab({ roomId }: { roomId: string }) {
                 );
               }}
               className="flex-1 py-2 rounded-[10px] text-sm font-medium text-white disabled:opacity-40"
-              style={{ background: '#007AFF' }}
+              style={{ background: '#0071E3' }}
             >
               {createHistorical.isPending ? 'Guardando...' : 'Guardar'}
             </button>
             <button
               onClick={() => { setShowHistoricalForm(false); setNameQuery(''); setHistoricalForm({ start_date: '', end_date: '', monthly_rent: '' }); }}
               className="px-4 py-2 rounded-[10px] text-sm font-medium"
-              style={{ background: '#F2F2F7', color: '#3C3C43' }}
+              style={{ background: '#F8F6F2', color: '#4A5568' }}
             >
               Cancelar
             </button>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Tabs container that also loads active resident ───────────────────────────
+
+function ActiveResidentTabs({ roomId, propertyId }: { roomId: string; propertyId: string }) {
+  const { data: history } = useRoomHistory(roomId);
+
+  const activeContract = history?.contracts.find(c => c.status === 'ACTIVE');
+  const residentId  = activeContract?.resident_id ?? '';
+  const userId      = activeContract?.user_id ?? '';
+  const residentName = activeContract
+    ? [activeContract.first_name, activeContract.last_name].filter(Boolean).join(' ')
+    : '';
+
+  return (
+    <Tabs defaultValue="resumen">
+      <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start">
+        <TabsTrigger value="resumen" className="shrink-0 gap-1.5">
+          <TrendingUp className="h-3.5 w-3.5" />Resumen
+        </TabsTrigger>
+        <TabsTrigger value="inventario" className="shrink-0 gap-1.5">
+          <Package className="h-3.5 w-3.5" />Inventario
+        </TabsTrigger>
+        <TabsTrigger value="mantenimiento" className="shrink-0 gap-1.5">
+          <Wrench className="h-3.5 w-3.5" />Mantenimiento
+        </TabsTrigger>
+        {residentId && (
+          <TabsTrigger value="acceso" className="shrink-0 gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" />Acceso
+          </TabsTrigger>
+        )}
+        {userId && (
+          <TabsTrigger value="invitacion" className="shrink-0 gap-1.5">
+            <Send className="h-3.5 w-3.5" />Invitacion
+          </TabsTrigger>
+        )}
+      </TabsList>
+
+      <div className="mt-6">
+        <TabsContent value="resumen"><ResumenTab roomId={roomId} /></TabsContent>
+        <TabsContent value="inventario"><InventarioTab roomId={roomId} /></TabsContent>
+        <TabsContent value="mantenimiento"><MantenimientoTab roomId={roomId} propertyId={propertyId} /></TabsContent>
+        {residentId && (
+          <TabsContent value="acceso">
+            <ResourceAccessTab residentId={residentId} residentName={residentName} />
+          </TabsContent>
+        )}
+        {userId && (
+          <TabsContent value="invitacion">
+            <InvitationTab userId={userId} residentName={residentName} />
+          </TabsContent>
+        )}
+      </div>
+    </Tabs>
+  );
+}
+
+// ─── Acceso a Áreas ───────────────────────────────────────────────────────────
+
+const ALL_RESOURCES: { key: string; label: string; icon: React.ReactNode }[] = [
+  { key: 'KITCHEN', label: 'Cocina',     icon: <Utensils className="h-4 w-4" /> },
+  { key: 'LAUNDRY', label: 'Lavandería', icon: <Wind className="h-4 w-4" /> },
+  { key: 'PARKING', label: 'Parking',    icon: <Car className="h-4 w-4" /> },
+  { key: 'GYM',     label: 'Gimnasio',   icon: <Dumbbell className="h-4 w-4" /> },
+];
+
+function ResourceAccessTab({ residentId, residentName }: { residentId: string; residentName: string }) {
+  const accessQ  = useResidentResourceAccess(residentId);
+  const updateMut = useUpdateResidentResourceAccess();
+  const [saved, setSaved] = React.useState(false);
+
+  const allowed = accessQ.data?.allowed_resources ?? [];
+
+  function toggle(key: string) {
+    const next = allowed.includes(key)
+      ? allowed.filter(k => k !== key)
+      : [...allowed, key];
+    updateMut.mutate({ residentId, allowedResources: next }, {
+      onSuccess: () => { setSaved(true); setTimeout(() => setSaved(false), 2500); },
+    });
+  }
+
+  if (accessQ.isLoading) return <ListSkeleton />;
+
+  return (
+    <div className="max-w-sm space-y-4">
+      <div>
+        <p className="text-sm font-semibold">{residentName}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Activa o desactiva el acceso a cada área común. Los cambios aplican inmediatamente.
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        {ALL_RESOURCES.map(r => {
+          const on = allowed.includes(r.key);
+          return (
+            <button
+              key={r.key}
+              onClick={() => toggle(r.key)}
+              disabled={updateMut.isPending}
+              className="w-full flex items-center justify-between rounded-xl border p-4 transition-colors hover:bg-accent"
+              style={{ borderColor: on ? '#1D1D1F' : undefined, background: on ? '#EBF5F3' : undefined }}
+            >
+              <div className="flex items-center gap-3">
+                <span style={{ color: on ? '#1D1D1F' : '#8FA0B0' }}>{r.icon}</span>
+                <span className="text-sm font-medium">{r.label}</span>
+              </div>
+              <div style={{
+                width: 44, height: 26, borderRadius: 13, padding: 3,
+                background: on ? '#1D1D1F' : '#D1D1D6',
+                display: 'flex', alignItems: 'center',
+                justifyContent: on ? 'flex-end' : 'flex-start',
+                transition: 'background .2s',
+              }}>
+                <div style={{ width: 20, height: 20, borderRadius: 10, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {saved && (
+        <div className="flex items-center gap-2 text-sm font-semibold" style={{ color: '#3DAA6E' }}>
+          <CheckCircle className="h-4 w-4" />
+          Acceso actualizado
+        </div>
+      )}
+      {updateMut.isError && (
+        <p className="text-sm text-destructive">
+          Error al guardar. Intenta de nuevo.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Puerta en marcha (Invitation) ────────────────────────────────────────────
+
+function InvitationTab({ userId, residentName }: { userId: string; residentName: string }) {
+  const sendMut = useGenerateClaimToken();
+  const [result, setResult] = React.useState<{ claim_url: string; email_sent: boolean } | null>(null);
+  const [copied, setCopied] = React.useState(false);
+
+  function handleSend() {
+    sendMut.mutate(userId, {
+      onSuccess: (data) => setResult(data),
+    });
+  }
+
+  function copyLink() {
+    if (result?.claim_url) {
+      navigator.clipboard.writeText(result.claim_url).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      });
+    }
+  }
+
+  return (
+    <div className="max-w-sm space-y-4">
+      <div>
+        <p className="text-sm font-semibold">{residentName}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Genera un enlace de activacion y envialo al residente. El residente seguira el enlace para crear su PIN y activar su cuenta en el portal.
+        </p>
+      </div>
+
+      {!result && (
+        <Button
+          onClick={handleSend}
+          disabled={sendMut.isPending}
+          className="w-full gap-2"
+        >
+          <Send className="h-4 w-4" />
+          {sendMut.isPending ? 'Generando enlace...' : 'Enviar invitacion al residente'}
+        </Button>
+      )}
+
+      {sendMut.isError && (
+        <p className="text-sm text-destructive">
+          Error al enviar la invitacion. Intenta de nuevo.
+        </p>
+      )}
+
+      {result && (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 rounded-xl p-3" style={{ background: '#E8F8EC' }}>
+            <CheckCircle className="h-5 w-5 shrink-0" style={{ color: '#3DAA6E' }} />
+            <p className="text-sm font-semibold" style={{ color: '#3DAA6E' }}>
+              {result.email_sent ? 'Enlace enviado por correo' : 'Enlace generado — copia y envia manualmente'}
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Enlace de activacion</p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 rounded-lg border px-3 py-2 text-xs text-muted-foreground overflow-hidden text-ellipsis whitespace-nowrap" style={{ background: '#F8F6F2' }}>
+                {result.claim_url}
+              </code>
+              <Button size="sm" variant="outline" onClick={copyLink}>
+                {copied ? <Check className="h-3.5 w-3.5" /> : 'Copiar'}
+              </Button>
+            </div>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => { setResult(null); sendMut.reset(); }}
+            className="w-full"
+          >
+            Generar nuevo enlace
+          </Button>
         </div>
       )}
     </div>
@@ -1619,25 +1840,7 @@ export default function RoomDetailPage() {
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="resumen">
-        <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start">
-          <TabsTrigger value="resumen" className="shrink-0 gap-1.5">
-            <TrendingUp className="h-3.5 w-3.5" />Resumen
-          </TabsTrigger>
-          <TabsTrigger value="inventario" className="shrink-0 gap-1.5">
-            <Package className="h-3.5 w-3.5" />Inventario
-          </TabsTrigger>
-          <TabsTrigger value="mantenimiento" className="shrink-0 gap-1.5">
-            <Wrench className="h-3.5 w-3.5" />Mantenimiento
-          </TabsTrigger>
-        </TabsList>
-
-        <div className="mt-6">
-          <TabsContent value="resumen"><ResumenTab roomId={room.id} /></TabsContent>
-          <TabsContent value="inventario"><InventarioTab roomId={room.id} /></TabsContent>
-          <TabsContent value="mantenimiento"><MantenimientoTab roomId={room.id} propertyId={params.id} /></TabsContent>
-        </div>
-      </Tabs>
+      <ActiveResidentTabs roomId={room.id} propertyId={params.id} />
     </div>
   );
 }

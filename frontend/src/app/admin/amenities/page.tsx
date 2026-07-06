@@ -6,7 +6,6 @@ import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
@@ -282,9 +281,9 @@ function AmenityCard({
 
   return (
     <>
-      <Card className={amenity.active ? '' : 'opacity-60'}>
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center justify-between gap-2 text-base">
+      <div style={{ background: '#fff', borderRadius: 16, boxShadow: '0 2px 16px rgba(0,0,0,.06)', opacity: amenity.active ? 1 : 0.6 }}>
+        <div style={{ padding: '12px 16px 8px', borderBottom: '1px solid rgba(0,0,0,.06)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 15, fontWeight: 600 }}>
             <span className="flex items-center gap-2">
               <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
               {amenity.name}
@@ -320,9 +319,9 @@ function AmenityCard({
                 <Trash2 className="h-4 w-4 text-destructive" />
               </button>
             </div>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2 text-sm">
+          </div>
+        </div>
+        <div style={{ padding: '12px 16px 16px' }} className="space-y-2 text-sm">
           {amenity.description && (
             <p className="text-muted-foreground">{amenity.description}</p>
           )}
@@ -480,8 +479,8 @@ function AmenityCard({
 
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="max-w-lg">

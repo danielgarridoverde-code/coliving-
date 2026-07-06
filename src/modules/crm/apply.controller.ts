@@ -95,9 +95,10 @@ async function sendAdminSms(prospect: Record<string, unknown>, scored: ScoreResu
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_SMS_FROM;
-  const to = process.env.ADMIN_SMS_TO;
-  if (!sid || !token || !from || !to) return; // silently skip until configured
+  const toRaw = process.env.ADMIN_SMS_TO;
+  if (!sid || !token || !from || !toRaw) return;
 
+  const recipients = toRaw.split(',').map(n => n.trim()).filter(Boolean);
   const statusLabel = scored.auto_discard
     ? `Descartado (${scored.discard_reason})`
     : scored.qualified ? 'CALIFICADO' : 'Lista de espera';
@@ -106,13 +107,15 @@ async function sendAdminSms(prospect: Record<string, unknown>, scored: ScoreResu
 
   try {
     const auth = Buffer.from(`${sid}:${token}`).toString('base64');
-    await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-      method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ From: from, To: to, Body: body }),
-    });
+    await Promise.all(recipients.map(to =>
+      fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+        method: 'POST',
+        headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ From: from, To: to, Body: body }),
+      })
+    ));
   } catch (_) {
-    // Non-blocking — SMS failure never breaks the application submission
+    // Non-blocking
   }
 }
 

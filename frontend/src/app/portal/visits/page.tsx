@@ -10,14 +10,17 @@ import { DetailSkeleton, ErrorState } from '@/components/data/query-states';
 import { useI18n } from '@/lib/i18n';
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
-  REGISTERED: { label: 'Esperada',   bg: '#EBF3FF', text: '#007AFF' },
-  ARRIVED:    { label: 'En edificio', bg: '#E8F8EC', text: '#1A7A35' },
-  DEPARTED:   { label: 'Salió',       bg: '#F2F2F7', text: '#636366' },
-  CANCELLED:  { label: 'Cancelada',   bg: '#FFF0EF', text: '#FF3B30' },
+  PENDING_APPROVAL: { label: 'Pendiente de aprobación', bg: '#FDF0EC', text: '#E07A5F' },
+  APPROVED:         { label: 'Aprobada',                 bg: '#E8F8EC', text: '#1A7A35' },
+  REJECTED:         { label: 'No aprobada',              bg: '#FFF0EF', text: '#FF3B30' },
+  REGISTERED:       { label: 'Esperada',                 bg: '#EBF3FF', text: '#0071E3' },
+  ARRIVED:          { label: 'En edificio',               bg: '#E8F8EC', text: '#1A7A35' },
+  DEPARTED:         { label: 'Salió',                    bg: '#F2F2F7', text: '#5F7488' },
+  CANCELLED:        { label: 'Cancelada',                bg: '#FFF0EF', text: '#FF3B30' },
 };
 
 function StatusPill({ status }: { status: string }) {
-  const cfg = STATUS_CONFIG[status] ?? { label: status, bg: '#F2F2F7', text: '#636366' };
+  const cfg = STATUS_CONFIG[status] ?? { label: status, bg: '#F2F2F7', text: '#5F7488' };
   return (
     <span
       className="rounded-full px-2.5 py-0.5 shrink-0"
@@ -40,23 +43,23 @@ function VisitCard({ visit, idx }: { visit: ResidentVisit; idx: number }) {
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
         style={{ background: '#EBF3FF' }}
       >
-        <Users2 className="h-5 w-5" style={{ color: '#007AFF' }} />
+        <Users2 className="h-5 w-5" style={{ color: '#0071E3' }} />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-semibold" style={{ fontSize: '15px', color: '#1C1C1E' }}>{visit.visitor_name}</p>
+        <p className="font-semibold" style={{ fontSize: '15px', color: '#1D1D1F' }}>{visit.visitor_name}</p>
         <div className="flex flex-wrap gap-x-3 mt-1">
-          <span className="flex items-center gap-1" style={{ fontSize: '13px', color: '#636366' }}>
+          <span className="flex items-center gap-1" style={{ fontSize: '13px', color: '#5F7488' }}>
             <Calendar className="h-3 w-3" />
             {formatDate(visit.scheduled_at)}
           </span>
           {visit.phone && (
-            <span className="flex items-center gap-1" style={{ fontSize: '13px', color: '#636366' }}>
+            <span className="flex items-center gap-1" style={{ fontSize: '13px', color: '#5F7488' }}>
               <Phone className="h-3 w-3" />
               {visit.phone}
             </span>
           )}
           {visit.vehicle && (
-            <span className="flex items-center gap-1" style={{ fontSize: '13px', color: '#636366' }}>
+            <span className="flex items-center gap-1" style={{ fontSize: '13px', color: '#5F7488' }}>
               <Car className="h-3 w-3" />
               {visit.vehicle}{visit.plate ? ` · ${visit.plate}` : ''}
             </span>
@@ -94,8 +97,9 @@ export default function PortalVisitsPage() {
   if (profile.isError || !profile.data) return <ErrorState error={profile.error} onRetry={() => profile.refetch()} />;
 
   const visits = visitsQuery.data ?? [];
-  const upcoming = visits.filter(v => v.status === 'REGISTERED');
-  const past = visits.filter(v => v.status !== 'REGISTERED');
+  const ACTIVE_STATUSES = new Set(['PENDING_APPROVAL', 'APPROVED', 'REGISTERED']);
+  const upcoming = visits.filter(v => ACTIVE_STATUSES.has(v.status));
+  const past = visits.filter(v => !ACTIVE_STATUSES.has(v.status));
 
   const resetForm = () => {
     setShowForm(false);
@@ -130,10 +134,10 @@ export default function PortalVisitsPage() {
         className="px-5 pt-6 pb-2 flex items-end justify-between"
       >
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1C1C1E' }}>
+          <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1D1D1F' }}>
             Mis visitas
           </h1>
-          <p style={{ fontSize: '15px', color: '#636366', marginTop: '4px' }}>
+          <p style={{ fontSize: '15px', color: '#5F7488', marginTop: '4px' }}>
             Registra a tus visitantes
           </p>
         </div>
@@ -141,7 +145,7 @@ export default function PortalVisitsPage() {
           whileTap={{ scale: 0.92 }}
           onClick={() => setShowForm(v => !v)}
           className="flex items-center gap-1.5 rounded-full px-4 py-2"
-          style={{ background: '#007AFF', fontSize: '15px', fontWeight: 600, color: '#fff' }}
+          style={{ background: '#0071E3', fontSize: '15px', fontWeight: 600, color: '#fff' }}
         >
           <Plus className="h-4 w-4" />
           Registrar
@@ -164,7 +168,7 @@ export default function PortalVisitsPage() {
               style={{ background: '#fff', border: '1px solid rgba(0,0,0,0.06)', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
             >
               <div className="flex items-center justify-between mb-4">
-                <p style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>Nueva visita</p>
+                <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>Nueva visita</p>
                 <button
                   onClick={resetForm}
                   className="flex h-8 w-8 items-center justify-center rounded-full"
@@ -177,12 +181,12 @@ export default function PortalVisitsPage() {
               <div className="space-y-3">
                 {/* Visitor name */}
                 <div>
-                  <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '4px' }}>
+                  <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>
                     Nombre del visitante *
                   </p>
                   <input
                     className="w-full rounded-[10px] border px-3 py-2.5"
-                    style={{ fontSize: '15px', color: '#1C1C1E', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
+                    style={{ fontSize: '15px', color: '#1D1D1F', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
                     placeholder="Nombre completo"
                     value={visitorName}
                     onChange={e => setVisitorName(e.target.value)}
@@ -192,21 +196,21 @@ export default function PortalVisitsPage() {
                 {/* Phone + datetime */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '4px' }}>Teléfono</p>
+                    <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>Teléfono</p>
                     <input
                       className="w-full rounded-[10px] border px-3 py-2.5"
-                      style={{ fontSize: '15px', color: '#1C1C1E', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
+                      style={{ fontSize: '15px', color: '#1D1D1F', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
                       placeholder="+52 55…"
                       value={phone}
                       onChange={e => setPhone(e.target.value)}
                     />
                   </div>
                   <div>
-                    <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '4px' }}>Fecha y hora *</p>
+                    <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>Fecha y hora *</p>
                     <input
                       type="datetime-local"
                       className="w-full rounded-[10px] border px-3 py-2.5"
-                      style={{ fontSize: '14px', color: '#1C1C1E', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
+                      style={{ fontSize: '14px', color: '#1D1D1F', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
                       value={scheduled}
                       onChange={e => setScheduled(e.target.value)}
                     />
@@ -219,8 +223,8 @@ export default function PortalVisitsPage() {
                   style={{ background: '#F2F2F7' }}
                 >
                   <div className="flex items-center gap-2">
-                    <Car className="h-4 w-4" style={{ color: '#636366' }} />
-                    <span style={{ fontSize: '15px', color: '#1C1C1E' }}>Viene en vehículo</span>
+                    <Car className="h-4 w-4" style={{ color: '#5F7488' }} />
+                    <span style={{ fontSize: '15px', color: '#1D1D1F' }}>Viene en vehículo</span>
                   </div>
                   <div
                     className="relative h-6 w-11 rounded-full transition-colors"
@@ -246,20 +250,20 @@ export default function PortalVisitsPage() {
                     >
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '4px' }}>Vehículo (marca/modelo)</p>
+                          <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>Vehículo (marca/modelo)</p>
                           <input
                             className="w-full rounded-[10px] border px-3 py-2.5"
-                            style={{ fontSize: '15px', color: '#1C1C1E', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
+                            style={{ fontSize: '15px', color: '#1D1D1F', borderColor: 'rgba(0,0,0,0.12)', outline: 'none' }}
                             placeholder="ej. Toyota Corolla"
                             value={vehicle}
                             onChange={e => setVehicle(e.target.value)}
                           />
                         </div>
                         <div>
-                          <p style={{ fontSize: '13px', fontWeight: 500, color: '#636366', marginBottom: '4px' }}>Placa *</p>
+                          <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>Placa *</p>
                           <input
                             className="w-full rounded-[10px] border px-3 py-2.5"
-                            style={{ fontSize: '15px', color: '#1C1C1E', borderColor: plate.trim() ? 'rgba(0,0,0,0.12)' : 'rgba(255,59,48,0.4)', outline: 'none', textTransform: 'uppercase' }}
+                            style={{ fontSize: '15px', color: '#1D1D1F', borderColor: plate.trim() ? 'rgba(0,0,0,0.12)' : 'rgba(255,59,48,0.4)', outline: 'none', textTransform: 'uppercase' }}
                             placeholder="ABC-1234"
                             value={plate}
                             onChange={e => setPlate(e.target.value.toUpperCase())}
@@ -272,7 +276,7 @@ export default function PortalVisitsPage() {
                         className="flex items-center justify-between rounded-[12px] px-3 py-3 cursor-pointer"
                         style={{ background: '#F2F2F7' }}
                       >
-                        <span style={{ fontSize: '15px', color: '#1C1C1E' }}>Requiere estacionamiento</span>
+                        <span style={{ fontSize: '15px', color: '#1D1D1F' }}>Requiere estacionamiento</span>
                         <input
                           type="checkbox"
                           checked={needsParking}
@@ -302,7 +306,7 @@ export default function PortalVisitsPage() {
                       onChange={e => setAcceptsResponsibility(e.target.checked)}
                       className="mt-0.5 h-4 w-4 shrink-0 rounded accent-orange-500"
                     />
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#1C1C1E' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#1D1D1F' }}>
                       Acepto y asumo toda la responsabilidad por los daños que pueda causar mi visita
                     </span>
                   </label>
@@ -321,7 +325,7 @@ export default function PortalVisitsPage() {
                 className="mt-4 w-full rounded-[12px] py-3 text-white"
                 style={{
                   fontSize: '15px', fontWeight: 600,
-                  background: !canSubmit ? '#AEAEB2' : '#007AFF',
+                  background: !canSubmit ? '#8FA0B0' : '#0071E3',
                 }}
               >
                 {createVisit.isPending ? 'Guardando…' : 'Registrar visita'}
@@ -343,10 +347,10 @@ export default function PortalVisitsPage() {
       {!visitsQuery.isLoading && visits.length === 0 && (
         <div className="mt-12 flex flex-col items-center gap-3 px-8 text-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: '#EBF3FF' }}>
-            <Users2 className="h-8 w-8" style={{ color: '#007AFF' }} />
+            <Users2 className="h-8 w-8" style={{ color: '#0071E3' }} />
           </div>
-          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1C1C1E' }}>Sin visitas registradas</p>
-          <p style={{ fontSize: '15px', color: '#636366' }}>
+          <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>Sin visitas registradas</p>
+          <p style={{ fontSize: '15px', color: '#5F7488' }}>
             Registra a tus visitantes para que el equipo esté al tanto de quién llega.
           </p>
         </div>
@@ -354,7 +358,7 @@ export default function PortalVisitsPage() {
 
       {upcoming.length > 0 && (
         <div className="mt-5">
-          <p className="px-5 mb-1" style={{ fontSize: '13px', fontWeight: 600, color: '#636366', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+          <p className="px-5 mb-1" style={{ fontSize: '13px', fontWeight: 600, color: '#5F7488', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
             Próximas ({upcoming.length})
           </p>
           <div className="mx-5 rounded-[16px] bg-white overflow-hidden" style={{ border: '1px solid rgba(0,0,0,0.06)', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
@@ -365,7 +369,7 @@ export default function PortalVisitsPage() {
 
       {past.length > 0 && (
         <div className="mt-5">
-          <p className="px-5 mb-1" style={{ fontSize: '13px', fontWeight: 600, color: '#636366', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+          <p className="px-5 mb-1" style={{ fontSize: '13px', fontWeight: 600, color: '#5F7488', textTransform: 'uppercase', letterSpacing: '0.3px' }}>
             Historial ({past.length})
           </p>
           <div className="mx-5 rounded-[16px] bg-white overflow-hidden" style={{ border: '1px solid rgba(0,0,0,0.06)', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>

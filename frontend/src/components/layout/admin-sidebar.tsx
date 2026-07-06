@@ -5,10 +5,8 @@ import { usePathname } from 'next/navigation';
 import { useLogout } from '@/features/auth/use-auth';
 import { useAuthStore } from '@/lib/auth-store';
 import { getAdminNavGroups } from './nav-config';
-import { LoloLogo } from '@/components/brand/lolo-logo';
-
-const NAVY = '#1F3A5F';
-const TEAL = '#5BAA9D';
+import { LoloLogoWink } from '@/components/brand/lolo-logo';
+import { LogOut } from 'lucide-react';
 
 export function AdminSidebar() {
   const pathname  = usePathname();
@@ -22,28 +20,33 @@ export function AdminSidebar() {
 
   return (
     <aside style={{
-      width: 220, minWidth: 220, height: '100vh',
-      background: NAVY, display: 'flex', flexDirection: 'column',
-      flexShrink: 0, fontFamily: "'Poppins', sans-serif",
+      width: 228, minWidth: 228, height: '100vh',
+      background: '#FFFFFF',
+      display: 'flex', flexDirection: 'column',
+      flexShrink: 0,
       position: 'sticky', top: 0, zIndex: 20,
+      borderRight: '1px solid rgba(0,0,0,.07)',
     }}>
       {/* Logo */}
       <div style={{
-        height: 52, display: 'flex', alignItems: 'center',
-        padding: '0 14px', borderBottom: '1px solid rgba(255,255,255,.07)',
+        padding: '20px',
+        borderBottom: '1px solid rgba(0,0,0,.06)',
+        background: '#FFFFFF',
         flexShrink: 0,
+        display: 'flex',
+        justifyContent: 'center',
       }}>
-        <LoloLogo width={80} dark />
+        <LoloLogoWink width={150} bg="#FFFFFF" />
       </div>
 
       {/* Nav */}
-      <nav style={{ flex: 1, overflowY: 'auto', padding: '10px 8px', scrollbarWidth: 'none' }}>
+      <nav style={{ flex: 1, overflowY: 'auto', padding: '16px 8px', scrollbarWidth: 'none' }}>
         {navGroups.map(group => (
-          <div key={group.label} style={{ marginBottom: 18 }}>
+          <div key={group.label} style={{ marginBottom: 24 }}>
             <p style={{
-              fontSize: 9.5, fontWeight: 700, letterSpacing: '.1em',
-              textTransform: 'uppercase', color: 'rgba(255,255,255,.25)',
-              padding: '0 10px 5px', margin: 0,
+              fontSize: 9.5, fontWeight: 700, letterSpacing: '.14em',
+              textTransform: 'uppercase', color: 'rgba(0,0,0,.35)',
+              padding: '0 12px 8px', margin: 0,
             }}>{group.label}</p>
             {group.items.map(item => {
               const active = pathname === item.href || pathname.startsWith(item.href + '/');
@@ -52,17 +55,31 @@ export function AdminSidebar() {
                 <Link key={item.href} href={item.href} style={{ textDecoration: 'none' }}>
                   <div style={{
                     display: 'flex', alignItems: 'center', gap: 9,
-                    padding: '7px 10px', borderRadius: 9, cursor: 'pointer',
-                    color: active ? '#fff' : 'rgba(255,255,255,.5)',
-                    fontSize: 12.5, fontWeight: 500,
-                    background: active ? 'rgba(91,170,157,.18)' : 'transparent',
-                    transition: 'all .12s',
-                    marginBottom: 1,
+                    padding: '8px 12px', borderRadius: 10, cursor: 'pointer',
+                    color: active ? '#1D1D1F' : 'rgba(0,0,0,.5)',
+                    fontSize: 13, fontWeight: active ? 600 : 400,
+                    background: active ? 'rgba(0,0,0,.05)' : 'transparent',
+                    borderLeft: active ? '3px solid #1D1D1F' : '3px solid transparent',
+                    transition: 'all .15s cubic-bezier(.25,.46,.45,.94)',
+                    marginBottom: 2,
+                    letterSpacing: active ? '-.01em' : '0',
                   }}
-                    onMouseEnter={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,.85)'; (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,.06)'; } }}
-                    onMouseLeave={e => { if (!active) { (e.currentTarget as HTMLElement).style.color = 'rgba(255,255,255,.5)'; (e.currentTarget as HTMLElement).style.background = 'transparent'; } }}
+                    onMouseEnter={e => {
+                      if (!active) {
+                        const el = e.currentTarget as HTMLElement;
+                        el.style.color = 'rgba(0,0,0,.75)';
+                        el.style.background = 'rgba(0,0,0,.03)';
+                      }
+                    }}
+                    onMouseLeave={e => {
+                      if (!active) {
+                        const el = e.currentTarget as HTMLElement;
+                        el.style.color = 'rgba(0,0,0,.5)';
+                        el.style.background = 'transparent';
+                      }
+                    }}
                   >
-                    <Icon style={{ color: active ? TEAL : 'inherit' }} />
+                    <Icon style={{ color: active ? '#1D1D1F' : 'rgba(0,0,0,.4)', flexShrink: 0, width: 15, height: 15 }} />
                     <span>{item.label}</span>
                   </div>
                 </Link>
@@ -72,30 +89,36 @@ export function AdminSidebar() {
         ))}
       </nav>
 
-      {/* User */}
+      {/* User footer */}
       <div style={{
-        padding: '10px', borderTop: '1px solid rgba(255,255,255,.07)',
-        display: 'flex', alignItems: 'center', gap: 9, flexShrink: 0,
+        padding: '14px 16px',
+        borderTop: '1px solid rgba(0,0,0,.06)',
+        display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0,
+        background: 'rgba(0,0,0,.02)',
       }}>
         <div style={{
-          width: 28, height: 28, background: 'rgba(91,170,157,.25)',
-          borderRadius: 7, display: 'flex', alignItems: 'center',
-          justifyContent: 'center', fontSize: 10, fontWeight: 700,
-          color: '#fff', flexShrink: 0,
+          width: 32, height: 32,
+          background: '#1D1D1F',
+          borderRadius: 10,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 12, fontWeight: 700, color: '#fff', flexShrink: 0,
         }}>{initials}</div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 11.5, fontWeight: 500, color: 'rgba(255,255,255,.75)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <p style={{ fontSize: 12, fontWeight: 600, color: '#1D1D1F', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {user?.sub ?? 'Admin'}
           </p>
-          <p style={{ fontSize: 10, color: 'rgba(255,255,255,.3)', margin: 0 }}>{user?.role}</p>
+          <p style={{ fontSize: 10, color: 'rgba(0,0,0,.35)', margin: 0, fontWeight: 500, letterSpacing: '.04em' }}>
+            {user?.role}
+          </p>
         </div>
-        <button onClick={() => logout.mutate()} title="Cerrar sesión"
-          style={{ width: 28, height: 28, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 7, color: 'rgba(255,255,255,.4)', padding: 0 }}
-          onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,.08)'}
-          onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'none'}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
+        <button
+          onClick={() => logout.mutate()}
+          title="Cerrar sesión"
+          style={{ width: 30, height: 30, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, color: 'rgba(0,0,0,.3)', padding: 0, transition: 'all .15s ease', flexShrink: 0 }}
+          onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.background = 'rgba(0,0,0,.06)'; el.style.color = 'rgba(0,0,0,.65)'; }}
+          onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.background = 'none'; el.style.color = 'rgba(0,0,0,.3)'; }}
+        >
+          <LogOut size={14} strokeWidth={1.75} />
         </button>
       </div>
     </aside>

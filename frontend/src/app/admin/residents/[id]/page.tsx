@@ -89,6 +89,16 @@ export default function ResidentProfilePage() {
   const [showChangeRoomDialog, setShowChangeRoomDialog] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState('');
 
+  const [claimLoading, setClaimLoading] = useState(false);
+  const [claimUrl, setClaimUrl] = useState<string | null>(null);
+  const [claimEmailSent, setClaimEmailSent] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [showPinReset, setShowPinReset] = useState(false);
+  const [pinValue, setPinValue] = useState('');
+  const [pinLoading, setPinLoading] = useState(false);
+  const [pinSuccess, setPinSuccess] = useState(false);
+  const [pinError, setPinError] = useState<string | null>(null);
+
   const availableRooms = useRooms(data?.resident.property_id ?? undefined, 'AVAILABLE');
 
   if (isLoading) {
@@ -281,6 +291,139 @@ export default function ResidentProfilePage() {
         </DialogContent>
       </Dialog>
 
+      {/* ── Portal del Residente ─────────────────────────────────────── */}
+      {resident.user_id && (
+        <div style={{
+          background: '#fff', border: '1px solid rgba(0,0,0,.09)',
+          borderRadius: 14, padding: '16px 20px', marginBottom: 20,
+          boxShadow: '0 2px 12px rgba(0,0,0,.08)',
+        }}>
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 9, background: 'rgba(91,170,157,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <LogIn size={16} color="#0071E3" strokeWidth={1.75} />
+              </div>
+              <div>
+                <p style={{ fontSize: 13, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>Portal del Residente</p>
+                <p style={{ fontSize: 11, color: '#8FA0B0', margin: 0 }}>lolocoliving.com/login · PIN + email</p>
+              </div>
+            </div>
+            {resident.email && (
+              <span style={{ fontSize: 11, color: '#0071E3', background: 'rgba(91,170,157,.10)', borderRadius: 999, padding: '3px 10px', fontWeight: 600 }}>
+                {resident.email}
+              </span>
+            )}
+          </div>
+
+          {/* Actions row */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {/* Send activation link */}
+            <button
+              disabled={claimLoading}
+              onClick={async () => {
+                setClaimLoading(true);
+                setClaimUrl(null);
+                setClaimEmailSent(false);
+                setClaimError(null);
+                try {
+                  const { useAuthStore } = await import('@/lib/auth-store');
+                  const token = useAuthStore.getState().token;
+                  const res = await fetch(`/api/v1/users/${resident.user_id}/generate-claim-token`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                  });
+                  const json = await res.json();
+                  if (!res.ok) throw new Error(json?.message ?? 'Error');
+                  setClaimUrl(json.claim_url);
+                  setClaimEmailSent(json.email_sent);
+                } catch (e: unknown) {
+                  setClaimError(e instanceof Error ? e.message : 'Error');
+                } finally {
+                  setClaimLoading(false);
+                }
+              }}
+              style={{ height: 34, padding: '0 16px', borderRadius: 9, background: 'rgba(91,170,157,.12)', border: '1px solid rgba(91,170,157,.2)', color: '#0071E3', fontSize: 12, fontWeight: 700, cursor: claimLoading ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              <Mail size={13} color="#0071E3" />
+              {claimLoading ? 'Generando…' : 'Enviar link de activación'}
+            </button>
+
+            {/* Reset PIN */}
+            <button
+              onClick={() => { setShowPinReset(v => !v); setPinValue(''); setPinSuccess(false); setPinError(null); }}
+              style={{ height: 34, padding: '0 16px', borderRadius: 9, background: 'rgba(0,0,0,.06)', border: '1px solid rgba(0,0,0,.09)', color: '#1D1D1F', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+            >
+              <ShieldAlert size={13} color="#1D1D1F" />
+              Resetear PIN
+            </button>
+          </div>
+
+          {/* Claim result */}
+          {claimEmailSent && claimUrl && (
+            <div style={{ marginTop: 12, padding: '10px 14px', background: 'rgba(61,170,110,.08)', borderRadius: 10, border: '1px solid rgba(61,170,110,.2)' }}>
+              <p style={{ fontSize: 11, fontWeight: 700, color: '#3DAA6E', margin: '0 0 4px' }}>Email enviado · Link generado</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 11, color: '#1D1D1F', wordBreak: 'break-all', flex: 1 }}>{claimUrl}</span>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(claimUrl); }}
+                  style={{ flexShrink: 0, padding: '3px 10px', borderRadius: 7, background: '#fff', border: '1px solid rgba(0,0,0,.12)', fontSize: 11, color: '#1D1D1F', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Copiar
+                </button>
+              </div>
+            </div>
+          )}
+          {claimError && (
+            <p style={{ marginTop: 8, fontSize: 11, color: '#D94F3D' }}>Error: {claimError}</p>
+          )}
+
+          {/* PIN reset inline */}
+          {showPinReset && (
+            <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Nuevo PIN (4-6 dígitos)"
+                value={pinValue}
+                onChange={e => { setPinValue(e.target.value.replace(/\D/g, '')); setPinSuccess(false); setPinError(null); }}
+                style={{ height: 34, padding: '0 12px', borderRadius: 9, border: '1px solid rgba(0,0,0,.15)', fontSize: 13, width: 180, outline: 'none' }}
+              />
+              <button
+                disabled={pinValue.length < 4 || pinLoading}
+                onClick={async () => {
+                  setPinLoading(true);
+                  setPinSuccess(false);
+                  setPinError(null);
+                  try {
+                    const { useAuthStore } = await import('@/lib/auth-store');
+                    const token = useAuthStore.getState().token;
+                    const res = await fetch(`/api/v1/users/${resident.user_id}/reset-pin`, {
+                      method: 'POST',
+                      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ pin: pinValue }),
+                    });
+                    if (!res.ok) { const j = await res.json(); throw new Error(j?.message ?? 'Error'); }
+                    setPinSuccess(true);
+                    setPinValue('');
+                  } catch (e: unknown) {
+                    setPinError(e instanceof Error ? e.message : 'Error');
+                  } finally {
+                    setPinLoading(false);
+                  }
+                }}
+                style={{ height: 34, padding: '0 16px', borderRadius: 9, background: pinValue.length >= 4 ? '#0071E3' : 'rgba(91,138,232,.2)', border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: pinValue.length >= 4 ? 'pointer' : 'default' }}
+              >
+                {pinLoading ? 'Guardando…' : 'Confirmar PIN'}
+              </button>
+              {pinSuccess && <span style={{ fontSize: 11, color: '#3DAA6E', fontWeight: 700 }}>PIN actualizado</span>}
+              {pinError && <span style={{ fontSize: 11, color: '#D94F3D' }}>Error: {pinError}</span>}
+            </div>
+          )}
+        </div>
+      )}
+
       <Tabs defaultValue="contracts">
         <TabsList>
           <TabsTrigger value="contracts">Contratos</TabsTrigger>
@@ -423,7 +566,7 @@ export default function ResidentProfilePage() {
               ))}
             </div>
             {(strikeCount.data?.count ?? 0) >= 3 && (
-              <p className="mt-2 text-xs text-red-600 font-semibold">⚠ Máximo de strikes alcanzado — contrato suspendido automáticamente</p>
+              <p className="mt-2 text-xs text-red-600 font-semibold">Maximo de strikes alcanzado — contrato suspendido automaticamente</p>
             )}
           </div>
 

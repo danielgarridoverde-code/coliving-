@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/auth/roles.decorator';
 import { SystemDatabaseService } from '../../common/database/system-database.service';
 import { ApplyProspectDto } from './dto/apply-prospect.dto';
+import { FraudService } from '../compliance/fraud.service';
 
 const MIN_RENT = 760;
 const QUALIFY_THRESHOLD = 65;
@@ -243,7 +244,10 @@ async function sendApplicantEmail(
 
 @Controller('api/v1')
 export class ApplyController {
-  constructor(private readonly sys: SystemDatabaseService) {}
+  constructor(
+    private readonly sys: SystemDatabaseService,
+    private readonly fraud: FraudService,
+  ) {}
 
   /** Public endpoint — no auth required. Rate-limited to 3 req/min per IP. */
   @Public()
@@ -251,7 +255,22 @@ export class ApplyController {
   @Post('apply')
   async apply(@Body() dto: ApplyProspectDto) {
     const scored = computeScore(dto);
-    const status = scored.auto_discard ? 'REJECTED' : 'NEW';
+
+    // FRAUD CHECK: Detect re-applications with altered data
+    const fraudCheck = await this.fraud.checkFraud(
+      null,  // prospectId unknown yet
+      dto.email ?? '',
+      dto.phone ?? '',
+    );
+
+    // If fraud detected, auto-reject
+    let status = scored.auto_discard ? 'REJECTED' : 'NEW';
+    let discard_reason: string | null = scored.discard_reason;
+    if (!fraudCheck.passed) {
+      status = 'REJECTED';
+      discard_reason = fraudCheck.reason ?? null;
+      scored.auto_discard = true;
+    }
 
     const { prospect, availableSlots } = await this.sys.withSystemClient(async (client) => {
       const { rows } = await client.query(
@@ -280,7 +299,7 @@ export class ApplyController {
           dto.partner_name ?? null, dto.partner_employer ?? null,
           dto.income_type ?? null, dto.visit_arrival_time ?? null,
           dto.referred_by_resident_id ?? null,
-          scored.score, scored.auto_discard, scored.discard_reason,
+          scored.score, scored.auto_discard, discard_reason,
           JSON.stringify(scored.breakdown), status,
         ],
       );

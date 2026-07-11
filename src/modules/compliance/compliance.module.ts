@@ -1,11 +1,10 @@
 import { Module } from '@nestjs/common';
-import { ComplianceService } from './compliance.service';
+import { FraudService } from './fraud.service';
 import { ComplianceController } from './compliance.controller';
-import { RuleViolationDetectedListener } from './listeners/rule-violation-detected.listener';
 
 @Module({
+  providers: [FraudService],
   controllers: [ComplianceController],
-  providers: [ComplianceService, RuleViolationDetectedListener],
-  exports: [ComplianceService],
+  exports: [FraudService],  // Export for other modules
 })
 export class ComplianceModule {}

@@ -1,87 +1,63 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ComplianceService } from './compliance.service';
-import { Roles } from '../../common/auth/roles.decorator';
+import { Controller, Get, Post, Body, Param } from '@nestjs/common';
+import { FraudService } from './fraud.service';
 
-@Controller('api/v1')
+@Controller('compliance')
 export class ComplianceController {
-  constructor(private readonly compliance: ComplianceService) {}
+  constructor(private fraud: FraudService) {}
 
-  // ─── Penalties ─────────────────────────────────────────────────────────────
-
-  @Roles('ADMIN')
-  @Post('penalties')
-  createPenalty(@Body() dto: { contract_id: string; resident_id: string; type: string; amount: number; reason: string; evidence_file_id: string }) {
-    return this.compliance.createPenalty(dto);
+  /**
+   * GET /compliance/flagged-applications
+   * Admin endpoint: Get all flagged applications
+   */
+  @Get('flagged-applications')
+  async getFlaggedApplications() {
+    return this.fraud.getFlaggedApplications();
   }
 
-  @Roles('ADMIN')
-  @Patch('penalties/:id/status')
-  setPenaltyStatus(@Param('id') id: string, @Body('status') status: string) {
-    return this.compliance.setPenaltyStatus(id, status);
-  }
-
-  // ─── Warnings ──────────────────────────────────────────────────────────────
-
-  @Roles('ADMIN', 'OWNER')
-  @Post('warnings')
-  createWarning(@Body() dto: { resident_id: string; rule_id?: string; description: string }) {
-    return this.compliance.createWarning(dto.resident_id, dto.rule_id, dto.description);
-  }
-
-  @Get('residents/:id/warnings')
-  listResidentWarnings(@Param('id') id: string) {
-    return this.compliance.listWarnings(id);
-  }
-
-  @Roles('ADMIN', 'OWNER')
-  @Get('warnings')
-  listAllWarnings(
-    @Query('resident_id') residentId?: string,
-    @Query('limit') limit?: string,
-    @Query('offset') offset?: string,
+  /**
+   * GET /compliance/flagged-applications/severity/:severity
+   * Admin endpoint: Filter by severity (HIGH, MEDIUM, LOW)
+   */
+  @Get('flagged-applications/severity/:severity')
+  async getFlaggedBySerity(
+    @Param('severity') severity: 'HIGH' | 'MEDIUM' | 'LOW',
   ) {
-    return this.compliance.listWarnings(residentId, limit ? Number(limit) : 50, offset ? Number(offset) : 0);
+    return this.fraud.getFlaggedApplications(severity);
   }
 
-  // ─── Strikes ───────────────────────────────────────────────────────────────
-
-  @Roles('ADMIN', 'OWNER')
-  @Post('strikes')
-  createStrike(@Body() dto: { resident_id: string; contract_id?: string; reason: string; rule_id?: string }) {
-    return this.compliance.createStrike(dto);
-  }
-
-  @Roles('ADMIN', 'OWNER')
-  @Get('strikes')
-  listAllStrikes(
-    @Query('resident_id') residentId?: string,
-    @Query('limit') limit?: string,
-    @Query('offset') offset?: string,
+  /**
+   * GET /compliance/prospect/:prospectId/fraud-history
+   * Admin endpoint: Get fraud check history for a prospect
+   */
+  @Get('prospect/:prospectId/fraud-history')
+  async getProspectFraudHistory(
+    @Param('prospectId') prospectId: string,
   ) {
-    return this.compliance.listStrikes(residentId, limit ? Number(limit) : 50, offset ? Number(offset) : 0);
+    return this.fraud.getProspectFraudHistory(prospectId);
   }
 
-  @Get('residents/:id/strikes')
-  listResidentStrikes(@Param('id') id: string) {
-    return this.compliance.listStrikes(id);
+  /**
+   * POST /compliance/fraud-check/:fraudCheckId/resolve
+   * Admin endpoint: Resolve fraud check (approve or reject)
+   */
+  @Post('fraud-check/:fraudCheckId/resolve')
+  async resolveFraudCheck(
+    @Param('fraudCheckId') fraudCheckId: string,
+    @Body() { resolution }: { resolution: 'APPROVED' | 'REJECTED' },
+  ) {
+    // TODO: Get adminId from JWT context
+    return this.fraud.resolveFraudCheck(fraudCheckId, resolution, 'admin-id');
   }
 
-  @Get('residents/:id/strike-count')
-  strikeCount(@Param('id') id: string) {
-    return this.compliance.strikeCountForResident(id);
-  }
-
-  // ─── Rules ─────────────────────────────────────────────────────────────────
-
-  @Roles('ADMIN', 'OWNER', 'RESIDENT')
-  @Get('rules')
-  listRules() {
-    return this.compliance.listRules();
-  }
-
-  @Roles('ADMIN', 'OWNER')
-  @Post('rules')
-  createRule(@Body() dto: { type: string; description: string }) {
-    return this.compliance.createRule(dto);
+  /**
+   * POST /compliance/block-reapplication/:prospectId
+   * Admin endpoint: Block prospect from reapplying for X days
+   */
+  @Post('block-reapplication/:prospectId')
+  async blockReapplication(
+    @Param('prospectId') prospectId: string,
+    @Body() { reason, daysToBlock }: { reason: string; daysToBlock?: number },
+  ) {
+    return this.fraud.blockReapplication(prospectId, reason, daysToBlock);
   }
 }

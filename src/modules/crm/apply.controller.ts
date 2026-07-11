@@ -261,6 +261,8 @@ export class ApplyController {
       null,  // prospectId unknown yet
       dto.email ?? '',
       dto.phone ?? '',
+      undefined,  // idNumber
+      dto.company_id,  // Pass company_id for public endpoint
     );
 
     // If fraud detected, auto-reject

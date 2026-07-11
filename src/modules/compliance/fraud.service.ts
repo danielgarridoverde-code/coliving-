@@ -33,10 +33,11 @@ export class FraudService {
     email: string,
     phone: string,
     idNumber?: string,
+    companyId?: string,
   ): Promise<FraudCheckResult> {
     try {
       // 1. Check for duplicates (same email/phone in last 180 days)
-      const duplicateCheck = await this.checkDuplicates(email, phone);
+      const duplicateCheck = await this.checkDuplicates(email, phone, companyId);
       if (!duplicateCheck.passed) {
         // Log fraud check (fire-and-forget)
         this.logFraudCheck(prospectId, duplicateCheck.checkType || 'DUPLICATE', 'FAIL', duplicateCheck.severity || 'HIGH', duplicateCheck.details).catch(() => {});
@@ -60,8 +61,12 @@ export class FraudService {
   private async checkDuplicates(
     email: string,
     phone: string,
+    companyId?: string,
   ): Promise<FraudCheckResult> {
     return this.db.withTenantReadClient(async (client: any) => {
+      // Use provided companyId or fall back to TenantContext
+      const actualCompanyId = companyId ?? this.tenant.companyId;
+
       // Find prospects with same email OR phone in last 180 days
       const { rows } = await client.query(
         `SELECT DISTINCT
@@ -79,7 +84,7 @@ export class FraudService {
            AND (p.email = $1 OR p.phone = $2)
            AND p.created_at >= NOW() - INTERVAL '180 days'
          GROUP BY p.id, p.email, p.phone`,
-        [email, phone, this.tenant.companyId],
+        [email, phone, actualCompanyId],
       );
 
       if (rows.length === 0) {

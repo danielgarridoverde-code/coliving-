@@ -79,92 +79,73 @@ function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean
   );
 }
 
-// ── TimeCell ──────────────────────────────────────────────────────────────────
-function TimeCell({
-  time, slot, adding, onAdd,
+// ── TimeButton ──────────────────────────────────────────────────────────────
+function TimeButton({
+  time, slot, roomId, adding, onAdd, onDelete,
 }: {
-  time: string; slot?: VisitSlot; adding: boolean; onAdd: (time: string) => void;
+  time: string; slot?: VisitSlot; roomId: string; adding: boolean; onAdd: (time: string) => void; onDelete: (id: string) => void;
 }) {
-  const del             = useDeleteSlot();
-  const [conf, setConf] = useState(false);
-  const label           = fmtHHMM(time);
-  const booked          = slot?.status === 'BOOKED';
-
-  if (!slot) return (
-    <button
-      disabled={adding}
-      onClick={() => onAdd(time)}
-      style={{
-        height: 56, padding: '0 14px', borderRadius: 12,
-        border: '1.5px dashed rgba(0,0,0,.14)',
-        background: '#FAFAFA',
-        cursor: adding ? 'not-allowed' : 'pointer',
-        display: 'flex', alignItems: 'center', gap: 6,
-        transition: 'border-color .12s, background .12s',
-        opacity: adding ? 0.45 : 1,
-      }}
-      onMouseEnter={e => { if (!adding) { const el = e.currentTarget as HTMLElement; el.style.borderColor = N; el.style.background = 'rgba(0,0,0,.025)'; } }}
-      onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.borderColor = 'rgba(0,0,0,.14)'; el.style.background = '#FAFAFA'; }}
-    >
-      <Plus size={12} color={G4} strokeWidth={2.5} />
-      <span style={{ fontSize: 13, fontWeight: 500, color: G4 }}>{label}</span>
-    </button>
-  );
-
-  if (conf) return (
-    <div style={{
-      height: 56, padding: '0 12px', borderRadius: 12,
-      border: '1.5px solid rgba(255,59,48,.28)', background: 'rgba(255,59,48,.05)',
-      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6,
-    }}>
-      <span style={{ fontSize: 13, fontWeight: 600, color: '#FF3B30', whiteSpace: 'nowrap' }}>
-        {booked ? '¿Cancelar visita?' : `¿Eliminar ${label}?`}
-      </span>
-      <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-        <button disabled={del.isPending} onClick={() => del.mutate(slot.id)}
-          style={{ height: 28, padding: '0 10px', borderRadius: 12, background: '#FF3B30', border: 'none', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
-          {del.isPending ? '…' : 'Sí'}
-        </button>
-        <button onClick={() => setConf(false)}
-          style={{ height: 28, padding: '0 8px', borderRadius: 12, background: 'transparent', border: `1px solid ${BORDER}`, color: G3, fontSize: 11, cursor: 'pointer' }}>
-          No
-        </button>
-      </div>
-    </div>
-  );
+  const label = fmtHHMM(time);
+  const isUnselected = !slot;
+  const isSelected = slot?.status === 'AVAILABLE' && slot?.room_id === roomId; // Assigned to this room
+  const isAvailableGlobal = slot?.status === 'AVAILABLE' && !slot?.room_id; // Exists but unassigned globally
+  const isBooked = slot?.status === 'BOOKED';
+  const isCancelled = slot?.status === 'CANCELLED';
 
   return (
-    <div style={{
-      height: 56, padding: '0 12px', borderRadius: 12,
-      border: `1.5px solid ${booked ? 'rgba(61,170,110,.28)' : BORDER}`,
-      background: booked ? GBG : '#FAFAFA',
-      display: 'flex', alignItems: 'center', gap: 8,
-    }}>
-      <div style={{ width: 32, height: 32, borderRadius: 10, flexShrink: 0, background: booked ? 'rgba(61,170,110,.16)' : 'rgba(0,0,0,.04)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Clock size={13} color={booked ? G : G4} strokeWidth={2} />
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 13, fontWeight: 700, color: N, margin: 0 }}>{label}</p>
-        {booked && slot.prospect_first_name
-          ? <p style={{ fontSize: 10, color: G, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{slot.prospect_first_name} {slot.prospect_last_name}</p>
-          : <p style={{ fontSize: 10, fontWeight: 600, color: G, margin: 0 }}>Libre · 40 min</p>
+    <button
+      disabled={adding}
+      onClick={() => {
+        if (isUnselected || isAvailableGlobal || isCancelled) {
+          // Click to add
+          onAdd(time);
+        } else if ((isSelected || isBooked) && slot?.id) {
+          // Click to remove
+          onDelete(slot.id);
         }
-      </div>
-      {booked && slot.prospect_id && (
-        <Link href={`/admin/prospects/${slot.prospect_id}`}
-          style={{ width: 24, height: 24, borderRadius: 6, background: GBG, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, textDecoration: 'none' }}
-          title="Ver prospecto">
-          <ExternalLink size={10} color={G} />
-        </Link>
+      }}
+      style={{
+        aspectRatio: '1', borderRadius: 10,
+        border: isUnselected ? '1.5px dashed rgba(0,0,0,.14)' : `1.5px solid ${isBooked ? 'rgba(61,170,110,.28)' : isSelected ? 'rgba(0,113,227,.28)' : BORDER}`,
+        background: isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff',
+        cursor: adding ? 'not-allowed' : 'pointer',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+        padding: '8px', transition: 'all .1s',
+        opacity: adding ? 0.45 : 1,
+      }}
+      onMouseEnter={e => {
+        if (!adding) {
+          const el = e.currentTarget as HTMLElement;
+          el.style.background = isBooked ? 'rgba(61,170,110,.15)' : isSelected ? 'rgba(0,113,227,.12)' : isUnselected ? 'rgba(0,0,0,.04)' : 'rgba(0,0,0,.02)';
+        }
+      }}
+      onMouseLeave={e => {
+        const el = e.currentTarget as HTMLElement;
+        el.style.background = isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff';
+      }}
+      title={isUnselected ? `Agregar ${label}` : isSelected ? `Eliminar ${label}` : isBooked ? `Eliminar ${label} (reservado)` : `${label}`}
+    >
+      {isUnselected ? (
+        <>
+          <Plus size={9} color={G4} strokeWidth={2.5} />
+          <span style={{ fontSize: 10, fontWeight: 500, color: G4 }}>{label}</span>
+        </>
+      ) : isBooked ? (
+        <>
+          <span style={{ fontSize: 11, fontWeight: 700, color: G }}>{label}</span>
+          {slot?.prospect_first_name && <span style={{ fontSize: 8, color: G, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>{slot.prospect_first_name.split(' ')[0]}</span>}
+        </>
+      ) : isSelected ? (
+        <>
+          <span style={{ fontSize: 11, fontWeight: 700, color: T }}>{label}</span>
+          <span style={{ fontSize: 8, color: T, fontWeight: 600 }}>✓</span>
+        </>
+      ) : (
+        <>
+          <span style={{ fontSize: 11, fontWeight: 700, color: N }}>{label}</span>
+        </>
       )}
-      <button onClick={() => setConf(true)}
-        style={{ width: 26, height: 26, borderRadius: 12, border: 'none', background: 'transparent', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .1s' }}
-        onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(255,59,48,.12)'}
-        onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
-        title={booked ? 'Cancelar visita' : 'Eliminar turno'}>
-        <Trash2 size={12} color="#FF3B30" />
-      </button>
-    </div>
+    </button>
   );
 }
 
@@ -192,7 +173,7 @@ function MiniCalendar({ selectedDate, onSelect, slotsMap }: {
   while (cells.length % 7 !== 0) cells.push(null);
 
   return (
-    <div style={{ background: '#fff', borderRadius: 18, border: `1px solid ${BORDER}`, padding: '16px 16px 12px', boxShadow: '0 1px 4px rgba(0,0,0,.05)', flexShrink: 0, width: '100%', maxWidth: 264, alignSelf: 'flex-start' }}>
+    <div style={{ background: '#fff', borderRadius: 18, border: `1px solid ${BORDER}`, padding: '16px 16px 12px', boxShadow: '0 1px 4px rgba(0,0,0,.05)', flexShrink: 0, width: '100%', maxWidth: 240, alignSelf: 'flex-start' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <button onClick={prevMonth} style={{ width: 28, height: 28, borderRadius: 8, border: 'none', background: 'rgba(0,0,0,.04)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background .1s' }}
           onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'rgba(0,0,0,.08)'}
@@ -254,6 +235,7 @@ function DayPanel({ selectedDate, slots, roomId }: {
   roomId: string;
 }) {
   const create = useCreateSlot();
+  const del = useDeleteSlot();
 
   const handleAdd = (time: string) => {
     if (!selectedDate) return;
@@ -305,16 +287,22 @@ function DayPanel({ selectedDate, slots, roomId }: {
           {booked > 0 && <span style={{ fontSize: 10.5, fontWeight: 700, color: T, background: TBG, borderRadius: 999, padding: '3px 9px' }}>{booked} reservado{booked > 1 ? 's' : ''}</span>}
         </div>
       </div>
-      <div style={{ padding: '14px 20px 18px', overflowY: 'auto' }}>
-        <p style={{ fontSize: 10, fontWeight: 700, color: G4, textTransform: 'uppercase', letterSpacing: '.08em', margin: '0 0 10px' }}>
-          Horarios — toca para agregar o eliminar
+      <div style={{ padding: '12px 16px 14px', overflowY: 'auto' }}>
+        <p style={{ fontSize: 9, fontWeight: 700, color: G4, textTransform: 'uppercase', letterSpacing: '.08em', margin: '0 0 8px' }}>
+          Horarios
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 7, width: '100%' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5, width: '100%' }}>
           {TIMES.map(t => (
-            <TimeCell key={t} time={t} slot={existingByTime[t]} adding={create.isPending} onAdd={handleAdd} />
+            <TimeButton key={t} time={t} slot={existingByTime[t]} roomId={roomId} adding={create.isPending || del.isPending} onAdd={handleAdd} onDelete={(id) => del.mutate(id)} />
           ))}
         </div>
-        {create.isError && <p style={{ fontSize: 13, color: '#FF3B30', marginTop: 10 }}>Error al guardar. Intenta de nuevo.</p>}
+        {(create.isError || del.isError) && (
+          <div style={{ fontSize: 11, color: '#FF3B30', marginTop: 8 }}>
+            <p style={{ margin: 0 }}>Error al guardar. Intenta de nuevo.</p>
+            {create.error && <p style={{ margin: '2px 0 0', fontSize: 10, opacity: 0.7 }}>ADD: {String(create.error)}</p>}
+            {del.error && <p style={{ margin: '2px 0 0', fontSize: 10, opacity: 0.7 }}>DEL: {String(del.error)}</p>}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -358,56 +346,39 @@ function RoomCard({ room, slots, propertyName }: {
       transition: 'border-color .2s, box-shadow .2s',
     }}>
       {/* ── Room header row ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '16px 20px', cursor: isOccupied ? 'default' : 'pointer' }}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', cursor: isOccupied ? 'default' : 'pointer' }}
         onClick={() => !isOccupied && setOpen(o => !o)}>
 
         {/* Room letter badge */}
-        <div style={{ width: 46, height: 46, borderRadius: 14, background: colorBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <span style={{ fontSize: 15, fontWeight: 800, color, letterSpacing: '-.5px', lineHeight: 1 }}>
+        <div style={{ width: 40, height: 40, borderRadius: 12, background: colorBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <span style={{ fontSize: 14, fontWeight: 800, color, letterSpacing: '-.5px', lineHeight: 1 }}>
             {room.name.length <= 3 ? room.name : room.name.slice(0, 2)}
           </span>
         </div>
 
-        {/* Room info */}
+        {/* Room info - compact */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <p style={{ fontSize: 15, fontWeight: 700, color: N, margin: 0 }}>Hab. {room.name}</p>
-            {propertyName && <span style={{ fontSize: 11, color: G3, background: 'rgba(0,0,0,.04)', padding: '2px 8px', borderRadius: 999 }}>{propertyName}</span>}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 3, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, color: G3 }}>{formatMoney(room.monthly_rent)}/mes</span>
-            {isOccupied && (
-              <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(0,0,0,.06)', color: G3 }}>Ocupada</span>
-            )}
-            {!isOccupied && room.status === 'AVAILABLE' && (
-              <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: GBG, color: G }}>Disponible</span>
-            )}
-            {!isOccupied && room.status === 'MAINTENANCE' && (
-              <span style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: ORBG, color: OR }}>Mantenimiento</span>
-            )}
-            {open && totalAvailable > 0 && (
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: G }}>{totalAvailable} horario{totalAvailable > 1 ? 's' : ''} disponible{totalAvailable > 1 ? 's' : ''}</span>
-            )}
-            {open && totalBooked > 0 && (
-              <span style={{ fontSize: 10.5, fontWeight: 700, color: T }}>{totalBooked} reservado{totalBooked > 1 ? 's' : ''}</span>
-            )}
+          <p style={{ fontSize: 14, fontWeight: 700, color: N, margin: '0 0 2px' }}>Hab. {room.name}</p>
+          <p style={{ fontSize: 12, color: G3, margin: '0 0 4px' }}>{propertyName} · {formatMoney(room.monthly_rent)}/mes</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            {isOccupied && <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 6, background: 'rgba(0,0,0,.06)', color: G3 }}>Ocupada</span>}
+            {!isOccupied && room.status === 'AVAILABLE' && <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 6, background: GBG, color: G }}>Disp</span>}
+            {!isOccupied && room.status === 'MAINTENANCE' && <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 6, background: ORBG, color: OR }}>Mant</span>}
+            {open && totalAvailable > 0 && <span style={{ fontSize: 10, fontWeight: 700, color: G }}>{totalAvailable} lib</span>}
+            {open && totalBooked > 0 && <span style={{ fontSize: 10, fontWeight: 700, color: T }}>{totalBooked} res</span>}
           </div>
         </div>
 
         {/* Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: isOccupied ? G4 : open ? T : G3 }}>
-            {isOccupied ? 'Ocupada' : open ? 'Habilitada' : 'Deshabilitada'}
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
           <Toggle on={open && !isOccupied} onChange={v => setOpen(v)} disabled={isOccupied} />
         </div>
       </div>
 
       {/* ── Expanded calendar panel ── */}
       {open && !isOccupied && (
-        <div style={{ padding: '0 20px 20px', borderTop: `1px solid ${BORDER}` }}>
-          <div style={{ height: 1 }} />
-          <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexDirection: 'column', width: '100%', maxWidth: '100%' }}>
+        <div style={{ padding: '12px 20px 20px', borderTop: `1px solid ${BORDER}` }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'stretch', width: '100%' }}>
             <MiniCalendar selectedDate={selectedDate} onSelect={setSelectedDate} slotsMap={grouped} />
             <DayPanel selectedDate={selectedDate} slots={selectedSlots} roomId={room.id} />
           </div>
@@ -477,22 +448,40 @@ export default function EntrevistasPage() {
     <div style={{ maxWidth: 980 }}>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
         <div>
           <p style={{ fontSize: 18, fontWeight: 700, color: N, letterSpacing: '-.4px', margin: 0, lineHeight: 1.2 }}>Entrevistas</p>
           <p style={{ fontSize: 13, color: G3, margin: '4px 0 0' }}>
             Habilita una habitación para agendar horarios de visita. Solo aparecen fechas disponibles a los prospectos que califican.
           </p>
         </div>
-        {!isLoading && totalAvailable > 0 && (
-          <button
-            onClick={() => setConfirmClear(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, height: 34, padding: '0 14px', borderRadius: 10, border: '1.5px solid rgba(255,59,48,.3)', background: 'rgba(255,59,48,.06)', fontSize: 12.5, fontWeight: 600, color: '#FF3B30', cursor: 'pointer', flexShrink: 0 }}
-          >
-            <X size={13} strokeWidth={2.5} /> Limpiar todos los horarios
-          </button>
-        )}
       </div>
+
+      {/* Actions row: Limpiar + Stats */}
+      {!isLoading && (totalAvailable > 0 || slots.length > 0) && (
+        <div style={{ display: 'flex', gap: 5, marginBottom: 14, width: '100%' }}>
+          {totalAvailable > 0 && (
+            <button
+              onClick={() => setConfirmClear(true)}
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, height: 32, borderRadius: 10, border: '1.5px solid rgba(255,59,48,.3)', background: 'rgba(255,59,48,.06)', fontSize: 12, fontWeight: 600, color: '#FF3B30', cursor: 'pointer' }}
+            >
+              <X size={12} strokeWidth={2.5} /> Limpiar
+            </button>
+          )}
+          {slots.length > 0 && (
+            <>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 10px', borderRadius: 8, background: GBG, border: '1px solid rgba(61,170,110,.2)', height: 32 }}>
+                <span style={{ width: 6, height: 6, borderRadius: 999, background: G, flexShrink: 0 }} />
+                <span style={{ fontSize: 12, fontWeight: 700, color: G }}>{totalAvailable} lib</span>
+              </div>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '0 10px', borderRadius: 8, background: TBG, border: '1px solid rgba(0,113,227,.2)', height: 32 }}>
+                <span style={{ width: 6, height: 6, borderRadius: 999, background: T, flexShrink: 0 }} />
+                <span style={{ fontSize: 12, fontWeight: 700, color: T }}>{totalBooked} res</span>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Clear confirmation banner */}
       {confirmClear && (
@@ -502,20 +491,6 @@ export default function EntrevistasPage() {
           onCancel={() => setConfirmClear(false)}
           isPending={clearAll.isPending}
         />
-      )}
-
-      {/* Stats */}
-      {!isLoading && (slots.length > 0) && (
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 13px', borderRadius: 10, background: GBG, border: '1px solid rgba(61,170,110,.2)' }}>
-            <span style={{ width: 7, height: 7, borderRadius: 999, background: G, flexShrink: 0 }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: G }}>{totalAvailable} disponible{totalAvailable !== 1 ? 's' : ''}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 13px', borderRadius: 10, background: TBG, border: '1px solid rgba(0,113,227,.2)' }}>
-            <span style={{ width: 7, height: 7, borderRadius: 999, background: T, flexShrink: 0 }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: T }}>{totalBooked} reservado{totalBooked !== 1 ? 's' : ''}</span>
-          </div>
-        </div>
       )}
 
       {isLoading && <ListSkeleton rows={3} />}
@@ -532,7 +507,7 @@ export default function EntrevistasPage() {
         <RoomCard
           key={room.id}
           room={room}
-          slots={slots.filter(s => s.room_id === room.id)}
+          slots={slots.filter(s => s.room_id === room.id || s.room_id === null)}
           propertyName={propMap[room.property_id]?.name ?? ''}
         />
       ))}

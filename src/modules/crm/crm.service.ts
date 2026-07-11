@@ -321,11 +321,29 @@ export class CrmService {
   // Visit Slots — admin manages available times
   // ---------------------------------------------------------------------
 
+  // DEPRECATED: Use assignSlot instead. Slots are created globally, not per-room.
   async createSlot(dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
     return this.db.withTenantClient(async (client) => {
+      // Try to find existing unassigned slot for this time
+      const { rows: existing } = await client.query(
+        `SELECT id FROM visit_slots
+         WHERE company_id=$1 AND slot_datetime=$2 AND room_id IS NULL`,
+        [this.tenant.companyId, dto.slot_datetime],
+      );
+
+      if (existing[0] && dto.room_id) {
+        // Assign existing slot to room instead of creating new one
+        const { rows } = await client.query(
+          `UPDATE visit_slots SET room_id=$1 WHERE id=$2 RETURNING *`,
+          [dto.room_id, existing[0].id],
+        );
+        return rows[0];
+      }
+
+      // Fallback: try to insert (will fail if duplicate)
       const { rows } = await client.query(
         `INSERT INTO visit_slots (company_id, room_id, slot_datetime, duration_min, notes, created_by)
-         VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+         VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (company_id, room_id, slot_datetime) DO NOTHING RETURNING *`,
         [
           this.tenant.companyId, dto.room_id ?? null, dto.slot_datetime,
           dto.duration_min ?? 30, dto.notes ?? null, this.tenant.userId,
@@ -375,10 +393,12 @@ export class CrmService {
 
   async deleteSlot(id: string) {
     return this.db.withTenantClient(async (client) => {
-      await client.query(
-        `UPDATE visit_slots SET status='CANCELLED' WHERE id=$1 AND company_id=$2`,
+      // Unassign slot from room (don't cancel, just return to pool)
+      const { rows } = await client.query(
+        `UPDATE visit_slots SET room_id=NULL WHERE id=$1 AND company_id=$2 RETURNING id`,
         [id, this.tenant.companyId],
       );
+      return { unassigned: rows.length };
     });
   }
 

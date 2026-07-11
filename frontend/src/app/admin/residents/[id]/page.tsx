@@ -3,14 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowLeft, Mail, Phone, Home, FileText, Wallet, AlertTriangle, Wrench, RefreshCw, Clock, Plus, X, ShieldAlert, ShieldX, Car, UserCheck, FileArchive, Trash2, ExternalLink, Users2, LogIn, LogOut, Bell } from 'lucide-react';
-import { PageHeader } from '@/components/layout/page-header';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft, Mail, Phone, Home, FileText, Wallet, AlertTriangle, Wrench, RefreshCw, Clock, Plus, X, ShieldAlert, ShieldX, Car, UserCheck, FileArchive, Trash2, ExternalLink, Users2, LogIn, LogOut, Bell, ChevronRight } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/data/status-badge';
 import { DetailSkeleton, ErrorState, EmptyState, ListSkeleton } from '@/components/data/query-states';
 import { formatMoney, formatDate } from '@/lib/utils';
@@ -20,15 +19,49 @@ import {
   useVehicles, useCreateVehicle, useDeleteVehicle,
   useDocuments,
   useResidentVisits, useCreateResidentVisit, useCheckInVisit, useCheckOutVisit,
-  useDeactivateResident, useReactivateResident, useChangeRoom,
+  useDeactivateResident, useReactivateResident, useChangeRoom, useUpdateResident,
   type ResidentVisit,
 } from '@/features/residents/hooks';
+import { PhotoUploader } from '@/components/ui/photo-uploader';
 import { useRooms } from '@/features/properties/hooks';
 import { useWarnings, useStrikes, useStrikeCount, useCreateWarning, useCreateStrike, useRules } from '@/features/compliance/hooks';
 import { useSendNotification } from '@/features/notifications/hooks';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const N = '#1D1D1F'; const T = '#0071E3'; const G = '#3DAA6E';
+const G3 = '#5F7488'; const RED = '#FF3B30'; const TE = '#E07A5F';
+const BORDER = 'rgba(0,0,0,.07)';
+const SPRING = { type: 'spring' as const, stiffness: 500, damping: 25 };
+const SPRING_UI = { type: 'spring' as const, stiffness: 300, damping: 30 };
+
+const AVATAR_PALETTE = [
+  { from: '#0071E3', to: '#40AFFF' },
+  { from: '#3DAA6E', to: '#5CDDA0' },
+  { from: '#E07A5F', to: '#F5A893' },
+  { from: '#9B6DCA', to: '#C49DFF' },
+  { from: '#5BAA9D', to: '#80D4CC' },
+  { from: '#C05040', to: '#E07870' },
+];
+function avatarColors(id: string) {
+  const h = id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return AVATAR_PALETTE[h % AVATAR_PALETTE.length];
+}
+
+const RES_TABS = [
+  { id: 'contracts',  label: 'Contratos'      },
+  { id: 'payments',   label: 'Pagos'           },
+  { id: 'penalties',  label: 'Penalizaciones'  },
+  { id: 'disciplina', label: 'Disciplina'      },
+  { id: 'tickets',    label: 'Tickets'         },
+  { id: 'renewals',   label: 'Renovaciones'    },
+  { id: 'contactos',  label: 'Contactos'       },
+  { id: 'vehiculos',  label: 'Vehículos'       },
+  { id: 'docs',       label: 'Docs'            },
+  { id: 'visitas',    label: 'Visitas'         },
+  { id: 'timeline',   label: 'Historial'       },
+];
 
 const humanizeEvent = (action: string) =>
   action.split('_').map((w) => w[0] + w.slice(1).toLowerCase()).join(' ');
@@ -50,6 +83,7 @@ export default function ResidentProfilePage() {
   const vehicles = useVehicles(params.id);
   const createVehicle = useCreateVehicle(params.id);
   const deleteVehicle = useDeleteVehicle(params.id);
+  const updateResident = useUpdateResident(params.id);
   const documents = useDocuments(params.id);
   const visitsQuery = useResidentVisits(params.id);
   const createVisit = useCreateResidentVisit(params.id);
@@ -98,6 +132,7 @@ export default function ResidentProfilePage() {
   const [pinLoading, setPinLoading] = useState(false);
   const [pinSuccess, setPinSuccess] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState('contracts');
 
   const availableRooms = useRooms(data?.resident.property_id ?? undefined, 'AVAILABLE');
 
@@ -112,77 +147,110 @@ export default function ResidentProfilePage() {
   const { resident, contracts, payment_obligations, penalties, tickets, renewal_processes } = data;
   const name = [resident.first_name, resident.last_name].filter(Boolean).join(' ') || 'Residente sin nombre';
 
+  const av = avatarColors(resident.id);
+  const ini = ((resident.first_name?.[0] ?? '') + (resident.last_name?.[0] ?? '')).toUpperCase() || '?';
+  const statusActive = resident.status === 'ACTIVE';
+
   return (
     <div>
-      <Link
-        href="/admin/residents"
-        className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      {/* Back link */}
+      <motion.div initial={{ opacity:0, x:-10 }} animate={{ opacity:1, x:0 }} transition={SPRING_UI}>
+        <Link href="/admin/residents" style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:13, color:G3, textDecoration:'none', marginBottom:16 }}>
+          <ArrowLeft size={14} strokeWidth={2} /> Residentes
+        </Link>
+      </motion.div>
+
+      {/* ── HERO ── */}
+      <motion.div
+        initial={{ opacity:0, y:18 }}
+        animate={{ opacity:1, y:0 }}
+        transition={{ ...SPRING_UI, delay:0.04 }}
+        style={{ background:`linear-gradient(135deg, #1A3550 0%, #1F4A6E 45%, #1E4A42 100%)`, borderRadius:22, padding:'22px 20px', marginBottom:16, boxShadow:'0 10px 40px rgba(20,50,80,.30)', position:'relative', overflow:'hidden' }}
       >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Volver a residentes
-      </Link>
+        {/* Decorative circles */}
+        <div style={{ position:'absolute', top:-28, right:-28, width:130, height:130, borderRadius:'50%', background:'rgba(255,255,255,.04)', pointerEvents:'none' }} />
+        <div style={{ position:'absolute', bottom:-40, left:-15, width:110, height:110, borderRadius:'50%', background:'rgba(255,255,255,.03)', pointerEvents:'none' }} />
 
-      <PageHeader title={name} description={resident.property_name ? `${resident.property_name}${resident.room_name ? ` · ${resident.room_name}` : ''}` : undefined} />
-
-      <Card className="mb-6">
-        <CardContent className="flex flex-wrap items-center gap-4 p-4">
-          <StatusBadge status={resident.status} />
-          <div className="ml-auto flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => setShowNotifDialog(true)}>
-              <Bell className="mr-1.5 h-3.5 w-3.5" />
-              Notificar
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => { setSelectedRoomId(''); setShowChangeRoomDialog(true); }}>
-              <Home className="mr-1.5 h-3.5 w-3.5" />
-              Cambiar cuarto
-            </Button>
-            {resident.status === 'ACTIVE' ? (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={deactivate.isPending}
-                onClick={() => { if (confirm(`¿Desactivar a ${name}?`)) deactivate.mutate(undefined, { onSuccess: () => refetch() }); }}
-                className="text-destructive hover:text-destructive border-destructive/30"
-              >
-                Desactivar
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={reactivate.isPending}
-                onClick={() => reactivate.mutate(undefined, { onSuccess: () => refetch() })}
-              >
-                Reactivar
-              </Button>
-            )}
+        {/* Avatar + name row */}
+        <div style={{ display:'flex', alignItems:'flex-start', gap:14, marginBottom:18 }}>
+          {/* Avatar (tappable for photo upload) */}
+          <div style={{ position:'relative', width:68, height:68, flexShrink:0 }}>
+            <div style={{ width:68, height:68, borderRadius:22, background:`linear-gradient(135deg, ${av.from}, ${av.to})`, display:'flex', alignItems:'center', justifyContent:'center', border:'2px solid rgba(255,255,255,.22)', boxShadow:`0 6px 20px ${av.from}55` }}>
+              {resident.photo_url
+                ? <img src={resident.photo_url} alt={name} style={{ width:'100%', height:'100%', objectFit:'cover', borderRadius:20 }} />
+                : <span style={{ fontSize:24, fontWeight:800, color:'#fff', letterSpacing:'-.5px' }}>{ini}</span>
+              }
+            </div>
+            {/* Invisible overlay for PhotoUploader */}
+            <div style={{ position:'absolute', inset:0, opacity:0, overflow:'hidden', borderRadius:22 }}>
+              <PhotoUploader entityType="resident" entityId={resident.id} currentUrl={resident.photo_url} size={68} onUpdate={url => updateResident.mutateAsync({ photo_url: url })} />
+            </div>
           </div>
+          {/* Name + location */}
+          <div style={{ flex:1, minWidth:0, paddingTop:2 }}>
+            <h1 style={{ fontSize:22, fontWeight:800, color:'#fff', margin:0, letterSpacing:'-.4px', lineHeight:1.2 }}>{name}</h1>
+            <p style={{ fontSize:12, color:'rgba(255,255,255,.55)', margin:'4px 0 0', display:'flex', alignItems:'center', gap:4 }}>
+              {resident.property_name && <span>{resident.property_name}</span>}
+              {resident.room_name && <><span style={{ opacity:.35 }}>·</span><span>Hab. {resident.room_name}</span></>}
+            </p>
+          </div>
+          {/* Status pill */}
+          <span style={{ fontSize:10, fontWeight:700, padding:'4px 10px', borderRadius:999, background: statusActive ? 'rgba(61,170,110,.22)' : 'rgba(224,122,95,.22)', color: statusActive ? '#7BEDB5' : '#F9B09E', border:`1px solid ${statusActive ? 'rgba(61,170,110,.3)' : 'rgba(224,122,95,.3)'}`, flexShrink:0 }}>
+            {resident.status === 'ACTIVE' ? 'Activo' : resident.status === 'PAST' ? 'Anterior' : resident.status === 'SUSPENDED' ? 'Suspendido' : 'Pendiente'}
+          </span>
+        </div>
+
+        {/* Stats row */}
+        <div style={{ display:'flex', gap:20, paddingTop:14, borderTop:'1px solid rgba(255,255,255,.10)', flexWrap:'wrap' }}>
+          {contracts[0]?.monthly_rent && (
+            <div>
+              <p style={{ fontSize:9, fontWeight:700, color:'rgba(255,255,255,.4)', textTransform:'uppercase', letterSpacing:'.09em', margin:0 }}>RENTA</p>
+              <p style={{ fontSize:18, fontWeight:800, color:'#fff', margin:'3px 0 0', letterSpacing:'-.4px' }}>{formatMoney(contracts[0].monthly_rent)}</p>
+            </div>
+          )}
           {resident.email && (
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Mail className="h-3.5 w-3.5" />
-              {resident.email}
-            </div>
-          )}
-          {resident.phone && (
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Phone className="h-3.5 w-3.5" />
-              {resident.phone}
-            </div>
-          )}
-          {resident.room_name && (
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Home className="h-3.5 w-3.5" />
-              {resident.room_name}
+            <div style={{ flex:1, minWidth:0 }}>
+              <p style={{ fontSize:9, fontWeight:700, color:'rgba(255,255,255,.4)', textTransform:'uppercase', letterSpacing:'.09em', margin:0 }}>EMAIL</p>
+              <p style={{ fontSize:12, fontWeight:600, color:'rgba(255,255,255,.75)', margin:'3px 0 0', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{resident.email}</p>
             </div>
           )}
           {resident.move_in_date && (
-            <div className="text-sm text-muted-foreground">Ingreso: {formatDate(resident.move_in_date)}</div>
+            <div>
+              <p style={{ fontSize:9, fontWeight:700, color:'rgba(255,255,255,.4)', textTransform:'uppercase', letterSpacing:'.09em', margin:0 }}>INGRESO</p>
+              <p style={{ fontSize:12, fontWeight:600, color:'rgba(255,255,255,.75)', margin:'3px 0 0' }}>{formatDate(resident.move_in_date)}</p>
+            </div>
           )}
-          {resident.move_out_date && (
-            <div className="text-sm text-muted-foreground">Salida: {formatDate(resident.move_out_date)}</div>
+        </div>
+
+        {/* Action buttons */}
+        <div style={{ display:'flex', gap:8, marginTop:16, flexWrap:'wrap' }}>
+          <motion.button whileTap={{ scale:0.93 }} transition={SPRING}
+            onClick={() => setShowNotifDialog(true)}
+            style={{ height:34, padding:'0 14px', borderRadius:999, background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.18)', color:'#fff', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+            <Bell size={12} color="#fff" strokeWidth={2} /> Notificar
+          </motion.button>
+          <motion.button whileTap={{ scale:0.93 }} transition={SPRING}
+            onClick={() => { setSelectedRoomId(''); setShowChangeRoomDialog(true); }}
+            style={{ height:34, padding:'0 14px', borderRadius:999, background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.18)', color:'#fff', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+            <Home size={12} color="#fff" strokeWidth={2} /> Cambiar cuarto
+          </motion.button>
+          {statusActive ? (
+            <motion.button whileTap={{ scale:0.93 }} transition={SPRING}
+              disabled={deactivate.isPending}
+              onClick={() => { if (confirm(`¿Desactivar a ${name}?`)) deactivate.mutate(undefined, { onSuccess: () => refetch() }); }}
+              style={{ height:34, padding:'0 14px', borderRadius:999, background:'rgba(255,59,48,.2)', border:'1px solid rgba(255,59,48,.35)', color:'#FF8A7A', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+              Desactivar
+            </motion.button>
+          ) : (
+            <motion.button whileTap={{ scale:0.93 }} transition={SPRING}
+              disabled={reactivate.isPending}
+              onClick={() => reactivate.mutate(undefined, { onSuccess: () => refetch() })}
+              style={{ height:34, padding:'0 14px', borderRadius:999, background:'rgba(61,170,110,.2)', border:'1px solid rgba(61,170,110,.35)', color:'#7BEDB5', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+              Reactivar
+            </motion.button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </motion.div>
 
       <Dialog open={showNotifDialog} onOpenChange={setShowNotifDialog}>
         <DialogContent>
@@ -301,7 +369,7 @@ export default function ResidentProfilePage() {
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 9, background: 'rgba(91,170,157,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 32, height: 32, borderRadius: 10, background: 'rgba(91,170,157,.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <LogIn size={16} color="#0071E3" strokeWidth={1.75} />
               </div>
               <div>
@@ -329,7 +397,7 @@ export default function ResidentProfilePage() {
                 try {
                   const { useAuthStore } = await import('@/lib/auth-store');
                   const token = useAuthStore.getState().token;
-                  const res = await fetch(`/api/v1/users/${resident.user_id}/generate-claim-token`, {
+                  const res = await fetch(`/api/v1/users/${resident.user_id}/claim-token`, {
                     method: 'POST',
                     headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
                   });
@@ -343,7 +411,7 @@ export default function ResidentProfilePage() {
                   setClaimLoading(false);
                 }
               }}
-              style={{ height: 34, padding: '0 16px', borderRadius: 9, background: 'rgba(91,170,157,.12)', border: '1px solid rgba(91,170,157,.2)', color: '#0071E3', fontSize: 12, fontWeight: 700, cursor: claimLoading ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ height: 34, padding: '0 16px', borderRadius: 10, background: 'rgba(91,170,157,.12)', border: '1px solid rgba(91,170,157,.2)', color: '#0071E3', fontSize: 13, fontWeight: 700, cursor: claimLoading ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <Mail size={13} color="#0071E3" />
               {claimLoading ? 'Generando…' : 'Enviar link de activación'}
@@ -352,7 +420,7 @@ export default function ResidentProfilePage() {
             {/* Reset PIN */}
             <button
               onClick={() => { setShowPinReset(v => !v); setPinValue(''); setPinSuccess(false); setPinError(null); }}
-              style={{ height: 34, padding: '0 16px', borderRadius: 9, background: 'rgba(0,0,0,.06)', border: '1px solid rgba(0,0,0,.09)', color: '#1D1D1F', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              style={{ height: 34, padding: '0 16px', borderRadius: 10, background: 'rgba(0,0,0,.06)', border: '1px solid rgba(0,0,0,.09)', color: '#1D1D1F', fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <ShieldAlert size={13} color="#1D1D1F" />
               Resetear PIN
@@ -367,7 +435,7 @@ export default function ResidentProfilePage() {
                 <span style={{ fontSize: 11, color: '#1D1D1F', wordBreak: 'break-all', flex: 1 }}>{claimUrl}</span>
                 <button
                   onClick={() => { navigator.clipboard.writeText(claimUrl); }}
-                  style={{ flexShrink: 0, padding: '3px 10px', borderRadius: 7, background: '#fff', border: '1px solid rgba(0,0,0,.12)', fontSize: 11, color: '#1D1D1F', fontWeight: 700, cursor: 'pointer' }}
+                  style={{ flexShrink: 0, padding: '3px 10px', borderRadius: 12, background: '#fff', border: '1px solid rgba(0,0,0,.12)', fontSize: 11, color: '#1D1D1F', fontWeight: 700, cursor: 'pointer' }}
                 >
                   Copiar
                 </button>
@@ -375,7 +443,7 @@ export default function ResidentProfilePage() {
             </div>
           )}
           {claimError && (
-            <p style={{ marginTop: 8, fontSize: 11, color: '#D94F3D' }}>Error: {claimError}</p>
+            <p style={{ marginTop: 8, fontSize: 11, color: '#FF3B30' }}>Error: {claimError}</p>
           )}
 
           {/* PIN reset inline */}
@@ -388,7 +456,7 @@ export default function ResidentProfilePage() {
                 placeholder="Nuevo PIN (4-6 dígitos)"
                 value={pinValue}
                 onChange={e => { setPinValue(e.target.value.replace(/\D/g, '')); setPinSuccess(false); setPinError(null); }}
-                style={{ height: 34, padding: '0 12px', borderRadius: 9, border: '1px solid rgba(0,0,0,.15)', fontSize: 13, width: 180, outline: 'none' }}
+                style={{ height: 34, padding: '0 12px', borderRadius: 10, border: '1px solid rgba(0,0,0,.15)', fontSize: 13, width: 180, outline: 'none' }}
               />
               <button
                 disabled={pinValue.length < 4 || pinLoading}
@@ -413,40 +481,41 @@ export default function ResidentProfilePage() {
                     setPinLoading(false);
                   }
                 }}
-                style={{ height: 34, padding: '0 16px', borderRadius: 9, background: pinValue.length >= 4 ? '#0071E3' : 'rgba(91,138,232,.2)', border: 'none', color: '#fff', fontSize: 12, fontWeight: 700, cursor: pinValue.length >= 4 ? 'pointer' : 'default' }}
+                style={{ height: 34, padding: '0 16px', borderRadius: 10, background: pinValue.length >= 4 ? '#0071E3' : 'rgba(91,138,232,.2)', border: 'none', color: '#fff', fontSize: 13, fontWeight: 700, cursor: pinValue.length >= 4 ? 'pointer' : 'default' }}
               >
                 {pinLoading ? 'Guardando…' : 'Confirmar PIN'}
               </button>
               {pinSuccess && <span style={{ fontSize: 11, color: '#3DAA6E', fontWeight: 700 }}>PIN actualizado</span>}
-              {pinError && <span style={{ fontSize: 11, color: '#D94F3D' }}>Error: {pinError}</span>}
+              {pinError && <span style={{ fontSize: 11, color: '#FF3B30' }}>Error: {pinError}</span>}
             </div>
           )}
         </div>
       )}
 
-      <Tabs defaultValue="contracts">
-        <TabsList>
-          <TabsTrigger value="contracts">Contratos</TabsTrigger>
-          <TabsTrigger value="payments">Pagos</TabsTrigger>
-          <TabsTrigger value="penalties">Penalizaciones</TabsTrigger>
-          <TabsTrigger value="disciplina">
-            Disciplina
-            {(strikeCount.data?.count ?? 0) > 0 && (
-              <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs font-bold ${strikeCount.data!.count >= 3 ? 'bg-red-500 text-white' : 'bg-orange-400 text-white'}`}>
-                {strikeCount.data!.count}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="tickets">Tickets</TabsTrigger>
-          <TabsTrigger value="renewals">Renovaciones</TabsTrigger>
-          <TabsTrigger value="contactos">Contactos</TabsTrigger>
-          <TabsTrigger value="vehiculos">Vehículos</TabsTrigger>
-          <TabsTrigger value="docs">Docs</TabsTrigger>
-          <TabsTrigger value="visitas">Visitas</TabsTrigger>
-          <TabsTrigger value="timeline">Historial</TabsTrigger>
-        </TabsList>
+      {/* ── iOS Tab Navigation ── */}
+      <div style={{ display:'flex', gap:7, overflowX:'auto', scrollbarWidth:'none', WebkitOverflowScrolling:'touch' as any, marginBottom:18, paddingBottom:2 }}>
+        {RES_TABS.map(tab => {
+          const isActive = activeTab === tab.id;
+          const badge = tab.id === 'disciplina' && (strikeCount.data?.count ?? 0) > 0 ? strikeCount.data!.count : null;
+          return (
+            <motion.button key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              whileTap={{ scale: 0.92 }}
+              transition={SPRING}
+              style={{ height:34, padding:'0 14px', borderRadius:999, border:`1.5px solid ${isActive ? N : BORDER}`, background: isActive ? N : '#fff', color: isActive ? '#fff' : G3, fontSize:12, fontWeight: isActive ? 700 : 500, cursor:'pointer', flexShrink:0, whiteSpace:'nowrap' as any, display:'flex', alignItems:'center', gap:5 }}>
+              {tab.label}
+              {badge && (
+                <span style={{ fontSize:9, fontWeight:800, padding:'1px 5px', borderRadius:999, background: badge >= 3 ? '#FF3B30' : '#FF9500', color:'#fff', lineHeight:1.4 }}>{badge}</span>
+              )}
+            </motion.button>
+          );
+        })}
+      </div>
 
-        <TabsContent value="contracts">
+      {/* ── Tab Content ── */}
+      <div>
+
+        {activeTab === 'contracts' && (<motion.div key="contracts" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {resident.status === 'SUSPENDED' && contracts.some(c => c.status === 'ACTIVE') && (
             <div
               className="mb-3 flex items-start gap-2.5 rounded-lg border px-4 py-3"
@@ -495,9 +564,9 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
-        <TabsContent value="payments">
+        {activeTab === 'payments' && (<motion.div key="payments" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {payment_obligations.length === 0 ? (
             <EmptyState title="Sin cobros" description="Los cobros futuros y pasados aparecerán aquí." />
           ) : (
@@ -518,9 +587,9 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
-        <TabsContent value="penalties">
+        {activeTab === 'penalties' && (<motion.div key="penalties" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {penalties.length === 0 ? (
             <EmptyState title="Sin penalizaciones" description="Las penalizaciones aplicadas a este residente aparecerán aquí." />
           ) : (
@@ -543,9 +612,9 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
-        <TabsContent value="disciplina">
+        {activeTab === 'disciplina' && (<motion.div key="disciplina" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {/* Strike counter bar */}
           <div className="mb-4 rounded-xl border p-4">
             <div className="flex items-center justify-between mb-2">
@@ -714,9 +783,9 @@ export default function ResidentProfilePage() {
               </div>
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
-        <TabsContent value="tickets">
+        {activeTab === 'tickets' && (<motion.div key="tickets" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {tickets.length === 0 ? (
             <EmptyState title="Sin tickets" description="Los tickets de mantenimiento y soporte aparecerán aquí." />
           ) : (
@@ -740,9 +809,9 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
-        <TabsContent value="renewals">
+        {activeTab === 'renewals' && (<motion.div key="renewals" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {renewal_processes.length === 0 ? (
             <EmptyState title="Sin renovaciones" description="La actividad de renovación de contratos aparecerá aquí." />
           ) : (
@@ -766,9 +835,9 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
         {/* ── Contactos de emergencia ──────────────────────────────────────── */}
-        <TabsContent value="contactos">
+        {activeTab === 'contactos' && (<motion.div key="contactos" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           <div className="mb-3 flex justify-end">
             <Button size="sm" variant="outline" onClick={() => setShowAddContact((v) => !v)}>
               <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -845,10 +914,10 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
         {/* ── Vehículos ─────────────────────────────────────────────────────── */}
-        <TabsContent value="vehiculos">
+        {activeTab === 'vehiculos' && (<motion.div key="vehiculos" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           <div className="mb-3 flex justify-end">
             <Button size="sm" variant="outline" onClick={() => setShowAddVehicle((v) => !v)}>
               <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -926,10 +995,10 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
         {/* ── Documentos ────────────────────────────────────────────────────── */}
-        <TabsContent value="docs">
+        {activeTab === 'docs' && (<motion.div key="docs" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {documents.isLoading && <ListSkeleton rows={3} />}
           {!documents.isLoading && (documents.data?.length ?? 0) === 0 && (
             <EmptyState title="Sin documentos" description="Los documentos cargados para este residente aparecerán aquí." />
@@ -961,10 +1030,10 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
         {/* ── Visitas ───────────────────────────────────────────────────────── */}
-        <TabsContent value="visitas">
+        {activeTab === 'visitas' && (<motion.div key="visitas" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           <div className="mb-3 flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <Users2 className="h-4 w-4 text-muted-foreground" />
@@ -1059,10 +1128,10 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
+        </motion.div>)}
 
         {/* ── Historial ─────────────────────────────────────────────────────── */}
-        <TabsContent value="timeline">
+        {activeTab === 'timeline' && (<motion.div key="timeline" initial={{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={SPRING_UI}>
           {timeline.isLoading && <ListSkeleton rows={4} />}
           {timeline.isError && <ErrorState error={timeline.error} onRetry={() => timeline.refetch()} />}
           {!timeline.isLoading && !timeline.isError && (timeline.data?.length ?? 0) === 0 && (
@@ -1092,8 +1161,8 @@ export default function ResidentProfilePage() {
               ))}
             </div>
           )}
-        </TabsContent>
-      </Tabs>
+        </motion.div>)}
+      </div>
     </div>
   );
 }

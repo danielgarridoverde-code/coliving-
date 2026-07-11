@@ -68,7 +68,7 @@ export default function PortalNotificationsPage() {
 
   return (
     <div className="px-4 pb-8 pt-2">
-      <h1 className="mb-3 text-[22px] font-bold tracking-tight text-ios-label1">Notificaciones</h1>
+      <h1 className="mb-3 text-[18px] font-bold tracking-tight text-ios-label1">Notificaciones</h1>
 
       <div className="mb-4 flex gap-2">
         {(['ALL', 'UNREAD'] as const).map((f) => (

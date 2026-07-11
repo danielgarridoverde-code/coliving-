@@ -2,10 +2,12 @@
 
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { FileText, Building2, Home, Calendar, DollarSign, CheckCircle, Clock, PenLine, ChevronRight } from 'lucide-react';
+import { FileText, Building2, Home, Calendar, DollarSign, CheckCircle, Clock, PenLine, ExternalLink } from 'lucide-react';
 import { formatMoney, formatDate } from '@/lib/utils';
 import { useOwnProfile } from '@/features/residents/hooks';
 import { useSignContract, useRespondToRenewal } from '@/features/contracts/hooks';
+import { useFiles } from '@/features/files/hooks';
+import { filesApi } from '@/features/files/api';
 import { DetailSkeleton, ErrorState } from '@/components/data/query-states';
 import { useI18n } from '@/lib/i18n';
 import type { Contract, RenewalProcess } from '@/types/domain';
@@ -26,6 +28,48 @@ function InfoRow({ label, value, icon }: { label: string; value: string; icon: R
         {label}
       </div>
       <span className="text-[15px] font-medium" style={{ color: '#1D1D1F' }}>{value}</span>
+    </div>
+  );
+}
+
+function ContractFilesView({ contractId }: { contractId: string }) {
+  const { data: files } = useFiles('CONTRACT', contractId);
+  const pdfs = (files ?? []).filter(
+    f => f.file_name?.toLowerCase().endsWith('.pdf') || f.file_type === 'application/pdf',
+  );
+  if (!pdfs.length) return null;
+
+  return (
+    <div className="mx-5 mt-3">
+      <p style={{ fontSize: '11px', fontWeight: 700, color: '#5F7488', letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: '6px' }}>
+        Documento del contrato
+      </p>
+      <div className="rounded-[14px] border overflow-hidden bg-white" style={{ borderColor: 'rgba(0,0,0,0.06)' }}>
+        {pdfs.map((f, idx) => (
+          <a
+            key={f.id}
+            href={filesApi.fileUrl(f.file_url)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={idx > 0 ? 'border-t' : ''}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
+              textDecoration: 'none', borderColor: 'rgba(0,0,0,0.06)',
+            }}
+          >
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: '#EBF3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <FileText style={{ width: 18, height: 18, color: '#0071E3' }} />
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p style={{ fontSize: '14px', fontWeight: 600, color: '#1D1D1F', margin: 0 }}>Ver contrato en PDF</p>
+              <p style={{ fontSize: '12px', color: '#5F7488', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {f.file_name ?? 'contrato.pdf'}
+              </p>
+            </div>
+            <ExternalLink style={{ width: 16, height: 16, color: '#5F7488', flexShrink: 0 }} />
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
@@ -295,6 +339,9 @@ export default function PortalContratoPage() {
                 )}
               </div>
             </div>
+
+            {/* PDF document link */}
+            <ContractFilesView contractId={contract.id} />
 
             {/* Sign banner */}
             {contract.status === 'SENT' && (

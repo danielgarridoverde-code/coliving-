@@ -27,7 +27,7 @@ const T = {
   tealBg:     '#EBF5F3',
   green:      '#3DAA6E',
   greenBg:    '#E6F7EE',
-  red:        '#D94F3D',
+  red:        '#FF3B30',
   redBg:      '#FDECEA',
   terra:      '#E07A5F',
   terraBg:    '#FDF0EC',
@@ -662,7 +662,7 @@ export default function PortalDashboardPage() {
             <Link href="/portal/normas" style={{ textDecoration: 'none' }}>
               <div style={{
                 background: strikeCount >= 3 ? T.redBg : T.terraBg,
-                border: `1px solid ${strikeCount >= 3 ? 'rgba(217,79,61,0.25)' : 'rgba(224,122,95,0.25)'}`,
+                border: `1px solid ${strikeCount >= 3 ? 'rgba(255,59,48,0.25)' : 'rgba(224,122,95,0.25)'}`,
                 borderRadius: '14px',
                 padding: '12px 14px',
                 display: 'flex', alignItems: 'center', gap: '10px',

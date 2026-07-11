@@ -12,10 +12,11 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Delete any past or cancelled slots to clean up
+  -- Delete past or cancelled slots that have no bookings
   DELETE FROM visit_slots
     WHERE company_id = v_company_id
-      AND (slot_datetime < now() OR status = 'CANCELLED');
+      AND (slot_datetime < now() OR status = 'CANCELLED')
+      AND id NOT IN (SELECT slot_id FROM slot_bookings WHERE slot_id IS NOT NULL);
 
   -- Insert slots for the next 3 weeks (weekdays + weekends, multiple times per day)
   INSERT INTO visit_slots (company_id, slot_datetime, duration_min, notes, status)

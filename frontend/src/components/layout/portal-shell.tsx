@@ -4,9 +4,23 @@ import { PageTransition } from '@/components/motion/page-transition';
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col" style={{ background: '#F8F6F2' }}>
+    <div
+      className="flex flex-col"
+      style={{
+        background: '#F8F6F2',
+        minHeight: '100dvh',
+        maxWidth: '100vw',
+        overflowX: 'hidden',
+      }}
+    >
       <PortalTopBar />
-      <main className="flex-1 pb-[calc(49px+env(safe-area-inset-bottom,0px))]">
+      <main
+        className="flex-1"
+        style={{
+          paddingBottom: 'calc(52px + env(safe-area-inset-bottom, 16px))',
+          overflowX: 'hidden',
+        }}
+      >
         <PageTransition>
           {children}
         </PageTransition>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -20,8 +21,8 @@ const G      = '#3DAA6E';
 const GBG    = 'rgba(61,170,110,.10)';
 const OR     = '#E07A5F';
 const ORBG   = 'rgba(224,122,95,.10)';
-const RED    = '#D94F3D';
-const REDBG  = 'rgba(217,79,61,.10)';
+const RED    = '#FF3B30';
+const REDBG  = 'rgba(255,59,48,.10)';
 const G3     = '#8FA0B0';
 const BORDER = 'rgba(0,0,0,.09)';
 
@@ -73,7 +74,7 @@ function InputField({ label, error, children }: { label: string; error?: string;
 }
 
 const inputStyle = {
-  width: '100%', height: 38, padding: '0 12px', borderRadius: 9,
+  width: '100%', height: 38, padding: '0 12px', borderRadius: 10,
   border: `1.5px solid ${BORDER}`, fontSize: 13, color: N,
   outline: 'none', background: '#fff',
   boxSizing: 'border-box' as const,
@@ -167,9 +168,9 @@ function CreateTicketModal({ onClose }: { onClose: () => void }) {
             placeholder="Describe el problema..." />
         </InputField>
         {createTicket.isError && (
-          <p style={{ fontSize: 12, color: RED }}>{createTicket.error instanceof ApiError ? createTicket.error.message : 'Error al crear'}</p>
+          <p style={{ fontSize: 13, color: RED }}>{createTicket.error instanceof ApiError ? createTicket.error.message : 'Error al crear'}</p>
         )}
-        <button type="submit" disabled={createTicket.isPending} style={{ height: 42, borderRadius: 11, background: T, color: '#fff', border: 'none', fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: createTicket.isPending ? 0.7 : 1 }}>
+        <button type="submit" disabled={createTicket.isPending} style={{ height: 42, borderRadius: 12, background: T, color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer', opacity: createTicket.isPending ? 0.7 : 1 }}>
           {createTicket.isPending ? 'Creando…' : 'Crear Ticket'}
         </button>
       </form>
@@ -210,9 +211,9 @@ function MaintenanceModal({ ticketId, onClose }: { ticketId: string; onClose: ()
           </InputField>
         </div>
         {createOrder.isError && (
-          <p style={{ fontSize: 12, color: RED }}>{createOrder.error instanceof ApiError ? createOrder.error.message : 'Error'}</p>
+          <p style={{ fontSize: 13, color: RED }}>{createOrder.error instanceof ApiError ? createOrder.error.message : 'Error'}</p>
         )}
-        <button type="submit" disabled={createOrder.isPending} style={{ height: 42, borderRadius: 11, background: N, color: '#fff', border: 'none', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+        <button type="submit" disabled={createOrder.isPending} style={{ height: 42, borderRadius: 12, background: N, color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
           {createOrder.isPending ? 'Creando…' : 'Crear Orden'}
         </button>
       </form>
@@ -228,66 +229,60 @@ function TicketCard({ ticket, propertyName }: { ticket: Ticket; propertyName?: s
 
   const sc = STATUS_COLOR[ticket.status]  ?? { bg: ORBG, text: OR };
   const pc = PRIORITY_COLOR[ticket.priority] ?? { bg: ORBG, text: OR };
-
   const isActive = !['RESOLVED', 'CLOSED'].includes(ticket.status);
+  const locationText = [propertyName, ticket.place_name].filter(Boolean).join(' · ');
+  const subtext = [locationText, ticket.description].filter(Boolean).join(' — ');
 
   return (
     <>
       {showMaintenance && <MaintenanceModal ticketId={ticket.id} onClose={() => setShowMaintenance(false)} />}
-      <div style={{ background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 14, padding: '14px 16px', boxShadow: '0 2px 12px rgba(0,0,0,.06)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 13, fontWeight: 700, color: N, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {CAT_LABEL[ticket.category] ?? ticket.category}
-            </p>
-            <p style={{ fontSize: 11, color: G3, margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {[propertyName, ticket.place_name].filter(Boolean).join(' · ') || '—'}
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
-            <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: pc.bg, color: pc.text }}>
+      <motion.div
+        whileTap={{ scale: 0.98 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+        style={{ background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 14, padding: '11px 13px', boxShadow: '0 1px 6px rgba(0,0,0,.05)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+        {/* Row 1: category | badges */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <p style={{ flex: 1, fontSize: 13, fontWeight: 700, color: N, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {CAT_LABEL[ticket.category] ?? ticket.category}
+          </p>
+          <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+            <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: pc.bg, color: pc.text }}>
               {PRIORITY_LABEL[ticket.priority] ?? ticket.priority}
             </span>
-            <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: sc.bg, color: sc.text }}>
+            <span style={{ fontSize: 9, fontWeight: 700, padding: '2px 6px', borderRadius: 999, background: sc.bg, color: sc.text }}>
               {STATUS_LABEL[ticket.status] ?? ticket.status}
             </span>
           </div>
         </div>
-
-        {/* Description */}
-        {ticket.description && (
-          <p style={{ fontSize: 12, color: '#555', margin: 0, lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-            {ticket.description}
-          </p>
-        )}
-
+        {/* Row 2: location · description */}
+        <p style={{ fontSize: 11, color: G3, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {subtext || '—'}
+        </p>
         {/* Actions */}
         {isActive && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {/* Status dropdown */}
+          <div style={{ display: 'flex', gap: 5, marginTop: 2 }}>
             <div style={{ position: 'relative' }}>
-              <button onClick={() => setStatusOpen(v => !v)} style={{ height: 30, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${BORDER}`, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: N }}>
-                Cambiar estado <ChevronDown size={11} color={G3} />
+              <button onClick={() => setStatusOpen(v => !v)} style={{ height: 26, padding: '0 9px', borderRadius: 12, border: `1px solid ${BORDER}`, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: N }}>
+                Estado <ChevronDown size={10} color={G3} />
               </button>
               {statusOpen && (
-                <div style={{ position: 'absolute', top: 34, left: 0, zIndex: 20, background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,.08)', minWidth: 160, overflow: 'hidden' }}>
+                <div style={{ position: 'absolute', top: 30, left: 0, zIndex: 20, background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 10, boxShadow: '0 8px 24px rgba(0,0,0,.08)', minWidth: 155, overflow: 'hidden' }}>
                   {TICKET_STATUSES.map(s => (
                     <button key={s} onClick={() => { setStatus.mutate({ id: ticket.id, status: s }); setStatusOpen(false); }}
-                      style={{ width: '100%', padding: '9px 14px', textAlign: 'left', border: 'none', background: ticket.status === s ? `${T}10` : '#fff', cursor: 'pointer', fontSize: 12, fontWeight: ticket.status === s ? 700 : 400, color: ticket.status === s ? T : N, display: 'flex', alignItems: 'center', gap: 8 }}>
-                      {ticket.status === s && <CheckCircle size={11} color={T} />}
+                      style={{ width: '100%', padding: '8px 13px', textAlign: 'left', border: 'none', background: ticket.status === s ? `${T}10` : '#fff', cursor: 'pointer', fontSize: 13, fontWeight: ticket.status === s ? 700 : 400, color: ticket.status === s ? T : N, display: 'flex', alignItems: 'center', gap: 7 }}>
+                      {ticket.status === s && <CheckCircle size={10} color={T} />}
                       {STATUS_LABEL[s] ?? s}
                     </button>
                   ))}
                 </div>
               )}
             </div>
-            <button onClick={() => setShowMaintenance(true)} style={{ height: 30, padding: '0 10px', borderRadius: 8, border: `1.5px solid ${BORDER}`, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: N }}>
-              <Wrench size={11} color={G3} /> Orden mant.
+            <button onClick={() => setShowMaintenance(true)} style={{ height: 26, padding: '0 9px', borderRadius: 12, border: `1px solid ${BORDER}`, background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontWeight: 600, color: N }}>
+              <Wrench size={10} color={G3} /> Orden
             </button>
           </div>
         )}
-      </div>
+      </motion.div>
     </>
   );
 }
@@ -334,8 +329,8 @@ export default function TicketsPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.5px', lineHeight: 1.15 }}>Tickets</h1>
-          <p style={{ fontSize: 12, color: G3, margin: '3px 0 0' }}>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.4px', lineHeight: 1.2 }}>Tickets</h1>
+          <p style={{ fontSize: 13, color: G3, margin: '3px 0 0' }}>
             {total} ticket{total !== 1 ? 's' : ''} de mantenimiento y limpieza
           </p>
         </div>
@@ -352,12 +347,12 @@ export default function TicketsPage() {
       </div>
 
       {/* Status tabs */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 18, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 18, overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: 2, scrollbarWidth: 'none' }}>
         {STATUS_TABS.map(s => {
           const active = statusFilter === s;
           const cnt = s === 'ALL' ? total : (countByStatus[s] ?? 0);
           return (
-            <button key={s} onClick={() => setStatusFilter(s)} style={{ height: 30, padding: '0 12px', borderRadius: 999, border: `1.5px solid ${active ? T : BORDER}`, background: active ? T : '#fff', color: active ? '#fff' : G3, fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
+            <button key={s} onClick={() => setStatusFilter(s)} style={{ height: 30, padding: '0 12px', borderRadius: 999, border: `1.5px solid ${active ? T : BORDER}`, background: active ? T : '#fff', color: active ? '#fff' : G3, fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', flexShrink: 0 }}>
               {s === 'ALL' ? 'Todos' : (STATUS_LABEL[s] ?? s)}
               {cnt > 0 && <span style={{ fontSize: 10, background: active ? 'rgba(255,255,255,.25)' : `${T}18`, color: active ? '#fff' : T, borderRadius: 999, padding: '0 5px', minWidth: 16, textAlign: 'center' }}>{cnt}</span>}
             </button>
@@ -373,11 +368,15 @@ export default function TicketsPage() {
 
       {!isLoading && !isError && filtered.length > 0 && (
         <>
-          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
+          <motion.div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}
+            initial="hidden" animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}>
             {filtered.map(ticket => (
-              <TicketCard key={ticket.id} ticket={ticket} propertyName={propertyNames.get(ticket.property_id)} />
+              <motion.div key={ticket.id} variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } } }}>
+                <TicketCard ticket={ticket} propertyName={propertyNames.get(ticket.property_id)} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
           <Pagination total={query.trim() ? filtered.length + offset : total} limit={limit} offset={offset} onOffsetChange={setOffset} onLimitChange={setLimit} />
         </>
       )}

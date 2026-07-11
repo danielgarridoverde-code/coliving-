@@ -26,4 +26,5 @@ export const entrevistasApi = {
   list: () => apiClient.get<VisitSlot[]>('/visit-slots'),
   create: (input: CreateSlotInput) => apiClient.post<VisitSlot>('/visit-slots', input),
   delete: (id: string) => apiClient.delete<void>(`/visit-slots/${id}`),
+  clearAvailable: () => apiClient.delete<{ cancelled: number }>('/visit-slots/available/all'),
 };

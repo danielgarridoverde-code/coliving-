@@ -74,19 +74,19 @@ function OrderCard({ order, propertyName }: { order: MaintenanceOrder; propertyN
         {order.responsible && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <User size={12} color={G3} strokeWidth={1.75} />
-            <span style={{ fontSize: 12, color: G3 }}>{order.responsible}</span>
+            <span style={{ fontSize: 13, color: G3 }}>{order.responsible}</span>
           </div>
         )}
         {cost && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <DollarSign size={12} color={G3} strokeWidth={1.75} />
-            <span style={{ fontSize: 12, color: N, fontWeight: 600 }}>{cost}</span>
+            <span style={{ fontSize: 13, color: N, fontWeight: 600 }}>{cost}</span>
           </div>
         )}
         {order.scheduled_date && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <Calendar size={12} color={T} strokeWidth={1.75} />
-            <span style={{ fontSize: 12, color: T, fontWeight: 600 }}>{fmtDate(order.scheduled_date)}</span>
+            <span style={{ fontSize: 13, color: T, fontWeight: 600 }}>{fmtDate(order.scheduled_date)}</span>
           </div>
         )}
       </div>
@@ -95,7 +95,7 @@ function OrderCard({ order, propertyName }: { order: MaintenanceOrder; propertyN
         <button
           disabled={complete.isPending}
           onClick={() => complete.mutate(order.id)}
-          style={{ height: 34, padding: '0 14px', borderRadius: 9, background: GBG, border: `1px solid rgba(61,170,110,.2)`, color: G, fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+          style={{ height: 34, padding: '0 14px', borderRadius: 10, background: GBG, border: `1px solid rgba(61,170,110,.2)`, color: G, fontSize: 13, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
         >
           <Check size={13} color={G} />
           {complete.isPending ? 'Marcando…' : 'Marcar como completada'}
@@ -122,17 +122,17 @@ export default function MaintenanceOrdersPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.5px', lineHeight: 1.15 }}>Mantenimiento</h1>
-          <p style={{ fontSize: 12, color: G3, margin: '3px 0 0' }}>Órdenes de trabajo programadas contra tickets abiertos</p>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.4px', lineHeight: 1.2 }}>Mantenimiento</h1>
+          <p style={{ fontSize: 13, color: G3, margin: '3px 0 0' }}>Órdenes de trabajo programadas contra tickets abiertos</p>
         </div>
         {!isLoading && (data ?? []).length > 0 && (
           <div style={{ display: 'flex', gap: 8 }}>
             <div style={{ textAlign: 'center', padding: '5px 12px', background: ORBG, borderRadius: 10, border: `1px solid rgba(224,122,95,.2)` }}>
-              <p style={{ fontSize: 16, fontWeight: 800, color: OR, margin: 0 }}>{pending}</p>
+              <p style={{ fontSize: 15, fontWeight: 800, color: OR, margin: 0 }}>{pending}</p>
               <p style={{ fontSize: 9, color: OR, margin: 0, fontWeight: 700 }}>PENDIENTES</p>
             </div>
             <div style={{ textAlign: 'center', padding: '5px 12px', background: GBG, borderRadius: 10, border: `1px solid rgba(61,170,110,.2)` }}>
-              <p style={{ fontSize: 16, fontWeight: 800, color: G, margin: 0 }}>{completed}</p>
+              <p style={{ fontSize: 15, fontWeight: 800, color: G, margin: 0 }}>{completed}</p>
               <p style={{ fontSize: 9, color: G, margin: 0, fontWeight: 700 }}>COMPLETADAS</p>
             </div>
           </div>

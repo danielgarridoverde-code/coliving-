@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { randomBytes } from 'crypto';
 import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
@@ -52,9 +53,9 @@ export class LeasingService {
       );
       const contract = rows[0];
 
-      // Fetch resident email + name for notification
+      // Fetch resident email + name + account status for notification
       const { rows: resRows } = await client.query(
-        `SELECT u.email, u.first_name, u.last_name
+        `SELECT u.id AS user_id, u.email, u.first_name, u.last_name, u.status AS user_status
            FROM contracts c
            JOIN residents r ON r.id = c.resident_id
            JOIN users u ON u.id = r.user_id
@@ -63,9 +64,30 @@ export class LeasingService {
       );
       const portalUrl = process.env.FRONTEND_URL ?? 'https://lolocoliving.com';
       if (resRows[0]?.email) {
-        const name = [resRows[0].first_name, resRows[0].last_name].filter(Boolean).join(' ') || 'Residente';
+        const res = resRows[0];
+        const name = [res.first_name, res.last_name].filter(Boolean).join(' ') || 'Residente';
+
+        // Build the signing URL. If the account hasn't been claimed yet (INACTIVE),
+        // generate a one-time claim token so the resident can activate their account
+        // and land directly on the contract signing page in one step.
+        let signingUrl = `${portalUrl}/portal/contrato`;
+        if (res.user_status === 'INACTIVE') {
+          const claimToken = randomBytes(32).toString('hex');
+          await this.db.withSystemClient(async (sys) => {
+            await sys.query(
+              `UPDATE account_claim_tokens SET expires_at=now() WHERE user_id=$1 AND claimed_at IS NULL`,
+              [res.user_id],
+            );
+            await sys.query(
+              `INSERT INTO account_claim_tokens (user_id, token) VALUES ($1, $2)`,
+              [res.user_id, claimToken],
+            );
+          });
+          signingUrl = `${portalUrl}/claim?token=${claimToken}&next=/portal/contrato`;
+        }
+
         this.email.send({
-          to: resRows[0].email,
+          to: res.email,
           subject: `Tu contrato está listo para firmar — LoLô Co-Living`,
           html: this.email.contractSentHtml({
             name,
@@ -73,7 +95,7 @@ export class LeasingService {
             startDate: new Date(contract.start_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
             endDate: new Date(contract.end_date).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
             rent: `$${Number(contract.monthly_rent).toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
-            portalUrl: `${portalUrl}/portal/contrato`,
+            portalUrl: signingUrl,
           }),
         }).catch(() => {/* non-blocking */});
       }

@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client';
+import { useAuthStore } from '@/lib/auth-store';
 import type { FileRecord } from '@/types/system';
 
 export const FILE_ENTITY_TYPES = ['PROPERTY', 'RESIDENT', 'CONTRACT'] as const;
@@ -24,7 +25,7 @@ export const filesApi = {
   uploadMultipart: async (entityType: string, entityId: string, file: File): Promise<FileRecord> => {
     const formData = new FormData();
     formData.append('file', file);
-    const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+    const token = useAuthStore.getState().token;
     const res = await fetch(
       `${BASE_URL}/api/v1/files/upload/${encodeURIComponent(entityType)}/${encodeURIComponent(entityId)}`,
       {

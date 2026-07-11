@@ -37,6 +37,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { EditPropertyDialog } from './edit-property-dialog';
 import { CreateRoomDialog } from './create-room-dialog';
 import { AreasTab } from './areas-tab';
+import { PhotoUploader } from '@/components/ui/photo-uploader';
 import type { Property, Resident } from '@/types/domain';
 
 // ─── Property Status Button ───────────────────────────────────────────────────
@@ -62,8 +63,8 @@ function PropertyStatusButton({ property }: { property: Property }) {
         className={isActive ? 'text-destructive border-destructive/30 hover:bg-destructive/10' : 'text-emerald-600 border-emerald-200 hover:bg-emerald-50'}
       >
         {isActive
-          ? <><Archive className="mr-2 h-4 w-4" />Desactivar</>
-          : <><ArchiveRestore className="mr-2 h-4 w-4" />Reactivar</>}
+          ? <><Archive className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Desactivar</span></>
+          : <><ArchiveRestore className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Reactivar</span></>}
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -1526,7 +1527,7 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
         <p style={{ fontSize:12, color:G3 }}>Haz click en una habitación para ver todo su detalle</p>
         <CreateRoomDialog propertyId={propertyId} />
       </div>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:14 }}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {rooms.map(room => {
           const res = residentByRoom.get(room.id);
           const con = contractByRoom.get(room.id) as any;
@@ -1545,9 +1546,9 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
                 onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow=''; (e.currentTarget as HTMLElement).style.transform=''; }}>
 
                 {/* Photo */}
-                <div style={{ position:'relative', height:180, overflow:'hidden', background:'linear-gradient(135deg,#2d4a6a,#3d7a6d)' }}>
+                <div className="relative overflow-hidden" style={{ height:'clamp(120px,30vw,180px)', background:'linear-gradient(135deg,#2d4a6a,#3d7a6d)', width:'100%', boxSizing:'border-box' }}>
                   {photo
-                    ? <img src={photo} alt={room.name} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+                    ? <img src={photo} alt={room.name} style={{ width:'100%', height:'100%', maxWidth:'100%', objectFit:'cover', display:'block' }} />
                     : <div style={{ width:'100%', height:'100%', display:'flex', alignItems:'center', justifyContent:'center' }}>
                         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1.5" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                       </div>
@@ -1570,12 +1571,12 @@ function HabitacionesTab({ propertyId }: { propertyId: string }) {
                 </div>
 
                 {/* Info */}
-                <div style={{ padding:'12px 14px' }}>
-                  <div style={{ display:'flex', justifyContent:'space-between', alignItems:'baseline', marginBottom:4 }}>
-                    <p style={{ fontSize:18, fontWeight:700, color: isOverdue ? R : N, margin:0 }}>{formatMoney(room.monthly_rent)}<span style={{ fontSize:12, fontWeight:400, color:G3 }}>/mes</span></p>
-                    <p style={{ fontSize:11, color:G3, margin:0 }}>Piso {floor} · {sqm}m²</p>
-                  </div>
-                  {con && <p style={{ fontSize:11.5, color:G3, margin:'2px 0 10px' }}>Hasta {formatDate(con.end_date)}</p>}
+                <div style={{ padding:'10px 12px' }}>
+                  <p style={{ fontSize:16, fontWeight:700, color: isOverdue ? R : N, margin:'0 0 1px' }}>
+                    {formatMoney(room.monthly_rent)}<span style={{ fontSize:11, fontWeight:400, color:G3 }}>/mes</span>
+                  </p>
+                  <p style={{ fontSize:10.5, color:G3, margin:'0 0 4px' }}>Piso {floor} · {sqm}m²</p>
+                  {con && <p style={{ fontSize:10.5, color:G3, margin:'0 0 8px' }}>Hasta {formatDate(con.end_date)}</p>}
 
                   {/* Badges row */}
                   <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
@@ -2222,6 +2223,7 @@ function ResumenTab({ propertyId }: { propertyId: string }) {
 export default function PropertyDetailPage() {
   const params = useParams<{ id: string }>();
   const { data: property, isLoading, isError, error, refetch } = useProperty(params.id);
+  const updateProperty = useUpdateProperty(params.id);
 
   if (isLoading) return <DetailSkeleton />;
   if (isError || !property) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -2249,6 +2251,13 @@ export default function PropertyDetailPage() {
 
       <Card className="mb-6">
         <CardContent className="flex flex-wrap items-center gap-4 p-4">
+          <PhotoUploader
+            entityType="property"
+            entityId={property.id}
+            currentUrl={property.photo_url}
+            size={72}
+            onUpdate={url => updateProperty.mutateAsync({ photo_url: url })}
+          />
           <StatusBadge status={property.status} />
           {(property.address || property.city) && (
             <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -2260,15 +2269,15 @@ export default function PropertyDetailPage() {
       </Card>
 
       <Tabs defaultValue="habitaciones">
-        <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start">
-          <TabsTrigger value="resumen" className="shrink-0 gap-1.5"><BarChart2 className="h-3.5 w-3.5" />Resumen</TabsTrigger>
-          <TabsTrigger value="habitaciones" className="shrink-0 gap-1.5"><Home className="h-3.5 w-3.5" />Habitaciones</TabsTrigger>
-          <TabsTrigger value="residentes" className="shrink-0 gap-1.5"><Users2 className="h-3.5 w-3.5" />Residentes</TabsTrigger>
-          <TabsTrigger value="contratos" className="shrink-0 gap-1.5"><FileText className="h-3.5 w-3.5" />Contratos</TabsTrigger>
-          <TabsTrigger value="finanzas" className="shrink-0 gap-1.5"><DollarSign className="h-3.5 w-3.5" />Finanzas</TabsTrigger>
-          <TabsTrigger value="operaciones" className="shrink-0 gap-1.5"><ClipboardList className="h-3.5 w-3.5" />Operaciones</TabsTrigger>
-          <TabsTrigger value="areas" className="shrink-0 gap-1.5"><CalendarRange className="h-3.5 w-3.5" />Áreas Comunes</TabsTrigger>
-          <TabsTrigger value="compliance" className="shrink-0 gap-1.5"><ShieldX className="h-3.5 w-3.5" />Compliance</TabsTrigger>
+        <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}>
+          <TabsTrigger value="resumen" className="shrink-0 gap-1.5" title="Resumen"><BarChart2 className="h-4 w-4" /><span className="hidden sm:inline">Resumen</span></TabsTrigger>
+          <TabsTrigger value="habitaciones" className="shrink-0 gap-1.5" title="Habitaciones"><Home className="h-4 w-4" /><span className="hidden sm:inline">Habitaciones</span></TabsTrigger>
+          <TabsTrigger value="residentes" className="shrink-0 gap-1.5" title="Residentes"><Users2 className="h-4 w-4" /><span className="hidden sm:inline">Residentes</span></TabsTrigger>
+          <TabsTrigger value="contratos" className="shrink-0 gap-1.5" title="Contratos"><FileText className="h-4 w-4" /><span className="hidden sm:inline">Contratos</span></TabsTrigger>
+          <TabsTrigger value="finanzas" className="shrink-0 gap-1.5" title="Finanzas"><DollarSign className="h-4 w-4" /><span className="hidden sm:inline">Finanzas</span></TabsTrigger>
+          <TabsTrigger value="operaciones" className="shrink-0 gap-1.5" title="Operaciones"><ClipboardList className="h-4 w-4" /><span className="hidden sm:inline">Operaciones</span></TabsTrigger>
+          <TabsTrigger value="areas" className="shrink-0 gap-1.5" title="Áreas Comunes"><CalendarRange className="h-4 w-4" /><span className="hidden sm:inline">Áreas Comunes</span></TabsTrigger>
+          <TabsTrigger value="compliance" className="shrink-0 gap-1.5" title="Compliance"><ShieldX className="h-4 w-4" /><span className="hidden sm:inline">Compliance</span></TabsTrigger>
         </TabsList>
 
         <div className="mt-6">

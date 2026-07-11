@@ -187,27 +187,19 @@ function ExpenseCard({ expense }: { expense: Expense }) {
   const location = [expense.property_name, expense.room_name].filter(Boolean).join(' · ');
 
   return (
-    <div style={{ background:'#fff', borderRadius:16, border:'1px solid rgba(0,0,0,.06)', padding:'14px 16px', boxShadow:'0 2px 16px rgba(0,0,0,.06)', transition:'background .15s' }}
-      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.025)'}
-      onMouseLeave={e => (e.currentTarget as HTMLElement).style.background='#fff'}
-    >
-      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:8, marginBottom:10 }}>
-        <div style={{ minWidth:0 }}>
-          <p style={{ fontWeight:600, fontSize:13, color:'#1D1D1F', margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{expense.vendor || 'Expense'}</p>
-          <p style={{ fontSize:12, color:'#8FA0B0', margin:'2px 0 0', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{location || '—'}</p>
-        </div>
+    <div style={{ background:'#fff', borderRadius:14, border:'1px solid rgba(0,0,0,.07)', padding:'11px 13px', boxShadow:'0 1px 6px rgba(0,0,0,.05)', display:'flex', flexDirection:'column', gap:5 }}>
+      {/* Row 1: vendor + category badge */}
+      <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+        <p style={{ flex:1, fontWeight:700, fontSize:13, color:'#1D1D1F', margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{expense.vendor || 'Gasto'}</p>
         <StatusBadge status={expense.category} />
       </div>
-      <dl style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
-        <div>
-          <dt style={{ fontSize:11, color:'#8FA0B0' }}>Fecha</dt>
-          <dd style={{ fontSize:13, color:'#1D1D1F', fontWeight:500 }}>{formatDate(expense.expense_date)}</dd>
-        </div>
-        <div>
-          <dt style={{ fontSize:11, color:'#8FA0B0' }}>Monto</dt>
-          <dd style={{ fontSize:13, color:'#1D1D1F', fontWeight:600 }}>{formatMoney(expense.amount)}</dd>
-        </div>
-      </dl>
+      {/* Row 2: location · date | amount */}
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
+        <p style={{ fontSize:11, color:'#8FA0B0', margin:0, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+          {[location, formatDate(expense.expense_date)].filter(Boolean).join(' · ')}
+        </p>
+        <p style={{ fontSize:13, fontWeight:700, color:'#1D1D1F', margin:0, flexShrink:0 }}>{formatMoney(expense.amount)}</p>
+      </div>
     </div>
   );
 }

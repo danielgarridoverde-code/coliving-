@@ -4,14 +4,17 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 
 const variants = {
-  hidden:  { opacity: 0, y: 10 },
-  visible: { opacity: 1, y: 0 },
-  exit:    { opacity: 0, y: -4 },
-};
-
-const transition = {
-  duration: 0.26,
-  ease: [0.25, 0.46, 0.45, 0.94] as const,
+  hidden:  { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring' as const, stiffness: 300, damping: 30, mass: 0.85 },
+  },
+  exit: {
+    opacity: 0,
+    y: -6,
+    transition: { duration: 0.13, ease: 'easeIn' as const },
+  },
 };
 
 export function PageTransition({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
@@ -25,7 +28,6 @@ export function PageTransition({ children, style }: { children: React.ReactNode;
         initial="hidden"
         animate="visible"
         exit="exit"
-        transition={transition}
         style={{ ...style, willChange: 'opacity, transform' }}
       >
         {children}

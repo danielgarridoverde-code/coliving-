@@ -7,8 +7,8 @@ export const prospectKeys = {
   detail: (id: string) => ['prospects', id] as const,
 };
 
-export function useProspects(status?: string) {
-  return useQuery({ queryKey: prospectKeys.all(status), queryFn: () => prospectsApi.list(status) });
+export function useProspects(status?: string, deleted?: boolean) {
+  return useQuery({ queryKey: [...prospectKeys.all(status), { deleted }], queryFn: () => prospectsApi.list(status, deleted) });
 }
 
 export function useProspect(id: string) {
@@ -45,6 +45,22 @@ export function useCompleteVisit(prospectId: string) {
       qc.invalidateQueries({ queryKey: prospectKeys.detail(prospectId) });
       qc.invalidateQueries({ queryKey: ['prospects'] });
     },
+  });
+}
+
+export function useDeleteProspect() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => prospectsApi.delete(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
+  });
+}
+
+export function useRestoreProspect() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => prospectsApi.restore(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
   });
 }
 

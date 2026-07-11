@@ -17,8 +17,18 @@ export class CrmController {
   }
 
   @Get('prospects')
-  list(@Query('status') status?: string) {
-    return this.crm.listProspects(status);
+  list(@Query('status') status?: string, @Query('deleted') deleted?: string) {
+    return this.crm.listProspects(status, deleted === 'true');
+  }
+
+  @Delete('prospects/:id')
+  deleteProspect(@Param('id') id: string) {
+    return this.crm.deleteProspect(id);
+  }
+
+  @Patch('prospects/:id/restore')
+  restoreProspect(@Param('id') id: string) {
+    return this.crm.restoreProspect(id);
   }
 
   @Get('prospects/summary')
@@ -62,6 +72,11 @@ export class CrmController {
   @Post('visit-slots')
   createSlot(@Body() dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
     return this.crm.createSlot(dto);
+  }
+
+  @Delete('visit-slots/available/all')
+  clearAvailableSlots() {
+    return this.crm.clearAvailableSlots();
   }
 
   @Delete('visit-slots/:id')

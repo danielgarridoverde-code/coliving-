@@ -9,9 +9,13 @@
    Color: monochromatic, #0071E3 CTA, #1D1D1F text.
    ══════════════════════════════════════════════════════════════ */
 
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { -webkit-tap-highlight-color: transparent; }
+button, a, [role="button"] { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 
 :root {
+  color-scheme: light; /* paleta clara fija — evita force-dark del navegador */
+
   /* ── LoLô brand (immutable) ── */
   --navy:      #1F3A5F;
   --teal:      #5BAA9D;
@@ -48,10 +52,10 @@
   --white: #FFFFFF;
 
   /* ── Status ── */
-  --green:     #28A745;
-  --green-bg:  rgba(40,167,69,.10);
-  --red:       #D94F3D;
-  --red-bg:    rgba(217,79,61,.10);
+  --green:     #3DAA6E;
+  --green-bg:  rgba(61,170,110,.10);
+  --red:       #FF3B30;
+  --red-bg:    rgba(255,59,48,.10);
   --amber:     #FF9500;
   --amber-bg:  rgba(255,149,0,.10);
 
@@ -91,7 +95,11 @@
 }
 
 /* ── Base ────────────────────────────────────────────────────── */
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
                "Helvetica Neue", Arial, sans-serif;
@@ -100,6 +108,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   letter-spacing: -0.016em;
+  max-width: 100vw;
+  overflow-x: hidden;
 }
 
 /* ── Page entry animation ─────────────────────────────────────── */
@@ -174,25 +184,36 @@ body {
   cursor: pointer;
   border: none;
   font-family: inherit;
-  transition: transform .14s cubic-bezier(.25,.46,.45,.94),
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
               background .14s ease,
               box-shadow .14s ease;
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
 }
-.lolo-btn:active { transform: scale(0.97); }
+.lolo-btn:active {
+  transform: scale(0.93);
+  transition: transform 0.07s ease-out, background .14s ease, box-shadow .14s ease;
+}
+.lolo-btn:disabled,
+.lolo-filter-pill:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
 
 /* ONE primary color — Apple blue #0071E3 — used everywhere */
-.lolo-btn-primary  { background: #0071E3; color: #fff; }
-.lolo-btn-primary:hover { background: #0077ED; box-shadow: 0 2px 12px rgba(0,113,227,.35); }
-.lolo-btn-blue     { background: #0071E3; color: #fff; }
-.lolo-btn-blue:hover { background: #0077ED; box-shadow: 0 2px 12px rgba(0,113,227,.35); }
-.lolo-btn-dark     { background: #1D1D1F; color: #fff; }
-.lolo-btn-dark:hover { background: #3A3A3C; box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+.lolo-btn-primary  { background: #0071E3; color: #fff; box-shadow: 0 2px 10px rgba(0,113,227,.28); }
+.lolo-btn-primary:hover { background: #0077ED; box-shadow: 0 4px 18px rgba(0,113,227,.42); }
+.lolo-btn-primary:active { box-shadow: 0 1px 4px rgba(0,113,227,.16); }
+.lolo-btn-blue     { background: #0071E3; color: #fff; box-shadow: 0 2px 10px rgba(0,113,227,.28); }
+.lolo-btn-blue:hover { background: #0077ED; box-shadow: 0 4px 18px rgba(0,113,227,.42); }
+.lolo-btn-blue:active { box-shadow: 0 1px 4px rgba(0,113,227,.16); }
+.lolo-btn-dark     { background: #1D1D1F; color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.lolo-btn-dark:hover { background: #3A3A3C; box-shadow: 0 4px 16px rgba(0,0,0,.28); }
+.lolo-btn-dark:active { box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .lolo-btn-outline  { background: transparent; color: var(--label-1); border: 1.5px solid rgba(0,0,0,.12); }
 .lolo-btn-outline:hover { background: var(--apple-fill); border-color: rgba(0,0,0,.2); }
 .lolo-btn-danger   { background: var(--red-bg); color: var(--red); }
-.lolo-btn-danger:hover { background: rgba(217,79,61,.15); }
+.lolo-btn-danger:hover { background: rgba(255,59,48,.15); }
 .lolo-btn-ghost    { background: transparent; color: var(--label-2); }
 .lolo-btn-ghost:hover { background: var(--apple-fill); }
 
@@ -204,7 +225,13 @@ body {
   font-size: 13px; font-weight: 500; cursor: pointer;
   background: transparent; color: var(--label-2);
   font-family: inherit; white-space: nowrap;
-  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s,
+              transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lolo-filter-pill:active {
+  transform: scale(0.94);
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s,
+              transform 0.07s ease-out;
 }
 .lolo-filter-pill:hover {
   background: var(--apple-fill-2);
@@ -228,10 +255,10 @@ body {
   margin-bottom: 20px;
 }
 .lolo-ph-title {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   color: #1D1D1F;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.4px;
   line-height: 1.15;
 }
 .lolo-ph-sub {
@@ -274,10 +301,10 @@ body {
   margin-bottom: 5px;
 }
 .lolo-kpi-value {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--label-1);
-  letter-spacing: -0.6px;
+  letter-spacing: -0.4px;
   line-height: 1.1;
 }
 .lolo-kpi-sub {
@@ -306,9 +333,19 @@ body {
 .lolo-alert:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
 .lolo-alert-icon {
   width: 32px; height: 32px;
-  border-radius: 9px;
+  border-radius: 10px;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+}
+
+/* ── PIPELINE KANBAN ──────────────────────────────────────────── */
+.pipeline-kanban {
+  flex-direction: row;
+  overflow-x: auto;
+}
+.pipeline-col {
+  flex: 1;
+  min-width: 240px;
 }
 
 /* ── PANELS ───────────────────────────────────────────────────── */
@@ -443,7 +480,7 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,.20); }
 
 /* ── FOCUS ────────────────────────────────────────────────────── */
-:focus-visible { outline: 2px solid rgba(0,0,0,.35); outline-offset: 2px; }
+:focus-visible { outline: 2px solid #0071E3; outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 
 /* ── SHADCN BORDER COMPAT ─────────────────────────────────────── */
@@ -519,6 +556,219 @@ body {
 }
 .lolo-btn:hover { transform: scale(1.015); }
 .lolo-btn:active { transform: scale(0.96) !important; }
+
+/* ── Mobile card/table toggle defaults (desktop: table, cards hidden) ── */
+.lolo-table-only { display: block; }
+.lolo-cards-only { display: none; }
+
+/* ══════════════════════════════════════════════════════════════
+   MOBILE RESPONSIVE OVERRIDES — < 640px
+   Convierte todo a experiencia de app nativa iOS.
+   ══════════════════════════════════════════════════════════════ */
+@media (max-width: 639px) {
+
+  /* CRITICAL: Prevent horizontal scroll/overflow */
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+  }
+  *, *::before, *::after {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Page content: safe padding */
+  main, .portal-page-content, [role="main"] {
+    padding-left: max(16px, env(safe-area-inset-left)) !important;
+    padding-right: max(16px, env(safe-area-inset-right)) !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Cards: reduce padding in mobile */
+  .lolo-card {
+    padding: 12px 16px !important;
+    margin: 0 !important;
+  }
+
+  /* KPI cards: shrink padding */
+  .lolo-kpi {
+    padding: 12px 14px !important;
+  }
+
+  /* Text: prevent overflow */
+  p, span, div, h1, h2, h3, h4, h5, h6 {
+    word-break: break-word !important;
+    overflow-wrap: break-word !important;
+  }
+
+  /* Tables: always horizontal scroll */
+  .lolo-table-wrap {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    width: 100% !important;
+  }
+  table, .lolo-table {
+    width: 100% !important;
+    min-width: 100% !important;
+  }
+  table th, table td {
+    white-space: nowrap !important;
+    min-width: 70px !important;
+    padding: 9px 12px !important;
+  }
+
+  /* Form inputs: full width */
+  .lolo-form-input, input, textarea, select {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 44px !important;
+  }
+
+  /* Buttons: full width */
+  .lolo-btn {
+    width: 100% !important;
+    height: 48px !important;
+  }
+
+  /* Filter pills: scroll horizontally */
+  .lolo-filter-row {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    padding-bottom: 2px !important;
+  }
+  .lolo-filter-row::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  /* Dialogs → bottom sheets */
+  [role="dialog"] {
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
+    transform: none !important;
+    position: fixed !important;
+    left: 0 !important; right: 0 !important;
+    bottom: 0 !important; top: auto !important;
+    border-radius: 22px 22px 0 0 !important;
+    max-height: 92dvh !important;
+    width: 100% !important; max-width: 100% !important;
+    overflow-y: auto !important;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* KPI row: 2 columns */
+  .lolo-kpi-row {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  /* Pipeline kanban: vertical stack on mobile */
+  .pipeline-kanban {
+    flex-direction: column !important;
+    overflow-x: visible !important;
+  }
+  .pipeline-col {
+    flex: none !important;
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Panels: 1 column */
+  .lolo-panels {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Alerts: stack */
+  .lolo-alerts {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  /* Property metrics: 2×2 grid */
+  .lolo-prop-metrics {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .lolo-prop-metric:nth-child(2n) { border-right: none !important; }
+  .lolo-prop-metric:nth-child(3), .lolo-prop-metric:nth-child(4) {
+    border-top: .5px solid var(--border) !important;
+  }
+
+  /* Page header: wrap */
+  .lolo-ph {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  /* Admin top bar: hide desktop-only items */
+  .admin-search { display: none !important; }
+
+  /* Tables: wrapper div handles horizontal scroll — table keeps natural layout */
+  table th, table td {
+    white-space: nowrap;
+    min-width: 70px;
+  }
+
+  /* Mobile card/table toggle — swap on mobile */
+  .lolo-table-only { display: none !important; }
+  .lolo-cards-only { display: flex !important; flex-direction: column; gap: 8px; }
+  .lolo-hide-mobile { display: none !important; }
+
+  /* Filter row: horizontal scroll no wrap */
+  .lolo-filter-row {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none !important;
+    padding-bottom: 2px !important;
+  }
+  .lolo-filter-row::-webkit-scrollbar { display: none !important; }
+
+  /* Reducir padding de página en mobile */
+  .lolo-ph-title { font-size: 20px !important; }
+
+  /* ── Contención de overflow — todo el contenido dentro de la pantalla */
+  *, *::before, *::after {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Tables: scroll horizontal dentro del contenedor */
+  .lolo-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    width: 100%;
+  }
+
+  /* Contenido de página con padding nativo iOS */
+  .portal-page-content {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  /* Admin sidebar: collapse a top bar en mobile */
+  .admin-sidebar { display: none !important; }
+  .admin-main-content { margin-left: 0 !important; }
+
+  /* Modal/drawer: nunca más ancho que la pantalla */
+  [role="dialog"], [data-radix-popper-content-wrapper] {
+    max-width: 100vw !important;
+  }
+
+  /* Grids multi-columna: colapsar en mobile */
+  .lolo-grid-3 { grid-template-columns: 1fr !important; }
+  .lolo-grid-2 { grid-template-columns: 1fr !important; }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TABLET RESPONSIVE — 640px to 1023px
+   ══════════════════════════════════════════════════════════════ */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .lolo-kpi-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+  }
+}
 
 /* ── Link hover (Apple nav style) ───────────────────────────── */
 .lolo-link {
@@ -641,4 +891,40 @@ body {
   box-shadow: 0 0.5px 0 rgba(0,0,0,.12) !important;
   backdrop-filter: blur(28px) saturate(200%) !important;
   -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TOUCH: hover no debe quedar "pegado" tras un tap.
+   En dispositivos sin puntero fino se neutraliza todo hover que
+   mueve o eleva el elemento — el feedback táctil es :active.
+   ══════════════════════════════════════════════════════════════ */
+@media (hover: none) {
+  .lolo-btn:hover { transform: none; }
+  .lolo-btn-primary:hover { background: #0071E3; box-shadow: 0 2px 10px rgba(0,113,227,.28); }
+  .lolo-btn-blue:hover { background: #0071E3; box-shadow: 0 2px 10px rgba(0,113,227,.28); }
+  .lolo-btn-dark:hover { background: #1D1D1F; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .lolo-btn-outline:hover { background: transparent; border-color: rgba(0,0,0,.12); }
+  .lolo-btn-danger:hover { background: var(--red-bg); }
+  .lolo-btn-ghost:hover { background: transparent; }
+  .lolo-card:hover { transform: none !important; box-shadow: var(--shadow) !important; }
+  .lolo-kpi:hover { transform: none; box-shadow: none; }
+  .lolo-alert:hover { transform: none; box-shadow: var(--shadow); }
+  .lolo-filter-pill:hover { background: transparent; color: var(--label-2); border-color: rgba(0,0,0,.10); box-shadow: none; }
+  .lolo-panel-row:hover, .lolo-prop-metric:hover { background: transparent; }
+  .lolo-table tr:hover td { background: transparent; }
+  .lolo-link:hover { opacity: 1; }
+  .lolo-link:hover::after { transform: scaleX(0); }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PREFERS-REDUCED-MOTION — no negociable (Apple HIG).
+   El contenido sigue 100% funcional sin ningún movimiento.
+   ══════════════════════════════════════════════════════════════ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

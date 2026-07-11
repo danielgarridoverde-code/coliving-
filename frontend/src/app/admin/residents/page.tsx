@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Search } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -15,6 +16,21 @@ const N = '#1D1D1F'; const T = '#0071E3'; const G = '#3DAA6E';
 const R = '#C05040'; const TE = '#E07A5F'; const G3 = '#5F7488';
 const BORDER = 'rgba(0,0,0,.07)';
 const PAGE_LIMIT = 50;
+
+const AVATAR_PALETTE = [
+  { from: '#0071E3', to: '#40AFFF' },
+  { from: '#3DAA6E', to: '#5CDDA0' },
+  { from: '#E07A5F', to: '#F5A893' },
+  { from: '#9B6DCA', to: '#C49DFF' },
+  { from: '#5BAA9D', to: '#80D4CC' },
+  { from: '#C05040', to: '#E07870' },
+  { from: '#E08030', to: '#FFB860' },
+];
+function avatarColors(id: string) {
+  const h = id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  return AVATAR_PALETTE[h % AVATAR_PALETTE.length];
+}
+const SPRING = { type: 'spring' as const, stiffness: 500, damping: 25 };
 
 function CreateResidentDialog({ onCreated }: { onCreated: (id: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -31,9 +47,14 @@ function CreateResidentDialog({ onCreated }: { onCreated: (id: string) => void }
 
   return (
     <>
-      <button onClick={() => setOpen(true)} style={{ height:34, padding:'0 14px', borderRadius:9, background:T, color:'#fff', fontSize:12.5, fontWeight:600, border:'none', cursor:'pointer', }}>
+      <motion.button
+        onClick={() => setOpen(true)}
+        whileTap={{ scale: 0.93 }}
+        transition={SPRING}
+        style={{ height:34, padding:'0 14px', borderRadius:9, background:T, color:'#fff', fontSize:12.5, fontWeight:600, border:'none', cursor:'pointer', boxShadow:'0 2px 10px rgba(0,113,227,.3)' }}
+      >
         + Nuevo residente
-      </button>
+      </motion.button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Nuevo residente</DialogTitle></DialogHeader>
@@ -103,21 +124,25 @@ export default function ResidentsPage() {
       </div>
 
       {/* Filters */}
-      <div style={{ display:'flex', gap:8, marginBottom:14 }}>
-        <div style={{ position:'relative', flex:1 }}>
+      <div style={{ marginBottom:16, display:'flex', flexDirection:'column', gap:10 }}>
+        <div style={{ position:'relative' }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={G3} strokeWidth="2" strokeLinecap="round"
-            style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)' }}>
+            style={{ position:'absolute', left:13, top:'50%', transform:'translateY(-50%)', pointerEvents:'none' }}>
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar residente…"
-            style={{ width:'100%', height:36, border:`1.5px solid ${BORDER}`, borderRadius:9, paddingLeft:34, paddingRight:12, fontSize:13, color:N, outline:'none', boxSizing:'border-box' }} />
+            style={{ width:'100%', height:40, border:`1.5px solid ${BORDER}`, borderRadius:12, paddingLeft:36, paddingRight:14, fontSize:13, color:N, outline:'none', boxSizing:'border-box', background:'#fff', boxShadow:'0 1px 4px rgba(0,0,0,.04)' }} />
         </div>
-        {['ACTIVE','PENDING','PAST','all'].map(s => (
-          <button key={s} onClick={() => setStatus(s)}
-            style={{ height:36, padding:'0 14px', borderRadius:9, border:`1.5px solid ${status===s ? T : BORDER}`, background: status===s ? T : '#fff', color: status===s ? '#fff' : G3, fontSize:12, fontWeight:600, cursor:'pointer', }}>
-            {s==='ACTIVE'?'Activos':s==='PENDING'?'Pendientes':s==='PAST'?'Anteriores':'Todos'}
-          </button>
-        ))}
+        <div style={{ display:'flex', gap:7, overflowX:'auto', scrollbarWidth:'none', WebkitOverflowScrolling:'touch' as any }}>
+          {(['ACTIVE','PENDING','PAST','all'] as const).map(s => (
+            <motion.button key={s} onClick={() => setStatus(s as string)}
+              whileTap={{ scale: 0.92 }}
+              transition={SPRING}
+              style={{ height:34, padding:'0 16px', borderRadius:999, border:`1.5px solid ${status===s ? N : BORDER}`, background: status===s ? N : '#fff', color: status===s ? '#fff' : G3, fontSize:12, fontWeight: status===s ? 700 : 500, cursor:'pointer', flexShrink:0, whiteSpace:'nowrap' as any }}>
+              {s==='ACTIVE'?'Activos':s==='PENDING'?'Pendientes':s==='PAST'?'Anteriores':'Todos'}
+            </motion.button>
+          ))}
+        </div>
       </div>
 
       {isLoading && <ListSkeleton />}
@@ -126,8 +151,9 @@ export default function ResidentsPage() {
 
       {!isLoading && !isError && filtered.length > 0 && (
         <>
-          <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
-            <table style={{ width:'100%', borderCollapse:'collapse' }}>
+          {/* ── Desktop table ── */}
+          <div className="lolo-table-only" style={{ overflowX:'auto', WebkitOverflowScrolling:'touch', borderRadius:16, border:`1px solid ${BORDER}`, boxShadow:'0 2px 16px rgba(0,0,0,.06)' }}>
+            <table style={{ width:'100%', borderCollapse:'collapse', minWidth:640, background:'#fff' }}>
               <thead>
                 <tr style={{ background:'rgba(0,0,0,.02)', borderBottom:`1px solid ${BORDER}` }}>
                   {['Residente','Hab.','Contrato','Renta','Estado pago','Vence','Acciones'].map(h => (
@@ -191,6 +217,55 @@ export default function ResidentsPage() {
               </tbody>
             </table>
           </div>
+
+          {/* ── Mobile cards ── */}
+          <motion.div className="lolo-cards-only"
+            initial="hidden" animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.055 } } }}
+            style={{ display:'flex', flexDirection:'column', gap:10 }}>
+            {filtered.map(r => {
+              const name = [r.first_name, r.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+              const pc = payColor((r as any).pay_status);
+              const av = avatarColors(r.id);
+              const ini = ((r.first_name?.[0] ?? '') + (r.last_name?.[0] ?? '')).toUpperCase() || '?';
+              return (
+                <motion.div key={r.id}
+                  variants={{ hidden: { opacity: 0, y: 16, scale: 0.97 }, show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 320, damping: 28 } } }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={SPRING}
+                  onClick={() => router.push(`/admin/residents/${r.id}`)}
+                  style={{ background:'#fff', borderRadius:18, border:`1px solid ${BORDER}`, padding:'14px 16px', display:'flex', alignItems:'center', gap:14, boxShadow:'0 2px 14px rgba(0,0,0,.07)', cursor:'pointer' }}>
+                  {/* Gradient avatar */}
+                  <div style={{ width:50, height:50, borderRadius:16, flexShrink:0, background:`linear-gradient(135deg, ${av.from}, ${av.to})`, display:'flex', alignItems:'center', justifyContent:'center', boxShadow:`0 4px 14px ${av.from}55` }}>
+                    <span style={{ fontSize:17, fontWeight:800, color:'#fff', letterSpacing:'-.5px' }}>{ini}</span>
+                  </div>
+                  {/* Info */}
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <p style={{ fontWeight:700, fontSize:14.5, color:N, margin:0, lineHeight:1.25, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{name}</p>
+                    <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:5, overflow:'hidden' }}>
+                      {r.room_name && (
+                        <span style={{ fontSize:10, fontWeight:700, padding:'2px 7px', borderRadius:999, background:'rgba(0,0,0,.06)', color:G3, flexShrink:0 }}>{r.room_name}</span>
+                      )}
+                      <span style={{ fontSize:10, fontWeight:700, padding:'2px 7px', borderRadius:999, background:pc.bg, color:pc.color, flexShrink:0 }}>
+                        {payLabel((r as any).pay_status)}
+                      </span>
+                      {r.email && <span style={{ fontSize:11, color:G3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{r.email}</span>}
+                    </div>
+                  </div>
+                  {/* Rent + arrow */}
+                  <div style={{ textAlign:'right', flexShrink:0 }}>
+                    <p style={{ fontWeight:800, fontSize:15, color:N, margin:0, letterSpacing:'-.3px' }}>
+                      {(r as any).monthly_rent ? formatMoney((r as any).monthly_rent) : <span style={{ color:G3, fontWeight:500 }}>—</span>}
+                    </p>
+                    <div style={{ display:'flex', justifyContent:'flex-end', marginTop:5 }}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={G3} strokeWidth="2.5" strokeLinecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+
           <Pagination
             total={query.trim() ? filtered.length + offset : total}
             limit={limit} offset={offset}

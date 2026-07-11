@@ -8,6 +8,7 @@ import {
   Plus, Loader2, Check, X, Edit3, Ticket, ExternalLink,
   ChevronRight, DollarSign, Clock, Trash2,
   ShieldCheck, Send, CheckCircle, Utensils, Wind, Car, Dumbbell,
+  Calendar, FileText,
 } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
@@ -21,13 +22,18 @@ import {
   useAddInventoryItem, useUpdateInventoryItem, useDeleteInventoryItem,
   useCreateHistoricalContract,
   useDeleteRoomContract,
+  useUpdateRoom,
 } from '@/features/properties/hooks';
+import { useVisitSlots } from '@/features/entrevistas/hooks';
 import { useTickets, useCreateTicket, useCreateMaintenanceOrder, useCompleteMaintenanceOrder } from '@/features/operations/hooks';
 import { useUpdateContract, useRenewalProcess, useSetRenewalDecision } from '@/features/contracts/hooks';
 import { useResidentSearch } from '@/features/residents/hooks';
 import { useResidentResourceAccess, useUpdateResidentResourceAccess } from '@/features/shared-resources/hooks';
 import { useGenerateClaimToken } from '@/features/users/hooks';
 import { EditRoomDialog } from './edit-room-dialog';
+import { GenerarContratoModal } from './generar-contrato-modal';
+import { PhotoUploader } from '@/components/ui/photo-uploader';
+import { useProperty } from '@/features/properties/hooks';
 import type { RoomInventoryItem } from '@/features/properties/api';
 
 // ─── Catálogos ────────────────────────────────────────────────────────────────
@@ -1573,12 +1579,182 @@ function ResumenTab({ roomId }: { roomId: string }) {
   );
 }
 
+// ─── Disponibilidad + Visit Slots ────────────────────────────────────────────
+
+const DAY_ES_SHORT  = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const MON_ES_SHORT  = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+
+function fmtSlotLabel(dt: string) {
+  const d = new Date(dt);
+  const h = d.getHours(), m = d.getMinutes();
+  const ap = h >= 12 ? 'PM' : 'AM';
+  const hh = h % 12 || 12;
+  const mm = String(m).padStart(2, '0');
+  return {
+    date: `${DAY_ES_SHORT[d.getDay()]} ${d.getDate()} ${MON_ES_SHORT[d.getMonth()]}`,
+    time: `${hh}:${mm} ${ap}`,
+  };
+}
+
+function IOSToggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <button
+      onClick={() => !disabled && onChange(!on)}
+      style={{
+        width: 51, height: 31, borderRadius: 16,
+        background: on ? '#34C759' : 'rgba(120,120,128,0.32)',
+        border: 'none', padding: 2, cursor: disabled ? 'not-allowed' : 'pointer',
+        display: 'flex', alignItems: 'center',
+        justifyContent: on ? 'flex-end' : 'flex-start',
+        transition: 'background .22s',
+        flexShrink: 0, opacity: disabled ? 0.5 : 1,
+      }}
+    >
+      <span style={{
+        width: 27, height: 27, borderRadius: 14, background: '#fff',
+        boxShadow: '0 2px 6px rgba(0,0,0,.18)',
+        transition: 'all .22s',
+        flexShrink: 0,
+      }} />
+    </button>
+  );
+}
+
+function DisponibilidadTab({ roomId, propertyId, roomStatus }: { roomId: string; propertyId: string; roomStatus: string }) {
+  const updateRoom = useUpdateRoom(roomId, propertyId);
+  const { data: allSlots, isLoading: slotsLoading } = useVisitSlots();
+
+  const isAvailable = roomStatus === 'AVAILABLE';
+  const isOccupied  = roomStatus === 'OCCUPIED';
+  const slots = (allSlots ?? []).filter(s => s.room_id === roomId);
+  const upcoming = slots.filter(s => s.status === 'AVAILABLE').length;
+  const booked   = slots.filter(s => s.status === 'BOOKED').length;
+
+  function toggleAvailability() {
+    if (isOccupied) return;
+    updateRoom.mutate({ status: isAvailable ? 'MAINTENANCE' : 'AVAILABLE' });
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+      {/* ── Availability row ── */}
+      <div style={{
+        borderRadius: 18, border: '1px solid rgba(0,0,0,0.08)',
+        background: '#fff', overflow: 'hidden',
+        boxShadow: '0 1px 4px rgba(0,0,0,.04)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '18px 20px' }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={{ fontSize: 15, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>Disponible para renta</p>
+            <p style={{ fontSize: 13, color: '#8FA0B0', margin: '3px 0 0' }}>
+              {isOccupied
+                ? 'Habitación ocupada — activa disponibilidad cuando el residente salga'
+                : isAvailable
+                  ? 'Los candidatos que califican ven los horarios en su email'
+                  : 'Activa para que los candidatos puedan agendar visitas'}
+            </p>
+          </div>
+          <IOSToggle on={isAvailable} onChange={toggleAvailability} disabled={isOccupied || updateRoom.isPending} />
+        </div>
+        {isAvailable && (
+          <div style={{ borderTop: '1px solid rgba(0,0,0,0.06)', padding: '12px 20px', background: 'rgba(52,199,89,.04)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div style={{ display: 'flex', gap: 12 }}>
+              {upcoming > 0 && (
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#1A7A35', background: 'rgba(52,199,89,.12)', borderRadius: 999, padding: '3px 10px' }}>
+                  {upcoming} horario{upcoming !== 1 ? 's' : ''} libre{upcoming !== 1 ? 's' : ''}
+                </span>
+              )}
+              {booked > 0 && (
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: '#E07A5F', background: 'rgba(224,122,95,.12)', borderRadius: 999, padding: '3px 10px' }}>
+                  {booked} reservado{booked !== 1 ? 's' : ''}
+                </span>
+              )}
+              {upcoming === 0 && booked === 0 && (
+                <span style={{ fontSize: 11.5, color: '#8FA0B0' }}>Sin horarios configurados aún</span>
+              )}
+            </div>
+            <Link href="/admin/entrevistas"
+              style={{ fontSize: 13, fontWeight: 600, color: '#0071E3', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', flexShrink: 0 }}>
+              Gestionar horarios
+              <ChevronRight size={13} strokeWidth={2.5} />
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {/* ── Slots view ── */}
+      <div>
+        <p style={{ fontSize: 11, fontWeight: 700, color: '#8FA0B0', textTransform: 'uppercase', letterSpacing: '.08em', margin: '0 0 10px' }}>
+          Próximos horarios
+        </p>
+          {slotsLoading ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '20px 0', color: '#8FA0B0', fontSize: 13 }}>
+              <Loader2 size={15} className="animate-spin" />Cargando…
+            </div>
+          ) : slots.length === 0 ? (
+            <div style={{ borderRadius: 16, border: '1.5px dashed rgba(0,0,0,.10)', padding: '32px 20px', textAlign: 'center' }}>
+              <Calendar size={28} color="#C7C7CC" strokeWidth={1.5} style={{ margin: '0 auto 10px' }} />
+              <p style={{ fontSize: 15, fontWeight: 600, color: '#6E6E73', margin: 0 }}>Sin horarios</p>
+              <p style={{ fontSize: 13, color: '#AEAEB2', margin: '4px 0 14px' }}>Ve a Entrevistas para agregar fechas y horas disponibles</p>
+              <Link href="/admin/entrevistas"
+                style={{ fontSize: 13, fontWeight: 600, color: '#fff', background: '#0071E3', padding: '8px 18px', borderRadius: 999, textDecoration: 'none', display: 'inline-block' }}>
+                Ir a Entrevistas
+              </Link>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {slots.slice().sort((a, b) => new Date(a.slot_datetime).getTime() - new Date(b.slot_datetime).getTime()).map(s => {
+                const lbl = fmtSlotLabel(s.slot_datetime);
+                const isBooked = s.status === 'BOOKED';
+                return (
+                  <div key={s.id} style={{
+                    display: 'flex', alignItems: 'center', gap: 14,
+                    borderRadius: 14, border: `1px solid ${isBooked ? 'rgba(61,170,110,.2)' : 'rgba(0,0,0,.07)'}`,
+                    background: isBooked ? 'rgba(61,170,110,.04)' : '#FAFAFA',
+                    padding: '12px 16px',
+                  }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 12, background: isBooked ? 'rgba(61,170,110,.12)' : 'rgba(0,0,0,.04)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <span style={{ fontSize: 15, fontWeight: 800, color: isBooked ? '#3DAA6E' : '#1D1D1F', lineHeight: 1.1 }}>
+                        {new Date(s.slot_datetime).getDate()}
+                      </span>
+                      <span style={{ fontSize: 9, fontWeight: 600, color: isBooked ? '#3DAA6E' : '#8FA0B0', textTransform: 'uppercase', letterSpacing: '.03em' }}>
+                        {MON_ES_SHORT[new Date(s.slot_datetime).getMonth()]}
+                      </span>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ fontSize: 15, fontWeight: 700, color: '#1D1D1F', margin: 0 }}>{lbl.time}</p>
+                      <p style={{ fontSize: 11.5, color: '#8FA0B0', margin: '2px 0 0' }}>{lbl.date} · {s.duration_min ?? 40} min</p>
+                    </div>
+                    {isBooked && s.prospect_first_name && (
+                      <span style={{ fontSize: 11, fontWeight: 700, color: '#3DAA6E', background: 'rgba(61,170,110,.1)', padding: '3px 10px', borderRadius: 999, flexShrink: 0 }}>
+                        {s.prospect_first_name}
+                      </span>
+                    )}
+                    {!isBooked && (
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#8FA0B0', flexShrink: 0 }}>Libre</span>
+                    )}
+                  </div>
+                );
+              })}
+              <Link href="/admin/entrevistas"
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px', borderRadius: 14, border: '1.5px dashed rgba(0,113,227,.25)', color: '#0071E3', fontSize: 13, fontWeight: 600, textDecoration: 'none', marginTop: 2, transition: 'background .12s' }}>
+                <Plus size={14} strokeWidth={2.5} />
+                Agregar horarios en Entrevistas
+              </Link>
+            </div>
+          )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Tabs container that also loads active resident ───────────────────────────
 
-function ActiveResidentTabs({ roomId, propertyId }: { roomId: string; propertyId: string }) {
+function ActiveResidentTabs({ roomId, propertyId, roomStatus }: { roomId: string; propertyId: string; roomStatus: string }) {
   const { data: history } = useRoomHistory(roomId);
 
-  const activeContract = history?.contracts.find(c => c.status === 'ACTIVE');
+  const activeContract = history?.contracts.find(c => ['ACTIVE','SENT','SIGNED'].includes(c.status));
   const residentId  = activeContract?.resident_id ?? '';
   const userId      = activeContract?.user_id ?? '';
   const residentName = activeContract
@@ -1586,8 +1762,11 @@ function ActiveResidentTabs({ roomId, propertyId }: { roomId: string; propertyId
     : '';
 
   return (
-    <Tabs defaultValue="resumen">
-      <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start">
+    <Tabs defaultValue="disponibilidad">
+      <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}>
+        <TabsTrigger value="disponibilidad" className="shrink-0 gap-1.5">
+          <Calendar className="h-3.5 w-3.5" />Disponibilidad
+        </TabsTrigger>
         <TabsTrigger value="resumen" className="shrink-0 gap-1.5">
           <TrendingUp className="h-3.5 w-3.5" />Resumen
         </TabsTrigger>
@@ -1597,32 +1776,27 @@ function ActiveResidentTabs({ roomId, propertyId }: { roomId: string; propertyId
         <TabsTrigger value="mantenimiento" className="shrink-0 gap-1.5">
           <Wrench className="h-3.5 w-3.5" />Mantenimiento
         </TabsTrigger>
-        {residentId && (
-          <TabsTrigger value="acceso" className="shrink-0 gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5" />Acceso
-          </TabsTrigger>
-        )}
-        {userId && (
-          <TabsTrigger value="invitacion" className="shrink-0 gap-1.5">
-            <Send className="h-3.5 w-3.5" />Invitacion
-          </TabsTrigger>
-        )}
+        <TabsTrigger value="acceso" className="shrink-0 gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5" />Acceso
+        </TabsTrigger>
+        <TabsTrigger value="invitacion" className="shrink-0 gap-1.5">
+          <Send className="h-3.5 w-3.5" />Invitacion
+        </TabsTrigger>
       </TabsList>
 
       <div className="mt-6">
+        <TabsContent value="disponibilidad">
+          <DisponibilidadTab roomId={roomId} propertyId={propertyId} roomStatus={roomStatus} />
+        </TabsContent>
         <TabsContent value="resumen"><ResumenTab roomId={roomId} /></TabsContent>
         <TabsContent value="inventario"><InventarioTab roomId={roomId} /></TabsContent>
         <TabsContent value="mantenimiento"><MantenimientoTab roomId={roomId} propertyId={propertyId} /></TabsContent>
-        {residentId && (
-          <TabsContent value="acceso">
-            <ResourceAccessTab residentId={residentId} residentName={residentName} />
-          </TabsContent>
-        )}
-        {userId && (
-          <TabsContent value="invitacion">
-            <InvitationTab userId={userId} residentName={residentName} />
-          </TabsContent>
-        )}
+        <TabsContent value="acceso">
+          <ResourceAccessTab residentId={residentId} residentName={residentName} />
+        </TabsContent>
+        <TabsContent value="invitacion">
+          <InvitationTab userId={userId} residentName={residentName} />
+        </TabsContent>
       </div>
     </Tabs>
   );
@@ -1653,6 +1827,13 @@ function ResourceAccessTab({ residentId, residentName }: { residentId: string; r
     });
   }
 
+  if (!residentId) return (
+    <EmptyState
+      title="Sin residente activo"
+      description="Cuando asignes un residente a esta habitación, podrás controlar su acceso a las áreas comunes desde aquí."
+    />
+  );
+
   if (accessQ.isLoading) return <ListSkeleton />;
 
   return (
@@ -1680,7 +1861,7 @@ function ResourceAccessTab({ residentId, residentName }: { residentId: string; r
                 <span className="text-sm font-medium">{r.label}</span>
               </div>
               <div style={{
-                width: 44, height: 26, borderRadius: 13, padding: 3,
+                width: 44, height: 26, borderRadius: 14, padding: 3,
                 background: on ? '#1D1D1F' : '#D1D1D6',
                 display: 'flex', alignItems: 'center',
                 justifyContent: on ? 'flex-end' : 'flex-start',
@@ -1714,6 +1895,13 @@ function InvitationTab({ userId, residentName }: { userId: string; residentName:
   const sendMut = useGenerateClaimToken();
   const [result, setResult] = React.useState<{ claim_url: string; email_sent: boolean } | null>(null);
   const [copied, setCopied] = React.useState(false);
+
+  if (!userId) return (
+    <EmptyState
+      title="Sin residente activo"
+      description="Cuando haya un residente con contrato activo en esta habitación, podrás enviarle la invitación para que active su acceso al portal."
+    />
+  );
 
   function handleSend() {
     sendMut.mutate(userId, {
@@ -1796,6 +1984,16 @@ function InvitationTab({ userId, residentName }: { userId: string; residentName:
 export default function RoomDetailPage() {
   const params = useParams<{ id: string; roomId: string }>();
   const { data: room, isLoading, isError, error, refetch } = useRoom(params.roomId);
+  const { data: property } = useProperty(params.id);
+  const { data: roomHistory } = useRoomHistory(params.roomId);
+  const updateRoom = useUpdateRoom(params.roomId, params.id);
+  const [showGenerarContrato, setShowGenerarContrato] = useState(false);
+
+  const activeContract = roomHistory?.contracts.find(c => ['ACTIVE','SENT','SIGNED'].includes(c.status));
+  const activeResidentId = activeContract?.resident_id;
+  const activeResidentName = activeContract
+    ? [activeContract.first_name, activeContract.last_name].filter(Boolean).join(' ')
+    : undefined;
 
   if (isLoading) return <DetailSkeleton />;
   if (isError || !room) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -1813,11 +2011,50 @@ export default function RoomDetailPage() {
       <PageHeader
         title={`Habitación ${room.name}`}
         description={room.description ?? undefined}
-        actions={<EditRoomDialog room={room} propertyId={params.id} />}
+        actions={
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button
+              onClick={() => setShowGenerarContrato(true)}
+              style={{
+                height: 36, padding: '0 12px', borderRadius: 10,
+                background: '#0071E3', color: '#fff',
+                fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', gap: 6,
+              }}
+            >
+              <FileText style={{ width: 14, height: 14 }} />
+              <span className="hidden sm:inline">Generar Contrato PDF</span>
+            </button>
+            <EditRoomDialog room={room} propertyId={params.id} />
+          </div>
+        }
       />
+
+      {showGenerarContrato && (
+        <GenerarContratoModal
+          roomName={room.name}
+          propertyAddress={property?.address ?? '116 Raspberry Lane, Smyrna, TN 37167'}
+          propertyCity={property?.city ?? 'Smyrna'}
+          propertyState={property?.state ?? 'Tennessee'}
+          monthlyRent={Number(room.monthly_rent)}
+          depositAmount={Number(room.deposit_amount)}
+          propertyId={params.id}
+          roomId={params.roomId}
+          residentId={activeResidentId}
+          residentName={activeResidentName}
+          onClose={() => setShowGenerarContrato(false)}
+        />
+      )}
 
       <Card className="mb-6">
         <CardContent className="flex flex-wrap items-center gap-6 p-4">
+          <PhotoUploader
+            entityType="room"
+            entityId={room.id}
+            currentUrl={room.photo_url}
+            size={72}
+            onUpdate={url => updateRoom.mutateAsync({ photo_url: url })}
+          />
           <StatusBadge status={room.status} />
           <div>
             <p className="text-xs uppercase tracking-wide text-muted-foreground">Renta mensual</p>
@@ -1840,7 +2077,7 @@ export default function RoomDetailPage() {
         </CardContent>
       </Card>
 
-      <ActiveResidentTabs roomId={room.id} propertyId={params.id} />
+      <ActiveResidentTabs roomId={room.id} propertyId={params.id} roomStatus={room.status} />
     </div>
   );
 }

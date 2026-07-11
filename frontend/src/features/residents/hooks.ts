@@ -234,6 +234,16 @@ export function useChangeRoom(residentId: string) {
   });
 }
 
+export function useUpdateResident(residentId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof residentsApi.update>[1]) => residentsApi.update(residentId, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: residentKeys.detail(residentId) });
+    },
+  });
+}
+
 export function useResidentSearch(q: string) {
   const [debounced, setDebounced] = useState(q);
   useEffect(() => {

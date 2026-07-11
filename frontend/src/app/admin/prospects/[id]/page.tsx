@@ -1,332 +1,455 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Mail, Phone, Briefcase, Calendar, Star, MapPin, Car, Cat, UserCheck } from 'lucide-react';
-import { PageHeader } from '@/components/layout/page-header';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import {
+  ArrowLeft, Mail, Phone, Briefcase, Calendar, Star,
+  MapPin, Car, UserCheck, Trash2, X, Loader2,
+} from 'lucide-react';
 import { StatusBadge } from '@/components/data/status-badge';
 import { DetailSkeleton, ErrorState } from '@/components/data/query-states';
 import { formatMoney, formatDate } from '@/lib/utils';
-import { useProspect, useSetProspectStatus, useScheduleVisit } from '@/features/prospects/hooks';
+import { useProspect, useSetProspectStatus, useScheduleVisit, useDeleteProspect } from '@/features/prospects/hooks';
 import { useCreateResident } from '@/features/residents/hooks';
 import { ApiError } from '@/lib/api-client';
 import type { Prospect } from '@/types/domain';
 import { useI18n } from '@/lib/i18n';
 
-const STATUS_TRANSITION_KEYS: Record<string, { labelKey: string; status: string; variant?: 'default' | 'destructive' | 'outline' }[]> = {
-  NEW: [
-    { labelKey: 'admin.prospects.approveForVisit', status: 'APPROVED_FOR_VISIT' },
-    { labelKey: 'admin.prospects.reject', status: 'REJECTED', variant: 'destructive' },
-  ],
-  APPROVED_FOR_VISIT: [
-    { labelKey: 'admin.prospects.markVisited', status: 'VISITED' },
-    { labelKey: 'admin.prospects.reject', status: 'REJECTED', variant: 'destructive' },
-  ],
-  VISITED: [
-    { labelKey: 'admin.prospects.approve', status: 'APPROVED' },
-    { labelKey: 'admin.prospects.reject', status: 'REJECTED', variant: 'destructive' },
-  ],
-  APPROVED: [],
-  REJECTED: [{ labelKey: 'admin.prospects.resetToNew', status: 'NEW', variant: 'outline' }],
+// ── Score label translations ──────────────────────────────────────────
+const SCORE_ES: Record<string, string> = {
+  Income: 'Ingresos', Arrival: 'Llegada', Duration: 'Duración',
+  Referral: 'Referido', Occupancy: 'Ocupación', Employment: 'Empleo',
 };
 
+// ── Tokens ──────────────────────────────────────────────────────────
+const N      = '#1D1D1F';
+const T      = '#0071E3';
+const G      = '#3DAA6E';
+const R      = '#FF3B30';
+const G3     = '#8FA0B0';
+const BORDER = 'rgba(0,0,0,.07)';
+const FILL   = '#F5F5F7';
+
+const field: React.CSSProperties = {
+  width: '100%', height: 40, borderRadius: 10,
+  border: `1.5px solid ${BORDER}`, padding: '0 12px',
+  fontSize: 13, color: N, background: FILL, outline: 'none',
+  boxSizing: 'border-box',
+};
+
+const lbl: React.CSSProperties = {
+  display: 'block', fontSize: 11, fontWeight: 600, color: G3,
+  marginBottom: 5, textTransform: 'uppercase', letterSpacing: '.05em',
+};
+
+function Modal({ title, onClose, children, footer }: {
+  title: string; onClose: () => void;
+  children: React.ReactNode; footer: React.ReactNode;
+}) {
+  return (
+    <div style={{ position:'fixed', inset:0, zIndex:50, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(0,0,0,.45)', padding:16 }}>
+      <div style={{ width:'100%', maxWidth:460, borderRadius:20, background:'#fff', boxShadow:'0 24px 80px rgba(0,0,0,.22)', overflow:'hidden' }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'16px 20px', borderBottom:`1px solid ${BORDER}` }}>
+          <p style={{ fontSize:16, fontWeight:700, color:N, margin:0 }}>{title}</p>
+          <button onClick={onClose} style={{ width:28, height:28, borderRadius:999, border:'none', background:'rgba(0,0,0,.07)', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+            <X size={14} strokeWidth={2.5} color={N} />
+          </button>
+        </div>
+        <div style={{ padding:'18px 20px', display:'flex', flexDirection:'column', gap:14 }}>
+          {children}
+        </div>
+        <div style={{ display:'flex', gap:10, padding:'14px 20px', borderTop:`1px solid ${BORDER}` }}>
+          {footer}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Status transitions ───────────────────────────────────────────────
+const STATUS_TRANSITIONS: Record<string, { label: string; labelKey: string; status: string; destructive?: boolean }[]> = {
+  NEW:               [{ labelKey:'admin.prospects.approveForVisit', label:'Aprobar visita',  status:'APPROVED_FOR_VISIT' }, { labelKey:'admin.prospects.reject', label:'Rechazar', status:'REJECTED', destructive:true }],
+  APPROVED_FOR_VISIT:[{ labelKey:'admin.prospects.markVisited',     label:'Marcar visitado', status:'VISITED'           }, { labelKey:'admin.prospects.reject', label:'Rechazar', status:'REJECTED', destructive:true }],
+  VISITED:           [{ labelKey:'admin.prospects.approve',         label:'Aprobar',         status:'APPROVED'          }, { labelKey:'admin.prospects.reject', label:'Rechazar', status:'REJECTED', destructive:true }],
+  APPROVED:          [],
+  REJECTED:          [{ labelKey:'admin.prospects.resetToNew', label:'Restaurar a Nuevo', status:'NEW' }],
+};
+
+// ── ConvertToResidentDialog ──────────────────────────────────────────
 function ConvertToResidentDialog({ prospect }: { prospect: Prospect }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const createResident = useCreateResident();
 
-  const convertSchema = z.object({
+  const schema = z.object({
     first_name: z.string().min(1, t('common.required')),
-    last_name: z.string().min(1, t('common.required')),
-    email: z.string().optional(),
-    phone: z.string().optional(),
-    birthday: z.string().optional(),
-    pin: z.string().min(4, t('admin.prospects.pinError')),
+    last_name:  z.string().min(1, t('common.required')),
+    email:      z.string().optional(),
+    phone:      z.string().optional(),
+    birthday:   z.string().optional(),
+    pin:        z.string().min(4, t('admin.prospects.pinError')),
   });
-  type ConvertForm = z.infer<typeof convertSchema>;
+  type F = z.infer<typeof schema>;
 
-  const { register, handleSubmit, formState: { errors } } = useForm<ConvertForm>({
-    resolver: zodResolver(convertSchema),
+  const { register, handleSubmit, formState: { errors } } = useForm<F>({
+    resolver: zodResolver(schema),
     defaultValues: {
-      first_name: prospect.first_name,
-      last_name: prospect.last_name,
-      email: prospect.email ?? '',
-      phone: prospect.phone ?? '',
-      birthday: prospect.dob ?? '',
+      first_name: prospect.first_name, last_name: prospect.last_name,
+      email: prospect.email ?? '', phone: prospect.phone ?? '', birthday: prospect.dob ?? '',
     },
   });
 
-  const onSubmit = (values: ConvertForm) => {
+  const onSubmit = (v: F) => {
     createResident.mutate(
-      {
-        first_name: values.first_name,
-        last_name: values.last_name,
-        pin: values.pin,
-        email: values.email || undefined,
-        phone: values.phone || undefined,
-        birthday: values.birthday || undefined,
-      },
-      {
-        onSuccess: (result) => {
-          setOpen(false);
-          router.push(`/admin/residents/${result.resident.id}`);
-        },
-      },
+      { first_name:v.first_name, last_name:v.last_name, pin:v.pin, email:v.email||undefined, phone:v.phone||undefined, birthday:v.birthday||undefined },
+      { onSuccess: (res) => { setOpen(false); router.push(`/admin/residents/${res.resident.id}`); } },
     );
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm">
-          <UserCheck className="mr-2 h-4 w-4" />
-          {t('admin.prospects.convertToResident')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('admin.prospects.createResidentAccount')}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="conv_first_name">{t('admin.prospects.firstName')} *</Label>
-              <Input id="conv_first_name" {...register('first_name')} />
-              {errors.first_name && <p className="text-xs text-destructive">{errors.first_name.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="conv_last_name">{t('admin.prospects.lastName')} *</Label>
-              <Input id="conv_last_name" {...register('last_name')} />
-              {errors.last_name && <p className="text-xs text-destructive">{errors.last_name.message}</p>}
-            </div>
+    <>
+      <button onClick={() => setOpen(true)} style={{ display:'flex', alignItems:'center', gap:6, height:34, padding:'0 14px', borderRadius:10, border:'none', background:G, fontSize:12.5, fontWeight:600, color:'#fff', cursor:'pointer' }}>
+        <UserCheck size={14} strokeWidth={2} /> Convertir a residente
+      </button>
+      {open && (
+        <Modal title="Crear cuenta de residente" onClose={() => setOpen(false)} footer={
+          <>
+            <button onClick={() => setOpen(false)} style={{ flex:1, height:42, borderRadius:12, border:`1px solid ${BORDER}`, background:'#fff', fontSize:14, fontWeight:600, color:N, cursor:'pointer' }}>Cancelar</button>
+            <button onClick={handleSubmit(onSubmit)} disabled={createResident.isPending} style={{ flex:1, height:42, borderRadius:12, border:'none', background:G, fontSize:14, fontWeight:700, color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
+              {createResident.isPending ? <><Loader2 size={15} strokeWidth={2} className="animate-spin" /> Creando…</> : 'Crear residente'}
+            </button>
+          </>
+        }>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+            <div><label style={lbl}>Nombre *</label><input style={field} {...register('first_name')} />{errors.first_name && <p style={{ fontSize:10, color:R, margin:'3px 0 0' }}>{errors.first_name.message}</p>}</div>
+            <div><label style={lbl}>Apellido *</label><input style={field} {...register('last_name')} />{errors.last_name && <p style={{ fontSize:10, color:R, margin:'3px 0 0' }}>{errors.last_name.message}</p>}</div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="conv_email">{t('admin.prospects.email')}</Label>
-            <Input id="conv_email" type="email" {...register('email')} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="conv_phone">{t('admin.prospects.phone')}</Label>
-            <Input id="conv_phone" {...register('phone')} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="conv_birthday">{t('admin.prospects.birthDate')}</Label>
-            <Input id="conv_birthday" type="date" {...register('birthday')} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="conv_pin">{t('admin.prospects.pin')} *</Label>
-            <Input id="conv_pin" type="password" {...register('pin')} />
-            {errors.pin && <p className="text-xs text-destructive">{errors.pin.message}</p>}
+          <div><label style={lbl}>Email</label><input style={field} type="email" {...register('email')} /></div>
+          <div><label style={lbl}>Teléfono</label><input style={field} {...register('phone')} /></div>
+          <div><label style={lbl}>Fecha de nacimiento</label><input style={{ ...field }} type="date" {...register('birthday')} /></div>
+          <div>
+            <label style={lbl}>PIN (mín. 4 dígitos) *</label>
+            <input style={field} type="password" {...register('pin')} />
+            {errors.pin && <p style={{ fontSize:10, color:R, margin:'3px 0 0' }}>{errors.pin.message}</p>}
           </div>
           {createResident.isError && (
-            <p className="text-sm text-destructive">
-              {createResident.error instanceof ApiError ? createResident.error.message : t('admin.prospects.createError')}
-            </p>
+            <div style={{ borderRadius:10, background:'rgba(255,59,48,.08)', border:'1px solid rgba(255,59,48,.2)', padding:'10px 14px' }}>
+              <p style={{ fontSize:12, color:R, margin:0 }}>
+                {createResident.error instanceof ApiError ? createResident.error.message : 'Error al crear residente'}
+              </p>
+            </div>
           )}
-          <DialogFooter>
-            <Button type="submit" disabled={createResident.isPending}>
-              {createResident.isPending ? t('admin.prospects.creating') : t('admin.prospects.createResidentAccount')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </Modal>
+      )}
+    </>
   );
 }
 
+// ── ScheduleVisitDialog ──────────────────────────────────────────────
 function ScheduleVisitDialog({ prospectId }: { prospectId: string }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const scheduleVisit = useScheduleVisit(prospectId);
 
-  const visitSchema = z.object({
-    scheduled_at: z.string().min(1, t('admin.prospects.visitDateRequired')),
-  });
-  type VisitFormValues = z.infer<typeof visitSchema>;
+  const schema = z.object({ scheduled_at: z.string().min(1, t('admin.prospects.visitDateRequired')) });
+  type F = z.infer<typeof schema>;
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<VisitFormValues>({
-    resolver: zodResolver(visitSchema),
-  });
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<F>({ resolver: zodResolver(schema) });
 
-  const onSubmit = (values: VisitFormValues) => {
+  const onSubmit = (v: F) => {
     scheduleVisit.mutate(
-      { scheduled_at: new Date(values.scheduled_at).toISOString() },
-      {
-        onSuccess: () => {
-          reset();
-          setOpen(false);
-        },
-      },
+      { scheduled_at: new Date(v.scheduled_at).toISOString() },
+      { onSuccess: () => { reset(); setOpen(false); } },
     );
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button size="sm">
-          <Calendar className="mr-2 h-4 w-4" />
-          {t('admin.prospects.scheduleVisit')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('admin.prospects.scheduleVisit')}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="scheduled_at">{t('admin.prospects.visitDateTime')}</Label>
-            <Input id="scheduled_at" type="datetime-local" {...register('scheduled_at')} />
-            {errors.scheduled_at && <p className="text-sm text-destructive">{errors.scheduled_at.message}</p>}
+    <>
+      <button onClick={() => setOpen(true)} style={{ display:'flex', alignItems:'center', gap:6, height:34, padding:'0 14px', borderRadius:10, border:`1.5px solid ${BORDER}`, background:'#fff', fontSize:12.5, fontWeight:600, color:N, cursor:'pointer' }}>
+        <Calendar size={14} strokeWidth={2} /> Agendar visita
+      </button>
+      {open && (
+        <Modal title="Agendar visita" onClose={() => { setOpen(false); scheduleVisit.reset(); }} footer={
+          <>
+            <button onClick={() => setOpen(false)} style={{ flex:1, height:42, borderRadius:12, border:`1px solid ${BORDER}`, background:'#fff', fontSize:14, fontWeight:600, color:N, cursor:'pointer' }}>Cancelar</button>
+            <button onClick={handleSubmit(onSubmit)} disabled={scheduleVisit.isPending} style={{ flex:1, height:42, borderRadius:12, border:'none', background:T, fontSize:14, fontWeight:700, color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
+              {scheduleVisit.isPending ? <><Loader2 size={15} strokeWidth={2} className="animate-spin" /> Agendando…</> : 'Confirmar'}
+            </button>
+          </>
+        }>
+          <div>
+            <label style={lbl}>Fecha y hora</label>
+            <input style={{ ...field }} type="datetime-local" {...register('scheduled_at')} />
+            {errors.scheduled_at && <p style={{ fontSize:10, color:R, margin:'3px 0 0' }}>{errors.scheduled_at.message}</p>}
           </div>
           {scheduleVisit.isError && (
-            <p className="text-sm text-destructive">
-              {scheduleVisit.error instanceof ApiError ? scheduleVisit.error.message : t('admin.prospects.scheduleError')}
-            </p>
+            <div style={{ borderRadius:10, background:'rgba(255,59,48,.08)', border:'1px solid rgba(255,59,48,.2)', padding:'10px 14px' }}>
+              <p style={{ fontSize:12, color:R, margin:0 }}>
+                {scheduleVisit.error instanceof ApiError ? scheduleVisit.error.message : 'Error al agendar'}
+              </p>
+            </div>
           )}
-          <DialogFooter>
-            <Button type="submit" disabled={scheduleVisit.isPending}>
-              {scheduleVisit.isPending ? t('admin.prospects.scheduling') : t('admin.prospects.scheduleVisit')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+        </Modal>
+      )}
+    </>
   );
 }
 
+// ── DeleteConfirmDialog ──────────────────────────────────────────────
+function DeleteConfirmDialog({ prospectId, prospectName }: { prospectId: string; prospectName: string }) {
+  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const del = useDeleteProspect();
+
+  const handleDelete = () => {
+    del.mutate(prospectId, {
+      onSuccess: () => { setOpen(false); router.push('/admin/prospects'); },
+    });
+  };
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        style={{ display:'flex', alignItems:'center', gap:6, height:34, padding:'0 14px', borderRadius:10, border:`1.5px solid rgba(255,59,48,.3)`, background:'rgba(255,59,48,.06)', fontSize:12.5, fontWeight:600, color:R, cursor:'pointer' }}
+      >
+        <Trash2 size={14} strokeWidth={2} /> Eliminar
+      </button>
+      {open && (
+        <Modal title="Eliminar prospecto" onClose={() => setOpen(false)} footer={
+          <>
+            <button onClick={() => setOpen(false)} style={{ flex:1, height:42, borderRadius:12, border:`1px solid ${BORDER}`, background:'#fff', fontSize:14, fontWeight:600, color:N, cursor:'pointer' }}>Cancelar</button>
+            <button onClick={handleDelete} disabled={del.isPending} style={{ flex:1, height:42, borderRadius:12, border:'none', background:R, fontSize:14, fontWeight:700, color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
+              {del.isPending ? <><Loader2 size={15} strokeWidth={2} className="animate-spin" /> Eliminando…</> : 'Eliminar'}
+            </button>
+          </>
+        }>
+          <p style={{ fontSize:13.5, color:N, margin:0 }}>
+            ¿Eliminar a <strong>{prospectName}</strong>? El prospecto pasará a la vista de eliminados.
+          </p>
+          <p style={{ fontSize:12, color:G3, margin:0 }}>Puedes restaurarlo desde &ldquo;Ver eliminados&rdquo; en la vista de pipeline.</p>
+          {del.isError && (
+            <div style={{ borderRadius:10, background:'rgba(255,59,48,.08)', border:'1px solid rgba(255,59,48,.2)', padding:'10px 14px' }}>
+              <p style={{ fontSize:12, color:R, margin:0 }}>
+                {del.error instanceof ApiError ? del.error.message : 'Error al eliminar'}
+              </p>
+            </div>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
+
+// ── InfoRow ──────────────────────────────────────────────────────────
+function InfoRow({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div style={{ display:'flex', alignItems:'flex-start', gap:8 }}>
+      <span style={{ flexShrink:0, marginTop:1, color:G3 }}>{icon}</span>
+      <span style={{ fontSize:13, color:N, lineHeight:1.5 }}>{children}</span>
+    </div>
+  );
+}
+
+// ── Section card ─────────────────────────────────────────────────────
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', boxShadow:'0 1px 8px rgba(0,0,0,.05)' }}>
+      <div style={{ padding:'12px 18px', borderBottom:`1px solid ${BORDER}` }}>
+        <p style={{ fontSize:11, fontWeight:700, color:G3, margin:0, textTransform:'uppercase', letterSpacing:'.07em' }}>{title}</p>
+      </div>
+      <div style={{ padding:'14px 18px', display:'flex', flexDirection:'column', gap:10 }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Main page ────────────────────────────────────────────────────────
 export default function ProspectDetailPage() {
   const { t } = useI18n();
-  const params = useParams<{ id: string }>();
+  const params   = useParams<{ id: string }>();
   const { data: prospect, isLoading, isError, error, refetch } = useProspect(params.id);
   const setStatus = useSetProspectStatus(params.id);
 
   if (isLoading) return <DetailSkeleton />;
   if (isError || !prospect) return <ErrorState error={error} onRetry={() => refetch()} />;
 
-  const name = [prospect.first_name, prospect.last_name].filter(Boolean).join(' ') || t('admin.prospects.noName');
-  const transitions = STATUS_TRANSITION_KEYS[prospect.status] ?? [];
+  const name        = [prospect.first_name, prospect.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+  const transitions = STATUS_TRANSITIONS[prospect.status] ?? [];
 
   return (
-    <div>
-      <Link
-        href="/admin/prospects"
-        className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        {t('admin.prospects.backToProspects')}
+    <div style={{ maxWidth: 840 }}>
+      {/* Back link */}
+      <Link href="/admin/prospects" style={{ display:'inline-flex', alignItems:'center', gap:5, fontSize:13, color:G3, textDecoration:'none', marginBottom:14 }}>
+        <ArrowLeft size={14} strokeWidth={2} /> Prospectos
       </Link>
 
-      <PageHeader
-        title={name}
-        description={`Score ${prospect.score}`}
-        actions={
-          <div className="flex flex-wrap gap-2">
-            {prospect.status === 'APPROVED' && <ConvertToResidentDialog prospect={prospect} />}
-            <ScheduleVisitDialog prospectId={prospect.id} />
-            {transitions.map((tr) => (
-              <Button
-                key={tr.status}
-                size="sm"
-                variant={tr.variant ?? 'default'}
-                disabled={setStatus.isPending}
-                onClick={() => setStatus.mutate({ status: tr.status })}
-              >
-                {t(tr.labelKey)}
-              </Button>
-            ))}
+      {/* Page header */}
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', flexWrap:'wrap', gap:12, marginBottom:20 }}>
+        <div>
+          <h1 style={{ fontSize:26, fontWeight:700, color:N, margin:0, letterSpacing:'-.5px' }}>{name}</h1>
+          <div style={{ display:'flex', alignItems:'center', gap:8, marginTop:6 }}>
+            <StatusBadge status={prospect.status} />
+            <div style={{ display:'flex', alignItems:'center', gap:5, background:FILL, borderRadius:8, padding:'3px 9px' }}>
+              <Star size={12} strokeWidth={2} color={T} />
+              <span style={{ fontSize:12, fontWeight:700, color:T }}>Score {prospect.score ?? '—'}</span>
+            </div>
           </div>
-        }
-      />
+        </div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:8, alignItems:'center' }}>
+          {prospect.status === 'APPROVED' && <ConvertToResidentDialog prospect={prospect} />}
+          <ScheduleVisitDialog prospectId={prospect.id} />
+          {transitions.map(tr => (
+            <button
+              key={tr.status}
+              disabled={setStatus.isPending}
+              onClick={() => setStatus.mutate({ status: tr.status })}
+              style={tr.destructive ? {
+                height:34, padding:'0 14px', borderRadius:10,
+                border:'1.5px solid rgba(255,59,48,.25)',
+                background:'rgba(255,59,48,.1)', color:R,
+                fontSize:12.5, fontWeight:600, cursor:'pointer',
+              } : {
+                height:34, padding:'0 14px', borderRadius:10,
+                border:'none', background:T, color:'#fff',
+                fontSize:12.5, fontWeight:600, cursor:'pointer',
+              }}
+            >
+              {setStatus.isPending ? '…' : tr.label}
+            </button>
+          ))}
+          <DeleteConfirmDialog prospectId={prospect.id} prospectName={name} />
+        </div>
+      </div>
 
       {setStatus.isError && (
-        <p className="mb-4 text-sm text-destructive">
-          {setStatus.error instanceof ApiError ? setStatus.error.message : t('common.error')}
-        </p>
+        <div style={{ borderRadius:12, background:'rgba(255,59,48,.08)', border:'1px solid rgba(255,59,48,.2)', padding:'10px 14px', marginBottom:14 }}>
+          <p style={{ fontSize:12, color:R, margin:0 }}>
+            {setStatus.error instanceof ApiError ? setStatus.error.message : 'Error al cambiar estado'}
+          </p>
+        </div>
       )}
 
-      <Card className="mb-6">
-        <CardContent className="flex flex-wrap items-center gap-4 p-4">
-          <StatusBadge status={prospect.status} />
-          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Star className="h-3.5 w-3.5" />
-            Score: {prospect.score}
+      {/* Contact bar */}
+      <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, padding:'12px 18px', marginBottom:16, display:'flex', flexWrap:'wrap', gap:16, boxShadow:'0 1px 8px rgba(0,0,0,.05)' }}>
+        {prospect.email && (
+          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+            <Mail size={13} strokeWidth={1.75} color={G3} />
+            <span style={{ fontSize:13, color:N }}>{prospect.email}</span>
           </div>
-          {prospect.email && (
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Mail className="h-3.5 w-3.5" />
-              {prospect.email}
+        )}
+        {prospect.phone && (
+          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+            <Phone size={13} strokeWidth={1.75} color={G3} />
+            <span style={{ fontSize:13, color:N }}>{prospect.phone}</span>
+          </div>
+        )}
+        {prospect.dob && (
+          <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+            <Calendar size={13} strokeWidth={1.75} color={G3} />
+            <span style={{ fontSize:13, color:N }}>{formatDate(prospect.dob)}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Two-column sections */}
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14 }}>
+        <Section title="Solicitud">
+          {prospect.desired_move_in && (
+            <InfoRow icon={<Calendar size={14} strokeWidth={1.75} />}>
+              <span style={{ color:G3, fontSize:12 }}>Mudanza prevista</span><br />
+              {formatDate(prospect.desired_move_in)}
+              {prospect.stay_duration_months != null && ` · ${prospect.stay_duration_months} meses`}
+            </InfoRow>
+          )}
+          {prospect.address && (
+            <InfoRow icon={<MapPin size={14} strokeWidth={1.75} />}>
+              <span style={{ color:G3, fontSize:12 }}>Dirección actual</span><br />
+              {prospect.address}
+            </InfoRow>
+          )}
+          {prospect.move_reason && (
+            <InfoRow icon={<Star size={14} strokeWidth={1.75} />}>
+              <span style={{ color:G3, fontSize:12 }}>Motivo de mudanza</span><br />
+              {prospect.move_reason}
+            </InfoRow>
+          )}
+          {prospect.source && (
+            <p style={{ fontSize:12, color:G3, margin:0 }}>Fuente: {prospect.source}</p>
+          )}
+          <p style={{ fontSize:12, color:G3, margin:0 }}>Aplicó: {formatDate(prospect.created_at)}</p>
+        </Section>
+
+        <Section title="Empleo e ingresos">
+          {prospect.employer && (
+            <InfoRow icon={<Briefcase size={14} strokeWidth={1.75} />}>
+              <span style={{ color:G3, fontSize:12 }}>Empleador</span><br />
+              {prospect.job_title ? `${prospect.job_title} — ` : ''}{prospect.employer}
+              {prospect.tenure_months != null && ` · ${prospect.tenure_months} meses`}
+            </InfoRow>
+          )}
+          {prospect.monthly_income != null && (
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+              <span style={{ fontSize:12, color:G3 }}>Ingreso mensual</span>
+              <span style={{ fontSize:14, fontWeight:700, color:N }}>{formatMoney(prospect.monthly_income)}</span>
             </div>
           )}
-          {prospect.phone && (
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Phone className="h-3.5 w-3.5" />
-              {prospect.phone}
-            </div>
+          {!prospect.employer && !prospect.monthly_income && (
+            <p style={{ fontSize:12, color:G3, margin:0 }}>Sin información de empleo</p>
           )}
-        </CardContent>
-      </Card>
+        </Section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <h2 className="font-semibold">{t('admin.prospects.requestDetails')}</h2>
-            {prospect.address && (
-              <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                {prospect.address}
-              </div>
-            )}
-            {prospect.employer && (
-              <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-                <Briefcase className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  {prospect.job_title ? `${prospect.job_title} ${t('admin.prospects.employer')} ` : ''}
-                  {prospect.employer}
-                  {prospect.tenure_months != null ? ` · ${prospect.tenure_months} ${t('admin.prospects.months')}` : ''}
-                </span>
-              </div>
-            )}
-            {prospect.monthly_income != null && (
-              <p className="text-sm text-muted-foreground">{t('admin.prospects.monthlyIncome')} {formatMoney(prospect.monthly_income)}</p>
-            )}
-            {prospect.desired_move_in && (
-              <p className="text-sm text-muted-foreground">
-                {t('admin.prospects.desiredMoveIn')} {formatDate(prospect.desired_move_in)}
-                {prospect.stay_duration_months != null ? ` · ${prospect.stay_duration_months} ${t('admin.prospects.months')}` : ''}
-              </p>
-            )}
-            {prospect.move_reason && <p className="text-sm text-muted-foreground">{t('admin.prospects.reason')} {prospect.move_reason}</p>}
-            {prospect.source && <p className="text-sm text-muted-foreground">{t('admin.prospects.source')} {prospect.source}</p>}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <h2 className="font-semibold">{t('admin.prospects.other')}</h2>
-            {prospect.vehicle && (
-              <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <Car className="h-3.5 w-3.5 shrink-0" />
-                {prospect.vehicle}
-                {prospect.plate ? ` · ${prospect.plate}` : ''}
-              </div>
-            )}
-            <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-              <Cat className="h-3.5 w-3.5 shrink-0" />
-              {t('admin.prospects.pets')} {prospect.pets ? t('common.yes') : t('common.no')} · {t('admin.prospects.smoker')} {prospect.smoker ? t('common.yes') : t('common.no')}
+        <Section title="Datos personales">
+          <div style={{ display:'flex', gap:24 }}>
+            <div>
+              <p style={{ fontSize:11, color:G3, margin:'0 0 2px', textTransform:'uppercase', letterSpacing:'.05em' }}>Mascotas</p>
+              <p style={{ fontSize:13, fontWeight:600, color:N, margin:0 }}>{prospect.pets ? 'Sí' : 'No'}</p>
             </div>
-            {prospect.dob && <p className="text-sm text-muted-foreground">{t('admin.prospects.birthDate')}: {formatDate(prospect.dob)}</p>}
-            <p className="text-sm text-muted-foreground">{t('admin.prospects.appliedOn')} {formatDate(prospect.created_at)}</p>
-          </CardContent>
-        </Card>
+            <div>
+              <p style={{ fontSize:11, color:G3, margin:'0 0 2px', textTransform:'uppercase', letterSpacing:'.05em' }}>Fumador</p>
+              <p style={{ fontSize:13, fontWeight:600, color:N, margin:0 }}>{prospect.smoker ? 'Sí' : 'No'}</p>
+            </div>
+            {(prospect as any).children !== undefined && (
+              <div>
+                <p style={{ fontSize:11, color:G3, margin:'0 0 2px', textTransform:'uppercase', letterSpacing:'.05em' }}>Hijos</p>
+                <p style={{ fontSize:13, fontWeight:600, color:N, margin:0 }}>{(prospect as any).children ? 'Sí' : 'No'}</p>
+              </div>
+            )}
+          </div>
+          {prospect.vehicle && (
+            <InfoRow icon={<Car size={14} strokeWidth={1.75} />}>
+              {prospect.vehicle}{prospect.plate ? ` · Placa: ${prospect.plate}` : ''}
+            </InfoRow>
+          )}
+        </Section>
+
+        <Section title="Score de calificación">
+          <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+              <span style={{ fontSize:12, color:G3 }}>Score total</span>
+              <span style={{ fontSize:22, fontWeight:800, color: (prospect.score ?? 0) >= 65 ? G : R }}>{prospect.score ?? '—'}</span>
+            </div>
+            {(prospect as any).score_breakdown && (
+              Object.entries((prospect as any).score_breakdown as Record<string, number>).map(([k, v]) => (
+                <div key={k} style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                  <span style={{ fontSize:12, color:G3 }}>{SCORE_ES[k] ?? k}</span>
+                  <span style={{ fontSize:12, fontWeight:700, color: v > 0 ? G : G3 }}>{v > 0 ? `+${v}` : '0'}</span>
+                </div>
+              ))
+            )}
+            {(prospect as any).discard_reason && (
+              <div style={{ borderRadius:8, background:'rgba(255,59,48,.08)', border:'1px solid rgba(255,59,48,.2)', padding:'8px 12px' }}>
+                <p style={{ fontSize:12, color:R, margin:0 }}>Auto-descartado: {(prospect as any).discard_reason}</p>
+              </div>
+            )}
+          </div>
+        </Section>
       </div>
     </div>
   );

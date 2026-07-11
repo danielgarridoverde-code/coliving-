@@ -67,7 +67,7 @@ WITH
        AND NOT EXISTS (
              SELECT 1 FROM contracts c2
               WHERE c2.room_id = r.id
-                AND c2.status IN ('ACTIVE','SIGNED')
+                AND c2.status IN ('ACTIVE','SIGNED','SENT')
                 AND c2.start_date  < $3::date
                 AND (c2.end_date IS NULL OR c2.end_date > $2::date)
            )
@@ -403,7 +403,7 @@ export class SchedulerService {
              INSERT INTO payment_obligations (company_id, contract_id, due_date, amount_due)
              SELECT c.company_id, c.id, $1::date, c.monthly_rent
                FROM contracts c
-              WHERE c.status = 'ACTIVE'
+              WHERE c.status IN ('ACTIVE','SIGNED','SENT')
                 AND NOT EXISTS (
                       SELECT 1 FROM payment_obligations po
                        WHERE po.contract_id = c.id

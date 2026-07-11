@@ -288,7 +288,7 @@ export default function DepositsPage() {
       />
 
       {/* Status filter pills */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div style={{ display:'flex', gap:6, marginBottom:20, overflowX:'auto', WebkitOverflowScrolling:'touch', paddingBottom:2, scrollbarWidth:'none' }}>
         {['ALL', 'PENDING', 'COMPLETE', 'SETTLED', 'ACKNOWLEDGED', 'FULL_RETURN', 'PARTIAL_RETURN', 'RETAINED'].map(s => (
           <button
             key={s}

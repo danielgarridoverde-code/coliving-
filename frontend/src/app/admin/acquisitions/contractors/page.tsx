@@ -188,7 +188,7 @@ export default function ContractorsPage() {
     <div className="max-w-4xl mx-auto px-4 py-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: '#1D1D1F', letterSpacing: '-.5px' }}>Directorio de Contratistas</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: '#1D1D1F', letterSpacing: '-.4px' }}>Directorio de Contratistas</h1>
           <p className="text-sm text-gray-500 mt-0.5">Proveedores de servicios para cotizaciones de remodelación</p>
         </div>
         <button

@@ -339,7 +339,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
             <p style={{ fontSize: 13, fontWeight: 700, color: GN, margin: 0 }}>
               Desayuno libre: 6:00 – 10:30 AM
             </p>
-            <p style={{ fontSize: 12, color: '#4A9A60', margin: '2px 0 0' }}>
+            <p style={{ fontSize: 13, color: '#4A9A60', margin: '2px 0 0' }}>
               No necesitas reservar. Los bloques de tarde/noche comienzan a las 10:30 AM.
             </p>
           </div>
@@ -372,7 +372,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
             style={{ background: '#E8F8EC', borderRadius: 12, padding: '12px 16px', marginBottom: 16, display: 'flex', gap: 10, alignItems: 'center' }}
           >
             <CheckCircle size={18} color={GN} />
-            <p style={{ fontSize: 14, fontWeight: 600, color: GN, margin: 0 }}>
+            <p style={{ fontSize: 15, fontWeight: 600, color: GN, margin: 0 }}>
               Turno confirmado. Recibirás un correo con los detalles.
             </p>
           </motion.div>
@@ -394,7 +394,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
 
       {/* 1 turno / 2 turnos toggle */}
       <div style={{ marginBottom: 16 }}>
-        <p style={{ fontSize: 12, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 8 }}>
+        <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 8 }}>
           Duración
         </p>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -407,7 +407,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
                 border: `2px solid ${extended === ext ? cfg.color : 'rgba(0,0,0,.12)'}`,
                 background: extended === ext ? cfg.bgLight : '#fff',
                 color: extended === ext ? cfg.color : G3,
-                fontSize: 14, fontWeight: 700, cursor: 'pointer',
+                fontSize: 15, fontWeight: 700, cursor: 'pointer',
               }}
             >
               {ext ? '2 turnos consecutivos' : '1 turno'}
@@ -417,7 +417,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
       </div>
 
       {/* Day selector */}
-      <p style={{ fontSize: 12, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 8 }}>
+      <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 8 }}>
         Elegir día
       </p>
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}>
@@ -431,7 +431,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
             <p style={{ fontSize: 10, fontWeight: 700, color: dayIdx === i ? cfg.color : G3, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 2px' }}>
               {dayLabel(d)}
             </p>
-            <p style={{ fontSize: 20, fontWeight: 800, color: dayIdx === i ? cfg.color : N, margin: 0 }}>
+            <p style={{ fontSize: 17, fontWeight: 800, color: dayIdx === i ? cfg.color : N, margin: 0 }}>
               {d.getDate()}
             </p>
           </button>
@@ -439,7 +439,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
       </div>
 
       {/* Blocks */}
-      <p style={{ fontSize: 12, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 10 }}>
+      <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 10 }}>
         Turnos disponibles
       </p>
       {bookingsQ.isLoading
@@ -461,7 +461,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
       {/* My bookings this week */}
       {myBookings.length > 0 && (
         <div style={{ marginTop: 20 }}>
-          <p style={{ fontSize: 12, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 10 }}>
+          <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 10 }}>
             Mis turnos esta semana
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -471,7 +471,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               }}>
                 <div>
-                  <p style={{ fontSize: 14, fontWeight: 600, color: N, margin: 0 }}>
+                  <p style={{ fontSize: 15, fontWeight: 600, color: N, margin: 0 }}>
                     {formatISODate(b.start_time)}
                   </p>
                   <p style={{ fontSize: 13, color: G3, margin: '2px 0 0' }}>
@@ -506,10 +506,10 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
               style={{ width: '100%', background: '#fff', borderRadius: '20px 20px 0 0', padding: '0 20px env(safe-area-inset-bottom,24px)' }}
             >
               <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
-                <div style={{ width: 36, height: 4, borderRadius: 2, background: 'rgba(0,0,0,.12)' }} />
+                <div style={{ width: 36, height: 4, borderRadius: 8, background: 'rgba(0,0,0,.12)' }} />
               </div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: N, margin: '8px 0 4px' }}>Confirmar turno</h3>
-              <p style={{ fontSize: 14, color: G3, margin: '0 0 20px' }}>
+              <h3 style={{ fontSize: 15, fontWeight: 700, color: N, margin: '8px 0 4px' }}>Confirmar turno</h3>
+              <p style={{ fontSize: 15, color: G3, margin: '0 0 20px' }}>
                 {cfg.label} · {selectedDay.toLocaleDateString('es-MX', { weekday: 'long', month: 'long', day: 'numeric' })}
               </p>
               <div style={{ background: cfg.bgLight, borderRadius: 14, padding: '14px 16px', marginBottom: 20 }}>
@@ -531,8 +531,8 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
                 onClick={handleConfirm}
                 disabled={createMut.isPending}
                 style={{
-                  width: '100%', height: 52, borderRadius: 14, background: cfg.color,
-                  color: '#fff', fontSize: 16, fontWeight: 700, border: 'none',
+                  width: '100%', height: 48, borderRadius: 14, background: cfg.color,
+                  color: '#fff', fontSize: 15, fontWeight: 700, border: 'none',
                   cursor: 'pointer', marginBottom: 10,
                 }}
               >
@@ -571,8 +571,8 @@ export default function PortalResourcesPage() {
     <div style={{ paddingBottom: 80 }}>
       {/* Header */}
       <div style={{ padding: '28px 20px 16px' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, color: N, letterSpacing: '-.5px', margin: 0 }}>
-          Areas comunes
+        <h1 style={{ fontSize: 18, fontWeight: 700, color: N, letterSpacing: '-.4px', margin: 0 }}>
+          Áreas comunes
         </h1>
         <p style={{ fontSize: 15, color: G3, marginTop: 4, marginBottom: 0 }}>
           Reserva tu turno con el sistema de equidad
@@ -587,10 +587,10 @@ export default function PortalResourcesPage() {
               key={t.type}
               onClick={() => setActive(t.type)}
               style={{
-                flex: 1, height: 44, borderRadius: 13,
+                flex: 1, height: 44, borderRadius: 14,
                 background: active === t.type ? '#fff' : 'transparent',
                 color: active === t.type ? t.color : G3,
-                fontSize: 14, fontWeight: active === t.type ? 700 : 500,
+                fontSize: 15, fontWeight: active === t.type ? 700 : 500,
                 border: 'none', cursor: 'pointer',
                 boxShadow: active === t.type ? '0 1px 6px rgba(0,0,0,.12)' : 'none',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,

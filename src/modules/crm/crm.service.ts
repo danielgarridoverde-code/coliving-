@@ -161,16 +161,39 @@ export class CrmService {
     });
   }
 
-  async listProspects(status?: string) {
+  async listProspects(status?: string, includeDeleted = false) {
     return this.db.withTenantReadClient(async (client) => {
       const params: unknown[] = [this.tenant.companyId];
       const conditions = ['company_id=$1'];
+      if (!includeDeleted) conditions.push('deleted_at IS NULL');
+      else conditions.push('deleted_at IS NOT NULL');
       if (status) { params.push(status); conditions.push(`status=$${params.length}`); }
       const { rows } = await client.query(
         `SELECT * FROM prospects WHERE ${conditions.join(' AND ')} ORDER BY score DESC, created_at ASC LIMIT 100`,
         params,
       );
       return rows;
+    });
+  }
+
+  async deleteProspect(id: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE prospects SET deleted_at=NOW() WHERE id=$1 AND company_id=$2 RETURNING id`,
+        [id, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Prospect not found');
+      return { success: true };
+    });
+  }
+
+  async restoreProspect(id: string) {
+    return this.db.withTenantClient(async (client) => {
+      await client.query(
+        `UPDATE prospects SET deleted_at=NULL WHERE id=$1 AND company_id=$2`,
+        [id, this.tenant.companyId],
+      );
+      return { success: true };
     });
   }
 
@@ -356,6 +379,16 @@ export class CrmService {
         `UPDATE visit_slots SET status='CANCELLED' WHERE id=$1 AND company_id=$2`,
         [id, this.tenant.companyId],
       );
+    });
+  }
+
+  async clearAvailableSlots() {
+    return this.db.withTenantClient(async (client) => {
+      const { rowCount } = await client.query(
+        `UPDATE visit_slots SET status='CANCELLED' WHERE company_id=$1 AND status='AVAILABLE'`,
+        [this.tenant.companyId],
+      );
+      return { cancelled: rowCount ?? 0 };
     });
   }
 

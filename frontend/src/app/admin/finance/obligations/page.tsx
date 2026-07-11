@@ -22,8 +22,8 @@ const G      = '#3DAA6E';
 const GBG    = 'rgba(61,170,110,.10)';
 const OR     = '#E07A5F';
 const ORBG   = 'rgba(224,122,95,.10)';
-const RED    = '#D94F3D';
-const REDBG  = 'rgba(217,79,61,.10)';
+const RED    = '#FF3B30';
+const REDBG  = 'rgba(255,59,48,.10)';
 const G3     = '#8FA0B0';
 const BORDER = 'rgba(0,0,0,.07)';
 
@@ -44,7 +44,7 @@ const METHOD_LABEL: Record<string, string> = {
 
 // ── Shared UI helpers ─────────────────────────────────────────────────────────
 const inputStyle = {
-  width: '100%', height: 38, padding: '0 12px', borderRadius: 9,
+  width: '100%', height: 38, padding: '0 12px', borderRadius: 10,
   border: `1.5px solid ${BORDER}`, fontSize: 13, color: N,
   outline: 'none', background: '#fff',
   boxSizing: 'border-box' as const,
@@ -125,8 +125,8 @@ function RecordPaymentModal({ obligation, onClose }: { obligation: PaymentObliga
             {PAYMENT_METHODS.map(m => <option key={m} value={m}>{METHOD_LABEL[m] ?? m}</option>)}
           </NativeSelect>
         </div>
-        {record.isError && <p style={{ fontSize: 12, color: RED }}>{record.error instanceof ApiError ? record.error.message : 'Error al registrar'}</p>}
-        <button type="submit" disabled={record.isPending} style={{ height: 42, borderRadius: 11, background: G, color: '#fff', border: 'none', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+        {record.isError && <p style={{ fontSize: 13, color: RED }}>{record.error instanceof ApiError ? record.error.message : 'Error al registrar'}</p>}
+        <button type="submit" disabled={record.isPending} style={{ height: 42, borderRadius: 12, background: G, color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
           {record.isPending ? 'Registrando…' : 'Confirmar pago'}
         </button>
       </form>
@@ -179,9 +179,9 @@ function NewObligationModal({ onClose }: { onClose: () => void }) {
             <input type="number" min="0" step="0.01" placeholder="0.00" value={form.amount_due} onChange={e => set('amount_due', e.target.value)} style={inputStyle} />
           </div>
         </div>
-        {error && <p style={{ fontSize: 12, color: RED, background: REDBG, padding: '8px 12px', borderRadius: 8 }}>{error}</p>}
+        {error && <p style={{ fontSize: 13, color: RED, background: REDBG, padding: '8px 12px', borderRadius: 8 }}>{error}</p>}
         <button disabled={!canSubmit || create.isPending} onClick={handleSubmit}
-          style={{ height: 42, borderRadius: 11, background: canSubmit ? T : 'rgba(0,0,0,.10)', color: '#fff', border: 'none', fontSize: 14, fontWeight: 700, cursor: canSubmit ? 'pointer' : 'not-allowed' }}>
+          style={{ height: 42, borderRadius: 12, background: canSubmit ? T : 'rgba(0,0,0,.10)', color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: canSubmit ? 'pointer' : 'not-allowed' }}>
           {create.isPending ? 'Creando...' : 'Crear cobro'}
         </button>
       </div>
@@ -204,7 +204,7 @@ function GenerateModal({ onClose }: { onClose: () => void }) {
         {result ? (
           <div style={{ background: GBG, border: `1px solid rgba(61,170,110,.2)`, borderRadius: 12, padding: '14px 16px' }}>
             <p style={{ fontSize: 13, fontWeight: 700, color: G, margin: '0 0 6px' }}>Generación completada ✓</p>
-            <p style={{ fontSize: 12, color: G, margin: 0 }}>
+            <p style={{ fontSize: 13, color: G, margin: 0 }}>
               {result.created} cobros creados · {result.skipped} omitidos · {result.total} contratos activos
             </p>
           </div>
@@ -215,12 +215,12 @@ function GenerateModal({ onClose }: { onClose: () => void }) {
           </div>
         )}
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={onClose} style={{ flex: 1, height: 42, borderRadius: 11, background: 'transparent', border: `1px solid ${BORDER}`, color: G3, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={onClose} style={{ flex: 1, height: 42, borderRadius: 12, background: 'transparent', border: `1px solid ${BORDER}`, color: G3, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
             {result ? 'Cerrar' : 'Cancelar'}
           </button>
           {!result && (
             <button disabled={!genDate || generate.isPending} onClick={() => generate.mutate({ dueDate: genDate }, { onSuccess: d => setResult(d) })}
-              style={{ flex: 1, height: 42, borderRadius: 11, background: T, color: '#fff', border: 'none', fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>
+              style={{ flex: 1, height: 42, borderRadius: 12, background: T, color: '#fff', border: 'none', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
               {generate.isPending ? 'Generando…' : 'Generar'}
             </button>
           )}
@@ -258,53 +258,35 @@ function ObligationCard({ obligation }: { obligation: PaymentObligation }) {
   return (
     <>
       {showPayment && <RecordPaymentModal obligation={obligation} onClose={() => setShowPayment(false)} />}
-      <div style={{ background: '#fff', border: `1px solid ${sc.bg === GBG ? 'rgba(61,170,110,.2)' : BORDER}`, borderRadius: 14, padding: '14px 16px', boxShadow: '0 2px 12px rgba(0,0,0,.06)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {/* Header */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 13, fontWeight: 700, color: N, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {residentName || obligation.contract_number || 'Cobro'}
-            </p>
-            <p style={{ fontSize: 11, color: G3, margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {location || obligation.contract_number || '—'}
-            </p>
-          </div>
-          <span style={{ fontSize: 10, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: sc.bg, color: sc.text, whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <div style={{ background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 14, padding: '11px 13px', boxShadow: '0 1px 6px rgba(0,0,0,.05)', display: 'flex', flexDirection: 'column', gap: 5 }}>
+        {/* Row 1: name | amount | status */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <p style={{ flex: 1, fontSize: 13, fontWeight: 700, color: N, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {residentName || obligation.contract_number || 'Cobro'}
+          </p>
+          <p style={{ fontSize: 15, fontWeight: 800, color: obligation.status === 'OVERDUE' ? RED : N, margin: 0, flexShrink: 0 }}>{formatMoney(obligation.amount_due)}</p>
+          <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: sc.bg, color: sc.text, whiteSpace: 'nowrap', flexShrink: 0 }}>
             {OBL_STATUS_LABEL[obligation.status] ?? obligation.status}
           </span>
         </div>
-
-        {obligation.description && (
-          <p style={{ fontSize: 11, color: G3, margin: 0, fontStyle: 'italic' }}>{obligation.description}</p>
-        )}
-
-        {/* Amounts */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          <div>
-            <p style={{ fontSize: 9, fontWeight: 700, color: G3, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 2px' }}>Monto</p>
-            <p style={{ fontSize: 15, fontWeight: 800, color: N, margin: 0 }}>{formatMoney(obligation.amount_due)}</p>
-          </div>
-          <div>
-            <p style={{ fontSize: 9, fontWeight: 700, color: G3, textTransform: 'uppercase', letterSpacing: '.06em', margin: '0 0 2px' }}>Vencimiento</p>
-            <p style={{ fontSize: 13, fontWeight: 600, color: obligation.status === 'OVERDUE' ? RED : N, margin: 0 }}>{formatDate(obligation.due_date)}</p>
-          </div>
-        </div>
-
+        {/* Row 2: location · due date · description */}
+        <p style={{ fontSize: 11, color: G3, margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {[location || obligation.contract_number, formatDate(obligation.due_date), obligation.description].filter(Boolean).join(' · ')}
+        </p>
         {/* Progress bar for partial */}
         {obligation.status === 'PARTIAL' && (
           <div>
-            <div style={{ height: 4, background: 'rgba(0,0,0,.06)', borderRadius: 999 }}>
+            <div style={{ height: 3, background: 'rgba(0,0,0,.06)', borderRadius: 999 }}>
               <div style={{ height: '100%', width: `${pct}%`, background: '#9B6DCA', borderRadius: 999 }} />
             </div>
-            <p style={{ fontSize: 10, color: G3, margin: '3px 0 0' }}>Pagado: {formatMoney(paid)} de {formatMoney(due)}</p>
+            <p style={{ fontSize: 10, color: G3, margin: '2px 0 0' }}>{formatMoney(paid)} de {formatMoney(due)}</p>
           </div>
         )}
-
         {/* Actions */}
         {isPayable && obligation.resident_id && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button onClick={() => setShowPayment(true)} style={{ height: 30, padding: '0 12px', borderRadius: 8, background: GBG, border: `1px solid rgba(61,170,110,.2)`, color: G, fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <Wallet size={11} color={G} /> Registrar pago
+          <div style={{ display: 'flex', gap: 5, marginTop: 2 }}>
+            <button onClick={() => setShowPayment(true)} style={{ height: 26, padding: '0 10px', borderRadius: 12, background: GBG, border: `1px solid rgba(61,170,110,.2)`, color: G, fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
+              <Wallet size={10} color={G} /> Pagar
             </button>
             {obligation.resident_user_id && obligation.status === 'OVERDUE' && (
               <NotifyButton userId={obligation.resident_user_id} residentName={residentName} amountDue={obligation.amount_due} dueDate={obligation.due_date} />
@@ -312,9 +294,9 @@ function ObligationCard({ obligation }: { obligation: PaymentObligation }) {
           </div>
         )}
         {obligation.status === 'PAID' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <CheckCircle size={13} color={G} />
-            <span style={{ fontSize: 11, color: G, fontWeight: 600 }}>Pagado completo</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+            <CheckCircle size={11} color={G} />
+            <span style={{ fontSize: 10, color: G, fontWeight: 600 }}>Pagado completo</span>
           </div>
         )}
       </div>
@@ -359,14 +341,14 @@ export default function ObligationsPage() {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 18, gap: 12 }}>
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.5px', lineHeight: 1.15 }}>Cobros</h1>
-          <p style={{ fontSize: 12, color: G3, margin: '3px 0 0' }}>Renta mensual y cargos ad-hoc por contrato</p>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.4px', lineHeight: 1.2 }}>Cobros</h1>
+          <p style={{ fontSize: 13, color: G3, margin: '3px 0 0' }}>Renta mensual y cargos ad-hoc por contrato</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-          <button onClick={() => setShowGenerate(true)} style={{ height: 38, padding: '0 14px', borderRadius: 10, background: 'rgba(0,0,0,.05)', border: `1px solid ${BORDER}`, color: N, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700 }}>
+          <button onClick={() => setShowGenerate(true)} style={{ height: 38, padding: '0 14px', borderRadius: 10, background: 'rgba(0,0,0,.05)', border: `1px solid ${BORDER}`, color: N, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
             <Zap size={14} color={N} /> Generar mes
           </button>
-          <button onClick={() => setShowCreate(true)} style={{ height: 38, padding: '0 14px', borderRadius: 10, background: T, color: '#fff', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700 }}>
+          <button onClick={() => setShowCreate(true)} style={{ height: 38, padding: '0 14px', borderRadius: 10, background: T, color: '#fff', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
             <Plus size={14} /> Nuevo cobro
           </button>
         </div>
@@ -376,16 +358,16 @@ export default function ObligationsPage() {
       {!isLoading && (overdue > 0 || pending > 0) && (
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
           {overdue > 0 && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: REDBG, borderRadius: 10, border: `1px solid rgba(217,79,61,.2)`, cursor: 'pointer' }}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: REDBG, borderRadius: 10, border: `1px solid rgba(255,59,48,.2)`, cursor: 'pointer' }}
               onClick={() => setStatusFilter('OVERDUE')}>
-              <span style={{ fontSize: 18, fontWeight: 800, color: RED }}>{overdue}</span>
+              <span style={{ fontSize: 15, fontWeight: 800, color: RED }}>{overdue}</span>
               <span style={{ fontSize: 11, color: RED, fontWeight: 700 }}>vencido{overdue !== 1 ? 's' : ''}</span>
             </div>
           )}
           {pending > 0 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: ORBG, borderRadius: 10, border: `1px solid rgba(224,122,95,.2)`, cursor: 'pointer' }}
               onClick={() => setStatusFilter('PENDING')}>
-              <span style={{ fontSize: 18, fontWeight: 800, color: OR }}>{pending}</span>
+              <span style={{ fontSize: 15, fontWeight: 800, color: OR }}>{pending}</span>
               <span style={{ fontSize: 11, color: OR, fontWeight: 700 }}>pendiente{pending !== 1 ? 's' : ''}</span>
             </div>
           )}
@@ -400,12 +382,12 @@ export default function ObligationsPage() {
       </div>
 
       {/* Status tabs */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 18, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 18, overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingBottom: 2, scrollbarWidth: 'none' }}>
         {(['ALL', ...OBLIGATION_STATUSES] as string[]).map(s => {
           const active = statusFilter === s;
           return (
             <button key={s} onClick={() => { setStatusFilter(s); setOffset(0); }}
-              style={{ height: 30, padding: '0 12px', borderRadius: 999, border: `1.5px solid ${active ? T : BORDER}`, background: active ? T : '#fff', color: active ? '#fff' : G3, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+              style={{ height: 30, padding: '0 12px', borderRadius: 999, border: `1.5px solid ${active ? T : BORDER}`, background: active ? T : '#fff', color: active ? '#fff' : G3, fontSize: 11, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {s === 'ALL' ? 'Todos' : (OBL_STATUS_LABEL[s] ?? s)}
             </button>
           );

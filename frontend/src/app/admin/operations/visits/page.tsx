@@ -80,7 +80,7 @@ function VisitRow({ visit, onCheckIn, onCheckOut, checkingIn, checkingOut }: {
           {visit.room_name && (
             <span className="flex items-center gap-1">
               <Home className="h-3 w-3" />
-              {visit.room_name}
+              Hab. residente: {visit.room_name}
             </span>
           )}
           {visit.phone && (
@@ -168,7 +168,7 @@ function PendingRow({ visit, refetch }: { visit: ResidentVisit; refetch: () => v
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
             Residente: {residentName}
-            {visit.room_name && ` · ${visit.room_name}`}
+            {visit.room_name && ` · Hab. ${visit.room_name}`}
             {visit.property_name && ` · ${visit.property_name}`}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -269,8 +269,8 @@ export default function AdminVisitsPage() {
   return (
     <div>
       <PageHeader
-        title="Control de visitas"
-        description="Aprueba solicitudes y registra entradas y salidas."
+        title="Visitas de residentes"
+        description="Visitas personales agendadas por los residentes. Para ver visitas de prospectos ve a Entrevistas."
         actions={
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="h-4 w-4 mr-1.5" /> Actualizar

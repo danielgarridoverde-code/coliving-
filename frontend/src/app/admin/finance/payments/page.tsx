@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -155,35 +156,30 @@ function PaymentCard({ payment }: { payment: Payment }) {
   const isPending = payment.status === 'PENDING';
 
   return (
+    <motion.div whileTap={{ scale: 0.97 }} transition={{ type: 'spring', stiffness: 500, damping: 25 }}>
     <Card className={isPending ? 'border-yellow-300 dark:border-yellow-700' : ''}>
       <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate font-semibold">{residentName || payment.contract_number || 'Pago'}</p>
-            <p className="truncate text-sm text-muted-foreground">{location || payment.contract_number || '—'}</p>
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold leading-tight">{residentName || payment.contract_number || 'Pago'}</p>
+            <p className="truncate text-[12px] text-muted-foreground mt-0.5">{location || payment.contract_number || '—'}</p>
           </div>
-          <StatusBadge status={payment.status ?? 'PENDING'} />
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <StatusBadge status={payment.status ?? 'PENDING'} />
+            <span className="text-[13px] font-[700] tabular-nums" style={{ color: '#1C1C1E' }}>{formatMoney(payment.amount)}</span>
+          </div>
         </div>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Fecha</dt>
-            <dd>{formatDate(payment.payment_date)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Monto</dt>
-            <dd>{formatMoney(payment.amount)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Método</dt>
-            <dd>{payment.method.replace(/_/g, ' ')}</dd>
-          </div>
+        <div className="flex items-center gap-2 text-[12px] text-muted-foreground flex-wrap mt-1">
+          <span>{formatDate(payment.payment_date)}</span>
+          <span>·</span>
+          <span>{payment.method.replace(/_/g, ' ')}</span>
           {(payment as any).confirmed_at && (
-            <div>
-              <dt className="text-muted-foreground">Confirmado</dt>
-              <dd>{formatDate((payment as any).confirmed_at)}</dd>
-            </div>
+            <>
+              <span>·</span>
+              <span className="text-green-600">✓ {formatDate((payment as any).confirmed_at)}</span>
+            </>
           )}
-        </dl>
+        </div>
         {isPending && (
           <button
             onClick={() => confirmPayment.mutate(payment.id)}
@@ -198,6 +194,7 @@ function PaymentCard({ payment }: { payment: Payment }) {
         )}
       </CardContent>
     </Card>
+    </motion.div>
   );
 }
 
@@ -220,11 +217,15 @@ export default function PaymentsPage() {
 
       {!isLoading && !isError && data.length > 0 && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <motion.div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            initial="hidden" animate="show"
+            variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}>
             {data.map((payment) => (
-              <PaymentCard key={payment.id} payment={payment} />
+              <motion.div key={payment.id} variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } } }}>
+                <PaymentCard payment={payment} />
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
           <Pagination total={total} limit={limit} offset={offset} onOffsetChange={setOffset} onLimitChange={(l) => { setLimit(l); setOffset(0); }} />
         </>
       )}

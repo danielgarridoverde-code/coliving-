@@ -19,7 +19,7 @@ const G2 = '#5A6A7A';
 const G3 = '#8FA0B0';
 const B  = '#F8F6F2';
 const GN = '#3DAA6E';
-const RD = '#D94F3D';
+const RD = '#FF3B30';
 const OR = '#E07A5F';
 
 const METHOD_OPTIONS: { value: string; label: string; icon: LucideIcon; desc: string; color: string }[] = [
@@ -76,7 +76,7 @@ function PaySheet({
       >
         {/* Handle */}
         <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0 4px' }}>
-          <div style={{ width: 36, height: 4, borderRadius: 2, background: 'rgba(0,0,0,.12)' }} />
+          <div style={{ width: 36, height: 4, borderRadius: 8, background: 'rgba(0,0,0,.12)' }} />
         </div>
 
         {done ? (
@@ -89,12 +89,12 @@ function PaySheet({
               style={{ width: 72, height: 72, borderRadius: '50%', background: '#E8F8EC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
               <CheckCircle size={36} color={GN} strokeWidth={2} />
             </motion.div>
-            <h3 style={{ fontSize: 20, fontWeight: 700, color: N, marginBottom: 8 }}>¡Listo! Enviado al administrador</h3>
-            <p style={{ fontSize: 14, color: G3, lineHeight: 1.6, marginBottom: 24 }}>
+            <h3 style={{ fontSize: 17, fontWeight: 700, color: N, marginBottom: 8 }}>¡Listo! Enviado al administrador</h3>
+            <p style={{ fontSize: 15, color: G3, lineHeight: 1.6, marginBottom: 24 }}>
               Recibirás un correo con tu recibo oficial cuando el pago sea confirmado. Normalmente en menos de 24 horas.
             </p>
             <button onClick={onClose}
-              style={{ width: '100%', height: 52, borderRadius: 14, background: T, color: '#fff', fontSize: 16, fontWeight: 700, border: 'none', cursor: 'pointer' }}>
+              style={{ width: '100%', height: 48, borderRadius: 14, background: T, color: '#fff', fontSize: 15, fontWeight: 700, border: 'none', cursor: 'pointer' }}>
               Entendido
             </button>
           </div>
@@ -102,7 +102,7 @@ function PaySheet({
           /* ── Form ── */
           <div style={{ padding: '8px 20px 24px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: N }}>¿Cómo pagaste?</h3>
+              <h3 style={{ fontSize: 15, fontWeight: 700, color: N }}>¿Cómo pagaste?</h3>
               <button onClick={onClose} style={{ width: 32, height: 32, borderRadius: '50%', background: 'rgba(0,0,0,.06)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
                 <X size={16} color={G2} />
               </button>
@@ -112,11 +112,11 @@ function PaySheet({
             <div style={{ background: B, borderRadius: 14, padding: '14px 18px', marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <p style={{ fontSize: 11, color: G3, fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 2 }}>Monto a confirmar</p>
-                <p style={{ fontSize: 24, fontWeight: 800, color: N }}>{formatMoney(obligation.amount_due)}</p>
+                <p style={{ fontSize: 20, fontWeight: 800, color: N }}>{formatMoney(obligation.amount_due)}</p>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <p style={{ fontSize: 11, color: G3, fontWeight: 700, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 2 }}>Vencimiento</p>
-                <p style={{ fontSize: 14, color: G2 }}>{formatDate(obligation.due_date)}</p>
+                <p style={{ fontSize: 15, color: G2 }}>{formatDate(obligation.due_date)}</p>
               </div>
             </div>
 
@@ -132,10 +132,10 @@ function PaySheet({
                       background: selected ? 'rgba(91,170,157,.08)' : '#fff',
                       cursor: 'pointer', textAlign: 'left', transition: 'all .12s',
                     }}>
-                    <div style={{ width: 36, height: 36, borderRadius: 9, background: selected ? 'rgba(91,170,157,.15)' : 'rgba(0,0,0,.06)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div style={{ width: 36, height: 36, borderRadius: 10, background: selected ? 'rgba(91,170,157,.15)' : 'rgba(0,0,0,.06)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <IconComp size={18} strokeWidth={1.75} color={selected ? T : m.color} />
                     </div>
-                    <p style={{ fontSize: 14, fontWeight: 700, color: N, margin: '8px 0 2px' }}>{m.label}</p>
+                    <p style={{ fontSize: 15, fontWeight: 700, color: N, margin: '8px 0 2px' }}>{m.label}</p>
                     <p style={{ fontSize: 11, color: G3, margin: 0 }}>{m.desc}</p>
                   </button>
                 );
@@ -144,7 +144,7 @@ function PaySheet({
 
             {/* Optional reference */}
             <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: G3, textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 700, color: G3, textTransform: 'uppercase', letterSpacing: '.07em', marginBottom: 6 }}>
                 Número de confirmación (opcional)
               </label>
               <input
@@ -152,7 +152,7 @@ function PaySheet({
                 placeholder="Ej: confirmación Zelle, número de transferencia…"
                 value={reference}
                 onChange={e => setReference(e.target.value)}
-                style={{ width: '100%', height: 46, border: '1.5px solid rgba(0,0,0,.15)', borderRadius: 11, padding: '0 14px', fontSize: 14, color: N, outline: 'none', boxSizing: 'border-box' }}
+                style={{ width: '100%', height: 46, border: '1.5px solid rgba(0,0,0,.15)', borderRadius: 12, padding: '0 14px', fontSize: 15, color: N, outline: 'none', boxSizing: 'border-box' }}
               />
             </div>
 
@@ -166,9 +166,9 @@ function PaySheet({
               disabled={!method || selfReport.isPending}
               onClick={submit}
               style={{
-                width: '100%', height: 54, borderRadius: 14,
+                width: '100%', height: 48, borderRadius: 14,
                 background: method ? N : 'rgba(0,0,0,.25)',
-                color: '#fff', fontSize: 17, fontWeight: 700, border: 'none',
+                color: '#fff', fontSize: 15, fontWeight: 700, border: 'none',
                 cursor: method ? 'pointer' : 'not-allowed',
               }}>
               {selfReport.isPending ? 'Enviando…' : 'Confirmar mi pago →'}
@@ -221,7 +221,7 @@ export default function PortalPaymentsPage() {
       <div style={{ paddingBottom: 80 }}>
         {/* Header */}
         <div style={{ padding: '28px 20px 8px' }}>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: N, letterSpacing: '-.5px', margin: 0 }}>Pagos</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 700, color: N, letterSpacing: '-.4px', margin: 0 }}>Pagos</h1>
           <p style={{ fontSize: 15, color: G3, marginTop: 4 }}>Cobros de renta e historial</p>
         </div>
 
@@ -230,7 +230,7 @@ export default function PortalPaymentsPage() {
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
             style={{ margin: '4px 20px 0', background: '#FDF0EC', border: `1.5px solid rgba(224,122,95,.3)`, borderRadius: 14, padding: '12px 16px', display: 'flex', gap: 10, alignItems: 'center' }}>
             <AlertCircle size={20} color={OR} strokeWidth={2} />
-            <p style={{ fontSize: 14, fontWeight: 700, color: OR, margin: 0 }}>
+            <p style={{ fontSize: 15, fontWeight: 700, color: OR, margin: 0 }}>
               {overdueCount} cobro{overdueCount > 1 ? 's' : ''} vencido{overdueCount > 1 ? 's' : ''} — paga cuanto antes
             </p>
           </motion.div>
@@ -242,7 +242,7 @@ export default function PortalPaymentsPage() {
             <div style={{ width: 40, height: 40, borderRadius: 10, background: B, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Lock size={20} strokeWidth={1.75} color={N} /></div>
             <div style={{ flex: 1 }}>
               <p style={{ fontSize: 15, fontWeight: 600, color: N, margin: 0 }}>Depósito de garantía</p>
-              <p style={{ fontSize: 12, color: G3, margin: 0 }}>Ver estado y detalles</p>
+              <p style={{ fontSize: 13, color: G3, margin: 0 }}>Ver estado y detalles</p>
             </div>
             <ChevronRight size={16} color={G3} />
           </div>
@@ -252,8 +252,8 @@ export default function PortalPaymentsPage() {
         <div style={{ margin: '16px 20px 0', background: 'rgba(0,0,0,.06)', borderRadius: 12, padding: 4, display: 'flex' }}>
           {TABS.map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
-              flex: 1, height: 36, borderRadius: 9, border: 'none', cursor: 'pointer',
-              fontSize: 14, fontWeight: 600,
+              flex: 1, height: 36, borderRadius: 10, border: 'none', cursor: 'pointer',
+              fontSize: 15, fontWeight: 600,
               background: tab === t ? '#fff' : 'transparent',
               color: tab === t ? N : G3,
               boxShadow: tab === t ? '0 1px 3px rgba(0,0,0,.08)' : 'none',
@@ -270,8 +270,8 @@ export default function PortalPaymentsPage() {
                 <div style={{ width: 64, height: 64, borderRadius: '50%', background: '#E8F8EC', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <CheckCircle size={32} strokeWidth={1.75} color={GN} />
                 </div>
-                <p style={{ fontSize: 17, fontWeight: 700, color: N }}>Todo al día</p>
-                <p style={{ fontSize: 14, color: G3 }}>No tienes cobros pendientes.</p>
+                <p style={{ fontSize: 15, fontWeight: 700, color: N }}>Todo al día</p>
+                <p style={{ fontSize: 15, color: G3 }}>No tienes cobros pendientes.</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -289,12 +289,12 @@ export default function PortalPaymentsPage() {
                       <div style={{ padding: '16px 18px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div>
                           <p style={{ fontSize: 11, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', margin: '0 0 4px' }}>Renta mensual</p>
-                          <p style={{ fontSize: 28, fontWeight: 800, color: N, margin: 0 }}>{formatMoney(o.amount_due)}</p>
+                          <p style={{ fontSize: 22, fontWeight: 800, color: N, margin: 0 }}>{formatMoney(o.amount_due)}</p>
                         </div>
                         <span style={{
                           display: 'inline-flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 20,
                           background: overdue ? '#FDF0EC' : '#FFF5E6',
-                          fontSize: 12, fontWeight: 700, color: overdue ? OR : '#CC7A00',
+                          fontSize: 13, fontWeight: 700, color: overdue ? OR : '#CC7A00',
                         }}>
                           {overdue ? <AlertCircle size={12} color={OR} /> : <Clock size={12} color="#CC7A00" />}
                           {overdue ? 'Vencido' : 'Pendiente'}
@@ -313,7 +313,7 @@ export default function PortalPaymentsPage() {
 
                       {/* Action */}
                       {hasPendingReport ? (
-                        <div style={{ margin: '0 18px 16px', background: '#EBF5F3', borderRadius: 11, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <div style={{ margin: '0 18px 16px', background: '#EBF5F3', borderRadius: 12, padding: '10px 14px', display: 'flex', gap: 8, alignItems: 'center' }}>
                           <Clock size={16} color={T} />
                           <p style={{ fontSize: 13, fontWeight: 600, color: T, margin: 0 }}>Esperando confirmación del administrador</p>
                         </div>
@@ -322,8 +322,8 @@ export default function PortalPaymentsPage() {
                           onClick={() => setPaying({ id: o.id, amount_due: Number(o.amount_due), due_date: o.due_date })}
                           style={{
                             display: 'block', width: 'calc(100% - 36px)', margin: '0 18px 16px',
-                            height: 50, borderRadius: 13, background: N,
-                            color: '#fff', fontSize: 16, fontWeight: 700, border: 'none',
+                            height: 44, borderRadius: 14, background: N,
+                            color: '#fff', fontSize: 15, fontWeight: 700, border: 'none',
                             cursor: 'pointer', letterSpacing: '.01em',
                           }}>
                           Ya pagué este mes
@@ -345,8 +345,8 @@ export default function PortalPaymentsPage() {
                 <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(0,0,0,.07)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
                   <FileText size={32} strokeWidth={1.75} color={G2} />
                 </div>
-                <p style={{ fontSize: 17, fontWeight: 700, color: N }}>Sin historial aún</p>
-                <p style={{ fontSize: 14, color: G3 }}>Los pagos confirmados aparecerán aquí.</p>
+                <p style={{ fontSize: 15, fontWeight: 700, color: N }}>Sin historial aún</p>
+                <p style={{ fontSize: 15, color: G3 }}>Los pagos confirmados aparecerán aquí.</p>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -368,7 +368,7 @@ export default function PortalPaymentsPage() {
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                            <p style={{ fontSize: 18, fontWeight: 800, color: N, margin: 0 }}>{formatMoney(p.amount)}</p>
+                            <p style={{ fontSize: 15, fontWeight: 700, color: N, margin: 0 }}>{formatMoney(p.amount)}</p>
                             <span style={{
                               padding: '3px 9px', borderRadius: 20, fontSize: 11, fontWeight: 700,
                               background: confirmed ? '#E8F8EC' : '#FFF5E6',
@@ -381,15 +381,25 @@ export default function PortalPaymentsPage() {
                             {formatDate(p.payment_date)} · {p.method === 'CASH' ? 'Efectivo' : p.method === 'ZELLE' ? 'Zelle' : p.method === 'TRANSFER' ? 'Transferencia' : p.method === 'CARD' ? 'Tarjeta' : p.method}
                           </p>
                           {confirmed && (
-                            <a
-                              href={receiptUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 8, fontSize: 13, fontWeight: 600, color: T, textDecoration: 'none' }}
+                            <button
+                              onClick={async () => {
+                                const w = window.open('', '_blank');
+                                if (!w) return;
+                                try {
+                                  const { useAuthStore } = await import('@/lib/auth-store');
+                                  const token = useAuthStore.getState().token;
+                                  const res = await fetch(receiptUrl, { headers: { Authorization: `Bearer ${token}` } });
+                                  if (!res.ok) { w.close(); return; }
+                                  const html = await res.text();
+                                  w.document.write(html);
+                                  w.document.close();
+                                } catch { w.close(); }
+                              }}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 8, fontSize: 13, fontWeight: 600, color: T, background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                             >
                               <Download size={14} color={T} />
                               Ver recibo
-                            </a>
+                            </button>
                           )}
                         </div>
                       </div>

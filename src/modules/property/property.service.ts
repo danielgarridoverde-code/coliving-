@@ -95,15 +95,15 @@ export class PropertyService {
     });
   }
 
-  updateProperty(id: string, dto: Partial<CreatePropertyDto> & { status?: string }) {
+  updateProperty(id: string, dto: Partial<CreatePropertyDto> & { status?: string; photo_url?: string }) {
     return this.db.withTenantClient(async (client) => {
       const { rows } = await client.query(
         `UPDATE properties SET
            name=COALESCE($2,name), address=COALESCE($3,address), city=COALESCE($4,city),
            state=COALESCE($5,state), zip_code=COALESCE($6,zip_code), country=COALESCE($7,country),
-           status=COALESCE($8,status)
+           status=COALESCE($8,status), photo_url=COALESCE($9,photo_url)
          WHERE id=$1 RETURNING *`,
-        [id, dto.name ?? null, dto.address ?? null, dto.city ?? null, dto.state ?? null, dto.zip_code ?? null, dto.country ?? null, dto.status ?? null],
+        [id, dto.name ?? null, dto.address ?? null, dto.city ?? null, dto.state ?? null, dto.zip_code ?? null, dto.country ?? null, dto.status ?? null, dto.photo_url ?? null],
       );
       if (!rows[0]) throw new NotFoundException('Property not found');
       return rows[0];
@@ -140,14 +140,15 @@ export class PropertyService {
     });
   }
 
-  updateRoom(id: string, dto: Partial<CreateRoomDto> & { status?: string }) {
+  updateRoom(id: string, dto: Partial<CreateRoomDto> & { status?: string; photo_url?: string }) {
     return this.db.withTenantClient(async (client) => {
       const { rows } = await client.query(
         `UPDATE rooms SET
            name=COALESCE($2,name), monthly_rent=COALESCE($3,monthly_rent), deposit_amount=COALESCE($4,deposit_amount),
-           description=COALESCE($5,description), sqm=COALESCE($6,sqm), capacity=COALESCE($7,capacity), status=COALESCE($8,status)
+           description=COALESCE($5,description), sqm=COALESCE($6,sqm), capacity=COALESCE($7,capacity),
+           status=COALESCE($8,status), photo_url=COALESCE($9,photo_url)
          WHERE id=$1 RETURNING *`,
-        [id, dto.name ?? null, dto.monthly_rent ?? null, dto.deposit_amount ?? null, dto.description ?? null, dto.sqm ?? null, dto.capacity ?? null, dto.status ?? null],
+        [id, dto.name ?? null, dto.monthly_rent ?? null, dto.deposit_amount ?? null, dto.description ?? null, dto.sqm ?? null, dto.capacity ?? null, dto.status ?? null, dto.photo_url ?? null],
       );
       if (!rows[0]) throw new NotFoundException('Room not found');
       return rows[0];

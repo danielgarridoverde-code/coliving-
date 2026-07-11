@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import {
   propertiesApi,
   type CreatePropertyInput,
@@ -52,6 +52,21 @@ export function useRooms(propertyId?: string, status?: string) {
     queryFn: () => propertiesApi.listRooms(propertyId, status),
     enabled: !!propertyId,
   });
+}
+
+export function useAllRooms() {
+  const { data: properties = [], isLoading: propsLoading } = useProperties();
+  const queries = useQueries({
+    queries: properties.map(p => ({
+      queryKey: propertyKeys.rooms(p.id),
+      queryFn: () => propertiesApi.listRooms(p.id),
+    })),
+  });
+  return {
+    data: queries.flatMap(q => q.data ?? []) as import('@/types/domain').Room[],
+    isLoading: propsLoading || queries.some(q => q.isLoading),
+    isError: queries.some(q => q.isError),
+  };
 }
 
 export function useRoom(id: string) {

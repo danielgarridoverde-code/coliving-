@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/403', '/404', '/500', '/admin.html', '/resident.html', '/admin-V1F.html', '/resident-V1F.html', '/login-V1F.html', '/'];
+const PUBLIC_PATHS = ['/login', '/403', '/404', '/500', '/admin.html', '/resident.html', '/admin-V1F.html', '/resident-V1F.html', '/login-V1F.html', '/', '/apply', '/claim', '/reset-pin', '/legal'];
 
 /**
  * Edge-level gate: redirects to /login if there's no session cookie at all.

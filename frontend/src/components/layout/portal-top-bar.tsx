@@ -54,7 +54,7 @@ export function PortalTopBar() {
       {/* Left: logo on main tabs, back button on sub-pages */}
       {isMainTab ? (
         <div className="select-none">
-          <LoloLogoWink width={72} dark={isDashboard && !scrolled} bg={isDashboard && !scrolled ? 'transparent' : '#FFFFFF'} />
+          <LoloLogoWink width={100} dark={isDashboard && !scrolled} bg={isDashboard && !scrolled ? 'transparent' : '#FFFFFF'} />
         </div>
       ) : (
         <button

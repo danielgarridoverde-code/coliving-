@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
@@ -24,7 +24,7 @@ export default function InsightsPage() {
       />
 
       <Tabs value={statusFilter} onValueChange={setStatusFilter} className="mb-4">
-        <TabsList>
+        <TabsList className="flex overflow-x-auto gap-0.5 h-auto p-1 w-full justify-start [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' } as CSSProperties}>
           <TabsTrigger value="ALL">{t('admin.intelligence.insights.allTab')}</TabsTrigger>
           {INSIGHT_STATUSES.map((s) => (
             <TabsTrigger key={s} value={s}>

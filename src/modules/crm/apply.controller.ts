@@ -45,33 +45,40 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
     ? `DESCARTADO (${scored.discard_reason})`
     : scored.qualified ? 'CALIFICADO — Ofrecer visita' : 'Lista de espera';
 
+  const FONT = `-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif`;
+  const scoreColor = scored.qualified ? '#3DAA6E' : scored.auto_discard ? '#FF3B30' : '#FF9500';
   const html = `
-<div style="font-family:sans-serif;max-width:600px;margin:auto;background:#F7F3EF;border-radius:12px;overflow:hidden;">
-  <div style="background:#1F3A5F;padding:24px 32px;">
-    <h1 style="color:#fff;margin:0;font-size:22px;">Nueva aplicación — LoLô Co-Living</h1>
-    <p style="color:rgba(255,255,255,.6);margin:4px 0 0;font-size:13px;">116 Raspberry Lane · Smyrna, TN</p>
+<div style="font-family:${FONT};max-width:580px;margin:auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid rgba(0,0,0,0.08);box-shadow:0 2px 16px rgba(0,0,0,0.06);">
+  <div style="background:#FFFFFF;padding:24px 32px 18px;border-bottom:1px solid rgba(0,0,0,0.07);">
+    <img src="https://lolocoliving.com/images/lolo_logo_transparente.png" alt="LoLô" width="88" style="display:block;width:88px;height:auto;border:0;" />
+    <p style="font-size:11px;color:#6E6E73;margin:4px 0 0;letter-spacing:0.02em;">Co-Living · Smyrna, TN</p>
   </div>
   <div style="padding:28px 32px;">
-    <table style="width:100%;border-collapse:collapse;">
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Nombre</td><td style="font-weight:600;font-size:13px;">${prospect.first_name} ${prospect.last_name}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Email</td><td style="font-size:13px;">${prospect.email ?? '—'}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Teléfono</td><td style="font-size:13px;">${prospect.phone ?? '—'}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Empleador</td><td style="font-size:13px;">${prospect.employer ?? '—'}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Ingreso/mes</td><td style="font-size:13px;">$${prospect.monthly_income ?? '—'}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Ocupación</td><td style="font-size:13px;">${prospect.occupancy_type ?? 'SINGLE'}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Entrada deseada</td><td style="font-size:13px;">${prospect.desired_move_in ?? '—'}</td></tr>
-      <tr><td style="padding:6px 0;color:#666;font-size:13px;">Estadía</td><td style="font-size:13px;">${prospect.stay_duration_months ?? '—'} meses</td></tr>
-    </table>
-    <div style="margin:20px 0;background:white;border-radius:10px;padding:16px 20px;border:1.5px solid rgba(31,58,95,.1);">
-      <div style="font-size:12px;color:#666;margin-bottom:6px;">Score de compatibilidad</div>
-      <div style="font-size:28px;font-weight:800;color:${scored.qualified ? '#5BAA9D' : scored.auto_discard ? '#E07A5F' : '#9FB0BF'};">${scored.score}<span style="font-size:14px;font-weight:400;color:#999;">/100</span></div>
-      <div style="font-family:monospace;letter-spacing:2px;color:${scored.qualified ? '#5BAA9D' : '#E07A5F'};margin:4px 0;">${scoreBar}</div>
-      <div style="font-size:12px;font-weight:700;color:${scored.qualified ? '#2a7a5a' : '#c05030'};margin-top:6px;">${statusLabel}</div>
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">Nueva aplicación</h1>
+    <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 20px;"><b style="color:#1D1D1F;">${prospect.first_name} ${prospect.last_name}</b> completó el formulario de aplicación.</p>
+    <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;margin-bottom:16px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;">Email</td><td style="padding:8px 0;font-size:14px;font-weight:500;color:#1D1D1F;text-align:right;">${prospect.email ?? '—'}</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Teléfono</td><td style="padding:8px 0;font-size:14px;font-weight:500;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">${prospect.phone ?? '—'}</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Empleador</td><td style="padding:8px 0;font-size:14px;font-weight:500;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">${prospect.employer ?? '—'}</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Ingreso/mes</td><td style="padding:8px 0;font-size:14px;font-weight:700;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">$${prospect.monthly_income ?? '—'}</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Ocupación</td><td style="padding:8px 0;font-size:14px;font-weight:500;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">${prospect.occupancy_type ?? 'SINGLE'}</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Entrada deseada</td><td style="padding:8px 0;font-size:14px;font-weight:500;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">${prospect.desired_move_in ?? '—'}</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Estadía</td><td style="padding:8px 0;font-size:14px;font-weight:500;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">${prospect.stay_duration_months ?? '—'} meses</td></tr>
+      </table>
     </div>
-    <a href="https://lolocoliving.com/admin-V1F.html" style="display:inline-block;background:#1F3A5F;color:white;padding:12px 24px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600;">Ver en CRM</a>
+    <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;text-align:center;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px;">Score de compatibilidad</p>
+      <p style="font-size:34px;font-weight:800;color:${scoreColor};margin:0;letter-spacing:-1px;">${scored.score}<span style="font-size:15px;font-weight:400;color:#AEAEB2;">/100</span></p>
+      <p style="font-family:monospace;font-size:13px;letter-spacing:2px;color:${scoreColor};margin:6px 0 0;">${scoreBar}</p>
+      <p style="font-size:13px;font-weight:700;color:${scoreColor};margin:8px 0 0;">${statusLabel}</p>
+    </div>
+    <div style="text-align:center;margin:24px 0 8px;">
+      <a href="https://lolocoliving.com/admin/prospects" style="display:inline-block;background:#0071E3;color:#fff;padding:14px 32px;border-radius:980px;font-size:15px;font-weight:600;text-decoration:none;letter-spacing:-0.01em;">Ver en CRM →</a>
+    </div>
   </div>
-  <div style="background:#1F3A5F;padding:12px 32px;text-align:center;">
-    <p style="color:rgba(255,255,255,.4);font-size:11px;margin:0;">LoLô Co-Living · admin@lolocoliving.com</p>
+  <div style="background:#F5F5F7;padding:20px 32px;text-align:center;border-top:1px solid rgba(0,0,0,0.07);">
+    <p style="font-size:12px;color:#AEAEB2;margin:0;line-height:1.6;">© 2026 LoLô Co-Living · 116 Raspberry Lane, Smyrna, TN 37167<br><a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
   </div>
 </div>`;
 
@@ -80,7 +87,7 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+        from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <info@lolocoliving.com>',
         to: [process.env.ADMIN_EMAIL ?? 'daniel.garrido.verde@gmail.com'],
         subject: `Nueva aplicación: ${prospect.first_name} ${prospect.last_name} — Score ${scored.score}/100`,
         html,
@@ -144,29 +151,37 @@ async function sendApplicantEmail(
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || !prospect.email) return;
 
+  const FONT = `-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif`;
   const HEADER = `
-<div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
-  <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
-  <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
+<div style="background:#FFFFFF;padding:24px 32px 18px;border-bottom:1px solid rgba(0,0,0,0.07);">
+  <img src="https://lolocoliving.com/images/lolo_logo_transparente.png" alt="LoLô" width="88" style="display:block;width:88px;height:auto;border:0;" />
+  <p style="font-family:${FONT};font-size:11px;color:#6E6E73;margin:4px 0 0;letter-spacing:0.02em;">Co-Living · Smyrna, TN</p>
 </div>`;
 
-  const FOOTER = `<p style="margin-top:24px;font-size:12px;color:#999;">El equipo de LoLô Co-Living — <a href="mailto:info@lolocoliving.com" style="color:#5BAA9D;text-decoration:none;">info@lolocoliving.com</a></p>`;
+  const FOOTER = `<p style="margin-top:24px;font-size:12px;color:#AEAEB2;font-family:${FONT};">El equipo de LoLô Co-Living — <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>`;
 
   let subject: string;
   let bodyHtml: string;
 
-  if (scored.auto_discard) {
-    subject = 'Tu solicitud en LoLô Co-Living';
-    bodyHtml = `
-<div style="font-family:sans-serif;max-width:560px;margin:auto;">
+  const WRAP = (content: string) => `
+<div style="font-family:${FONT};max-width:580px;margin:auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid rgba(0,0,0,0.08);">
   ${HEADER}
-  <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
-    <p style="font-size:15px;color:#1F3A5F;">Hola ${prospect.first_name},</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Gracias por tu interés en LoLô Co-Living. Lamentablemente, en este momento nuestros espacios están diseñados para un perfil específico que no se ajusta a tu situación actual.</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;">Te deseamos mucho éxito en tu búsqueda de hogar.</p>
-    ${FOOTER}
+  <div style="padding:28px 32px;">
+    ${content}
+  </div>
+  <div style="background:#F5F5F7;padding:18px 32px;text-align:center;border-top:1px solid rgba(0,0,0,0.07);">
+    <p style="font-size:12px;color:#AEAEB2;margin:0;">© 2026 LoLô Co-Living · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
   </div>
 </div>`;
+
+  if (scored.auto_discard) {
+    subject = 'Tu solicitud en LoLô Co-Living';
+    bodyHtml = WRAP(`
+      <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;letter-spacing:-0.3px;">Hola ${prospect.first_name},</h2>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 12px;">Gracias por tu interés en LoLô Co-Living. En este momento nuestros espacios están diseñados para un perfil específico que no se ajusta a tu situación actual.</p>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0;">Te deseamos mucho éxito en tu búsqueda de hogar.</p>
+      ${FOOTER}
+    `);
 
   } else if (scored.qualified) {
     subject = '¡Tu perfil encaja con LoLô! — Agenda tu visita';
@@ -175,51 +190,41 @@ async function sendApplicantEmail(
     if (availableSlots.length > 0) {
       const slotRows = availableSlots.map(s => {
         const label = formatSlotDate(s.slot_datetime);
-        const dur = s.duration_min ? ` (${s.duration_min} min)` : '';
+        const dur = s.duration_min ? ` · ${s.duration_min} min` : '';
         const room = s.room_name ? ` · ${s.room_name}` : '';
-        const note = s.notes ? `<span style="font-size:11px;color:#888;display:block;margin-top:2px;">${s.notes}</span>` : '';
-        return `<tr><td style="padding:10px 14px;border-bottom:1px solid #F0EBE4;">
-          <span style="font-size:13px;color:#1F3A5F;font-weight:600;">📅 ${label}${dur}${room}</span>${note}
-        </td></tr>`;
+        const note = s.notes ? `<p style="font-size:12px;color:#AEAEB2;margin:2px 0 0;">${s.notes}</p>` : '';
+        return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);last-child:border-none;">
+          <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>${note}
+        </div>`;
       }).join('');
 
       slotsSection = `
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Estos son los horarios disponibles para visitar el espacio. <strong>Responde a este email indicando cuál prefieres</strong> y confirmaremos tu visita:</p>
-    <table style="width:100%;border-collapse:collapse;border:1px solid #E8E2DC;border-radius:10px;overflow:hidden;margin:16px 0;">
-      ${slotRows}
-    </table>
-    <p style="font-size:12px;color:#888;margin:0 0 16px;">Si ningún horario te conviene, escríbenos y buscamos una alternativa.</p>`;
+    <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para visitar el espacio. <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres</strong> y confirmaremos tu visita:</p>
+    <div style="border:1px solid rgba(0,0,0,0.08);border-radius:12px;overflow:hidden;margin:0 0 16px;">${slotRows}</div>
+    <p style="font-size:12px;color:#AEAEB2;margin:0 0 16px;">Si ningún horario te conviene, escríbenos y buscamos una alternativa.</p>`;
     } else {
       slotsSection = `
-    <div style="background:#F7F3EF;border-radius:10px;padding:16px 20px;margin:16px 0;border-left:4px solid #5BAA9D;">
-      <p style="font-size:13px;font-weight:600;color:#1F3A5F;margin:0 0 4px;">Próximo paso: coordinar tu visita</p>
-      <p style="font-size:12px;color:#666;margin:0;">Nos pondremos en contacto contigo en breve para ofrecerte fechas disponibles.</p>
+    <div style="background:#F5F5F7;border-radius:12px;padding:16px 20px;margin:16px 0;border-left:4px solid #0071E3;">
+      <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0 0 4px;">Gracias por tu interés en LoLô Co-Living</p>
+      <p style="font-size:13px;color:#6E6E73;margin:0;line-height:1.6;">En este momento no tenemos habitaciones disponibles para visita. Hemos registrado tu perfil y te contactaremos en cuanto tengamos disponibilidad.</p>
     </div>`;
     }
 
-    bodyHtml = `
-<div style="font-family:sans-serif;max-width:560px;margin:auto;">
-  ${HEADER}
-  <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
-    <p style="font-size:15px;color:#1F3A5F;font-weight:600;">¡Hola ${prospect.first_name}! 🎉</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Tu perfil es exactamente lo que buscamos en LoLô Co-Living. Nos gustaría mostrarte la propiedad en persona.</p>
-    ${slotsSection}
-    ${FOOTER}
-  </div>
-</div>`;
+    bodyHtml = WRAP(`
+      <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">¡Hola ${prospect.first_name}!</h2>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 4px;">Tu perfil encaja con LoLô Co-Living. Nos gustaría mostrarte la propiedad en persona.</p>
+      ${slotsSection}
+      ${FOOTER}
+    `);
 
   } else {
     subject = 'Recibimos tu solicitud — LoLô Co-Living';
-    bodyHtml = `
-<div style="font-family:sans-serif;max-width:560px;margin:auto;">
-  ${HEADER}
-  <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
-    <p style="font-size:15px;color:#1F3A5F;">Hola ${prospect.first_name},</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:12px 0;">Recibimos tu solicitud y la estamos revisando. Te contactaremos en cuanto tengamos disponibilidad que se ajuste a tu perfil.</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;">Si tienes alguna pregunta, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#5BAA9D;">info@lolocoliving.com</a>.</p>
-    ${FOOTER}
-  </div>
-</div>`;
+    bodyHtml = WRAP(`
+      <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;letter-spacing:-0.3px;">Hola ${prospect.first_name},</h2>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 12px;">Recibimos tu solicitud y la estamos revisando. Te contactaremos en cuanto tengamos disponibilidad que se ajuste a tu perfil.</p>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0;">Si tienes alguna pregunta, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a>.</p>
+      ${FOOTER}
+    `);
   }
 
   try {
@@ -227,7 +232,7 @@ async function sendApplicantEmail(
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+        from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <info@lolocoliving.com>',
         to: [prospect.email as string],
         subject,
         html: bodyHtml,
@@ -288,6 +293,7 @@ export class ApplyController {
           `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
              FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
             WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+              AND (s.room_id IS NULL OR r.status = 'AVAILABLE')
             ORDER BY s.slot_datetime ASC LIMIT 5`,
           [dto.company_id],
         );
@@ -368,26 +374,35 @@ export class ApplyController {
     // Email to admin
     const apiKey = process.env.RESEND_API_KEY;
     if (apiKey) {
+      const EFONT = `-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif`;
       const adminHtml = `
-<div style="font-family:sans-serif;max-width:600px;margin:auto;background:#F7F3EF;border-radius:12px;overflow:hidden;">
-  <div style="background:#1F3A5F;padding:24px 32px;">
-    <h1 style="color:#fff;margin:0;font-size:20px;">✅ Visita confirmada — LoLô Co-Living</h1>
+<div style="font-family:${EFONT};max-width:580px;margin:auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid rgba(0,0,0,0.08);box-shadow:0 2px 16px rgba(0,0,0,0.06);">
+  <div style="background:#FFFFFF;padding:24px 32px 18px;border-bottom:1px solid rgba(0,0,0,0.07);">
+    <img src="https://lolocoliving.com/images/lolo_logo_transparente.png" alt="LoLô" width="88" style="display:block;width:88px;height:auto;border:0;" />
+    <p style="font-size:11px;color:#6E6E73;margin:4px 0 0;letter-spacing:0.02em;">Co-Living · Smyrna, TN</p>
   </div>
   <div style="padding:28px 32px;">
-    <p style="font-size:14px;color:#333;"><strong>${body.prospect_name}</strong> ha confirmado su visita:</p>
-    <div style="background:#fff;border-radius:10px;padding:16px 20px;border:1.5px solid rgba(91,170,157,.3);margin:16px 0;">
-      <div style="font-size:22px;font-weight:700;color:#1F3A5F;">📅 ${slotLabel}</div>
-      <div style="font-size:13px;color:#666;margin-top:4px;">${slot.duration_min} min${slot.room_name ? ` · ${slot.room_name}` : ''}</div>
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">Visita confirmada</h1>
+    <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 20px;"><b style="color:#1D1D1F;">${body.prospect_name}</b> ha confirmado su visita.</p>
+    <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;margin-bottom:16px;">
+      <p style="font-size:11px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px;">Detalle de la visita</p>
+      <p style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">${slotLabel}</p>
+      <p style="font-size:14px;color:#6E6E73;margin:0;">${slot.duration_min} min${slot.room_name ? ` · ${slot.room_name}` : ''}</p>
+      <p style="font-size:13px;color:#6E6E73;margin:12px 0 0;">Solicitante: <b style="color:#1D1D1F;">${body.prospect_email}</b></p>
     </div>
-    <p style="font-size:13px;color:#555;">Email del solicitante: <strong>${body.prospect_email}</strong></p>
-    <a href="https://lolocoliving.com/admin/prospects" style="display:inline-block;background:#1F3A5F;color:white;padding:12px 24px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600;margin-top:8px;">Ver en CRM →</a>
+    <div style="text-align:center;margin:24px 0 8px;">
+      <a href="https://lolocoliving.com/admin/prospects" style="display:inline-block;background:#0071E3;color:#fff;padding:14px 32px;border-radius:980px;font-size:15px;font-weight:600;text-decoration:none;letter-spacing:-0.01em;">Ver en CRM →</a>
+    </div>
+  </div>
+  <div style="background:#F5F5F7;padding:20px 32px;text-align:center;border-top:1px solid rgba(0,0,0,0.07);">
+    <p style="font-size:12px;color:#AEAEB2;margin:0;line-height:1.6;">© 2026 LoLô Co-Living · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
   </div>
 </div>`;
       fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+          from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <info@lolocoliving.com>',
           to: [process.env.ADMIN_EMAIL ?? 'daniel.garrido.verde@gmail.com'],
           subject: `✅ Visita confirmada: ${body.prospect_name} — ${slotLabel}`,
           html: adminHtml,
@@ -397,28 +412,34 @@ export class ApplyController {
       // Confirmation email to applicant
       if (body.prospect_email) {
         const applicantHtml = `
-<div style="font-family:sans-serif;max-width:560px;margin:auto;">
-  <div style="background:#1F3A5F;padding:24px 32px;border-radius:12px 12px 0 0;">
-    <h2 style="color:#fff;margin:0;font-size:20px;">LoLô Co-Living</h2>
-    <p style="color:rgba(255,255,255,.5);margin:4px 0 0;font-size:12px;">116 Raspberry Lane · Smyrna, TN</p>
+<div style="font-family:${EFONT};max-width:580px;margin:auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid rgba(0,0,0,0.08);box-shadow:0 2px 16px rgba(0,0,0,0.06);">
+  <div style="background:#FFFFFF;padding:24px 32px 18px;border-bottom:1px solid rgba(0,0,0,0.07);">
+    <img src="https://lolocoliving.com/images/lolo_logo_transparente.png" alt="LoLô" width="88" style="display:block;width:88px;height:auto;border:0;" />
+    <p style="font-size:11px;color:#6E6E73;margin:4px 0 0;letter-spacing:0.02em;">Co-Living · Smyrna, TN</p>
   </div>
-  <div style="background:#fff;padding:28px 32px;border-radius:0 0 12px 12px;">
-    <p style="font-size:16px;font-weight:700;color:#1F3A5F;">🎉 ¡Tu visita está confirmada!</p>
-    <p style="font-size:13px;color:#555;line-height:1.7;">Hola ${body.prospect_name.split(' ')[0]}, nos vemos pronto. Aquí están los detalles de tu visita:</p>
-    <div style="background:#F7F3EF;border-radius:10px;padding:20px 24px;margin:16px 0;border-left:4px solid #5BAA9D;">
-      <div style="font-size:18px;font-weight:700;color:#1F3A5F;">📅 ${slotLabel}</div>
-      <div style="font-size:13px;color:#666;margin-top:4px;">${slot.duration_min} minutos${slot.room_name ? ` · ${slot.room_name}` : ''}</div>
-      <div style="font-size:13px;color:#444;margin-top:12px;">📍 116 Raspberry Lane, Smyrna, TN 37167</div>
+  <div style="padding:28px 32px;">
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;letter-spacing:-0.3px;">¡Tu visita está confirmada!</h1>
+    <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 20px;">Hola ${body.prospect_name.split(' ')[0]}, nos vemos pronto. Aquí están los detalles:</p>
+    <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;margin-bottom:16px;">
+      <p style="font-size:11px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:0.08em;margin:0 0 8px;">Tu visita</p>
+      <p style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">${slotLabel}</p>
+      <p style="font-size:14px;color:#6E6E73;margin:0;">${slot.duration_min} minutos${slot.room_name ? ` · ${slot.room_name}` : ''}</p>
+      <p style="font-size:13px;color:#1D1D1F;margin:12px 0 0;font-weight:500;">116 Raspberry Lane, Smyrna, TN 37167</p>
     </div>
-    <p style="font-size:13px;color:#555;line-height:1.7;">Si necesitas cambiar tu cita, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#5BAA9D;">info@lolocoliving.com</a>.</p>
-    <p style="font-size:13px;color:#888;margin-top:24px;">El equipo de LoLô Co-Living</p>
+    <div style="background:#E8F8EC;border-radius:10px;padding:14px 20px;border:1.5px solid rgba(52,199,89,0.2);text-align:center;">
+      <p style="margin:0;font-size:14px;font-weight:600;color:#1A7A35;">✓ Reserva activa — te esperamos</p>
+    </div>
+    <p style="font-size:13px;color:#AEAEB2;line-height:1.6;margin:16px 0 0;">Si necesitas cambiar tu cita, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a>.</p>
+  </div>
+  <div style="background:#F5F5F7;padding:20px 32px;text-align:center;border-top:1px solid rgba(0,0,0,0.07);">
+    <p style="font-size:12px;color:#AEAEB2;margin:0;line-height:1.6;">© 2026 LoLô Co-Living · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
   </div>
 </div>`;
         fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <onboarding@resend.dev>',
+            from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <info@lolocoliving.com>',
             to: [body.prospect_email],
             subject: `✅ Tu visita en LoLô está confirmada — ${slotLabel}`,
             html: applicantHtml,

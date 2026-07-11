@@ -92,6 +92,10 @@ export class ResidencyService {
         await client.query(`UPDATE residents SET birthday=$2 WHERE id=$1`, [residentId, dto.birthday]);
       }
 
+      if ((dto as any).photo_url !== undefined) {
+        await client.query(`UPDATE residents SET photo_url=$2 WHERE id=$1`, [residentId, (dto as any).photo_url]);
+      }
+
       const { rows: result } = await client.query(
         `SELECT r.*, u.first_name, u.last_name, u.email, u.phone
            FROM residents r JOIN users u ON u.id = r.user_id

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, CheckCircle, Heart, ChevronLeft, MapPin } from 'lucide-react';
 import { LoloLogoWink } from '@/components/brand/lolo-logo';
 
@@ -113,9 +114,9 @@ function Field({ label, required, children }: {
 
 /* ─── Input style ─────────────────────────────────────────────────────────── */
 const inp: React.CSSProperties = {
-  width: '100%', height: 52, borderRadius: 13,
+  width: '100%', height: 52, borderRadius: 14,
   border: '1.5px solid rgba(0,0,0,.1)', background: '#FAFAF9',
-  padding: '0 16px', fontSize: 16, fontFamily: 'inherit', color: NAVY,
+  padding: '0 16px', fontSize: 17, fontFamily: 'inherit', color: NAVY,
   outline: 'none', boxSizing: 'border-box', WebkitAppearance: 'none',
   transition: 'border-color .15s, box-shadow .15s',
 };
@@ -199,7 +200,7 @@ function Toggle({ label, sub, value, onChange }: {
   return (
     <button type="button" onClick={() => onChange(!value)} style={{
       display: 'flex', alignItems: 'center', gap: 14,
-      padding: '13px 16px', borderRadius: 13,
+      padding: '13px 16px', borderRadius: 14,
       border: '1.5px solid rgba(0,0,0,.08)',
       background: value ? 'rgba(91,170,157,.06)' : '#fff',
       cursor: 'pointer', width: '100%', textAlign: 'left',
@@ -250,10 +251,10 @@ function SlotPicker({ slots, selected, onSelect }: {
               <Calendar size={20} color={on ? TEAL : GRAY} strokeWidth={1.75} />
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: NAVY, lineHeight: 1.45, textTransform: 'capitalize' }}>
+              <div style={{ fontSize: 15, fontWeight: 600, color: NAVY, lineHeight: 1.45, textTransform: 'capitalize' }}>
                 {formatSlot(s.slot_datetime)}
               </div>
-              <div style={{ fontSize: 12, color: GRAY, marginTop: 3 }}>
+              <div style={{ fontSize: 13, color: GRAY, marginTop: 3 }}>
                 Duración {s.duration_min} min{s.room_name ? ` · ${s.room_name}` : ''}
               </div>
             </div>
@@ -310,13 +311,13 @@ function QualifiedScreen({ result, slots, prospectName, prospectEmail, onConfirm
         }}>
           <CheckCircle size={40} color={TEAL} strokeWidth={1.5} />
         </div>
-        <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: TEAL, margin: '0 0 8px' }}>
+        <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: TEAL, margin: '0 0 8px' }}>
           ¡Felicitaciones!
         </p>
-        <h2 style={{ fontSize: 24, fontWeight: 700, color: NAVY, margin: '0 0 10px', letterSpacing: '-.3px' }}>
+        <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: '0 0 10px', letterSpacing: '-.3px' }}>
           Tu perfil encaja con LoLô
         </h2>
-        <p style={{ fontSize: 14, color: GRAY, lineHeight: 1.65, margin: 0 }}>
+        <p style={{ fontSize: 15, color: GRAY, lineHeight: 1.65, margin: 0 }}>
           Pasaste el primer filtro. Ahora elige una fecha para visitar la propiedad y conocer tu habitación.
         </p>
       </div>
@@ -324,7 +325,7 @@ function QualifiedScreen({ result, slots, prospectName, prospectEmail, onConfirm
       {/* Slot selection */}
       {slots.length > 0 ? (
         <>
-          <p style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.07em', textTransform: 'uppercase', color: GRAY, marginBottom: 12 }}>
+          <p style={{ fontSize: 13, fontWeight: 600, letterSpacing: '.07em', textTransform: 'uppercase', color: GRAY, marginBottom: 12 }}>
             Elige tu fecha de visita
           </p>
           <SlotPicker slots={slots} selected={selectedSlot} onSelect={setSelectedSlot} />
@@ -342,7 +343,7 @@ function QualifiedScreen({ result, slots, prospectName, prospectEmail, onConfirm
               width: '100%', height: 52, borderRadius: 999, border: 'none', marginTop: 20,
               background: selectedSlot && !booking ? TEAL : 'rgba(91,170,157,.25)',
               color: selectedSlot && !booking ? '#fff' : 'rgba(91,170,157,.6)',
-              fontSize: 16, fontWeight: 600, cursor: selectedSlot && !booking ? 'pointer' : 'default',
+              fontSize: 17, fontWeight: 600, cursor: selectedSlot && !booking ? 'pointer' : 'default',
               fontFamily: 'inherit',
               boxShadow: selectedSlot && !booking ? '0 6px 20px rgba(91,170,157,.35)' : 'none',
               transition: 'all .2s',
@@ -353,7 +354,7 @@ function QualifiedScreen({ result, slots, prospectName, prospectEmail, onConfirm
         </>
       ) : (
         <div style={{ padding: '20px', borderRadius: 14, background: 'rgba(91,170,157,.06)', border: '1.5px solid rgba(91,170,157,.18)', textAlign: 'center' }}>
-          <p style={{ fontSize: 14, color: NAVY, lineHeight: 1.7, margin: 0 }}>
+          <p style={{ fontSize: 15, color: NAVY, lineHeight: 1.7, margin: 0 }}>
             Gracias por tu interés. En este momento no hay habitaciones disponibles, pero hemos guardado tu solicitud. Te contactaremos cuando tengamos disponibilidad.
           </p>
         </div>
@@ -374,10 +375,10 @@ function ConfirmedScreen({ slotLabel, email }: { slotLabel: string; email: strin
         <CheckCircle size={44} color={TEAL} strokeWidth={1.5} />
       </div>
 
-      <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: TEAL, margin: '0 0 8px' }}>
+      <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: TEAL, margin: '0 0 8px' }}>
         Visita confirmada
       </p>
-      <h2 style={{ fontSize: 24, fontWeight: 700, color: NAVY, margin: '0 0 24px', letterSpacing: '-.3px' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: '0 0 24px', letterSpacing: '-.3px' }}>
         ¡Nos vemos pronto!
       </h2>
 
@@ -426,13 +427,13 @@ function RejectedScreen({ autoDiscard }: { autoDiscard: boolean }) {
       }}>
         <Heart size={36} color={TERRA} strokeWidth={1.5} />
       </div>
-      <p style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: TERRA, margin: '0 0 8px' }}>
+      <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: TERRA, margin: '0 0 8px' }}>
         {autoDiscard ? 'Gracias por tu interés' : 'Solicitud recibida'}
       </p>
-      <h2 style={{ fontSize: 24, fontWeight: 700, color: NAVY, margin: '0 0 14px', letterSpacing: '-.3px' }}>
+      <h2 style={{ fontSize: 18, fontWeight: 700, color: NAVY, margin: '0 0 14px', letterSpacing: '-.3px' }}>
         {autoDiscard ? 'Te tendremos en mente' : 'La revisaremos pronto'}
       </h2>
-      <p style={{ fontSize: 14, color: GRAY, lineHeight: 1.75, margin: '0 0 28px' }}>
+      <p style={{ fontSize: 15, color: GRAY, lineHeight: 1.75, margin: '0 0 28px' }}>
         {autoDiscard
           ? 'Recibimos tu solicitud. Nuestro equipo la revisará y se pondrá en contacto contigo si hay algo que encaje.'
           : 'Guardamos tu solicitud. Te contactaremos cuando tengamos disponibilidad que se ajuste a tu perfil.'}
@@ -453,7 +454,7 @@ function RejectedScreen({ autoDiscard }: { autoDiscard: boolean }) {
 function OccupancyPill({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} style={{
-      flex: 1, height: 52, borderRadius: 13,
+      flex: 1, height: 52, borderRadius: 14,
       border: `2px solid ${active ? TEAL : 'rgba(0,0,0,.09)'}`,
       background: active ? 'rgba(91,170,157,.08)' : '#fff',
       color: active ? TEAL : NAVY, fontWeight: active ? 700 : 400,
@@ -598,7 +599,7 @@ export default function ApplyPage() {
                     style={{
                       display: 'flex', alignItems: 'center', gap: 4,
                       background: 'none', border: 'none', cursor: 'pointer',
-                      color: TEAL, fontSize: 14, fontWeight: 500,
+                      color: TEAL, fontSize: 15, fontWeight: 500,
                       padding: 0, fontFamily: 'inherit', marginBottom: 18,
                     }}
                   >
@@ -612,13 +613,23 @@ export default function ApplyPage() {
                 <p style={{ fontSize: 11.5, fontWeight: 600, letterSpacing: '.09em', textTransform: 'uppercase', color: TEAL, margin: '0 0 6px' }}>
                   Paso {step + 1} de {STEPS.length} — {STEPS[step].sub}
                 </p>
-                <h1 style={{ fontSize: 26, fontWeight: 700, color: NAVY, margin: 0, letterSpacing: '-.4px' }}>
+                <h1 style={{ fontSize: 20, fontWeight: 700, color: NAVY, margin: 0, letterSpacing: '-.3px' }}>
                   {STEPS[step].title}
                 </h1>
               </div>
 
               {/* ── Form body ── */}
               <div style={{ padding: '28px 32px 36px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+
+                <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={step}
+                  initial={{ opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16, transition: { duration: 0.12, ease: 'easeIn' } }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 18 }}
+                >
 
                 {/* ── Step 0: Contacto ── */}
                 {step === 0 && (
@@ -664,10 +675,10 @@ export default function ApplyPage() {
                       <div style={{ display: 'flex', gap: 10 }}>
                         <div style={{
                           display: 'flex', alignItems: 'center', gap: 7,
-                          padding: '0 14px', borderRadius: 13,
+                          padding: '0 14px', borderRadius: 14,
                           border: '1.5px solid rgba(0,0,0,.1)', background: '#FAFAF9',
                           height: 52, flexShrink: 0, color: NAVY, fontWeight: 600,
-                          fontSize: 14, whiteSpace: 'nowrap',
+                          fontSize: 15, whiteSpace: 'nowrap',
                         }}>
                           🇺🇸 +1
                         </div>
@@ -681,6 +692,17 @@ export default function ApplyPage() {
                         />
                       </div>
                     </Field>
+
+                    {/* SMS consent — required for Twilio toll-free verification */}
+                    <div style={{ borderRadius: 12, background: 'rgba(0,113,227,.04)', border: '1px solid rgba(0,113,227,.12)', padding: '12px 14px' }}>
+                      <p style={{ fontSize: 11.5, color: '#5A7A9A', margin: 0, lineHeight: 1.6 }}>
+                        Al proporcionar tu número, autorizas a <strong>LoLô Co-Living</strong> a enviarte
+                        mensajes SMS sobre el estado de tu solicitud y confirmaciones de cita de visita
+                        (máx. 4 mensajes/mes). Pueden aplicar tarifas de mensajes y datos.{' '}
+                        Responde <strong>STOP</strong> para cancelar en cualquier momento.
+                        Responde <strong>HELP</strong> para obtener ayuda.
+                      </p>
+                    </div>
                   </>
                 )}
 
@@ -775,6 +797,9 @@ export default function ApplyPage() {
                   </>
                 )}
 
+                </motion.div>
+                </AnimatePresence>
+
                 {/* Error */}
                 {error && (
                   <div style={{ padding: '12px 16px', borderRadius: 12, background: 'rgba(224,122,95,.08)', border: '1.5px solid rgba(224,122,95,.22)', fontSize: 13, color: '#c05030', lineHeight: 1.5 }}>
@@ -785,35 +810,39 @@ export default function ApplyPage() {
                 {/* CTA */}
                 <div style={{ marginTop: 6 }}>
                   {step < STEPS.length - 1 ? (
-                    <button
+                    <motion.button
                       type="button" onClick={() => canNext() && setStep(s => s + 1)}
                       disabled={!canNext()}
+                      whileTap={canNext() ? { scale: 0.96 } : undefined}
+                      transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                       style={{
-                        width: '100%', height: 52, borderRadius: 999, border: 'none',
+                        width: '100%', height: 50, borderRadius: 999, border: 'none',
                         background: canNext() ? BLUE : 'rgba(91,138,232,.18)',
                         color: canNext() ? '#fff' : 'rgba(91,138,232,.4)',
-                        fontSize: 16, fontWeight: 600,
+                        fontSize: 15, fontWeight: 600,
                         cursor: canNext() ? 'pointer' : 'default', fontFamily: 'inherit',
                         boxShadow: canNext() ? '0 6px 20px rgba(91,138,232,.32)' : 'none',
-                        transition: 'all .2s',
+                        transition: 'background .2s ease, box-shadow .2s ease, color .2s ease',
                       }}
                     >
                       Continuar
-                    </button>
+                    </motion.button>
                   ) : (
-                    <button
+                    <motion.button
                       type="button" onClick={handleSubmit} disabled={submitting}
+                      whileTap={!submitting ? { scale: 0.96 } : undefined}
+                      transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                       style={{
-                        width: '100%', height: 52, borderRadius: 999, border: 'none',
+                        width: '100%', height: 50, borderRadius: 999, border: 'none',
                         background: submitting ? 'rgba(91,138,232,.3)' : BLUE,
-                        color: '#fff', fontSize: 16, fontWeight: 600,
+                        color: '#fff', fontSize: 15, fontWeight: 600,
                         cursor: submitting ? 'default' : 'pointer', fontFamily: 'inherit',
                         boxShadow: submitting ? 'none' : '0 6px 20px rgba(91,138,232,.32)',
-                        transition: 'all .2s',
+                        transition: 'background .2s ease, box-shadow .2s ease',
                       }}
                     >
                       {submitting ? 'Enviando…' : 'Enviar solicitud'}
-                    </button>
+                    </motion.button>
                   )}
                 </div>
               </div>

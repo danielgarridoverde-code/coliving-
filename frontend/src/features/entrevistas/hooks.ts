@@ -22,3 +22,11 @@ export function useDeleteSlot() {
     onSuccess: () => qc.invalidateQueries({ queryKey: SLOTS_KEY }),
   });
 }
+
+export function useClearAvailableSlots() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => entrevistasApi.clearAvailable(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: SLOTS_KEY }),
+  });
+}

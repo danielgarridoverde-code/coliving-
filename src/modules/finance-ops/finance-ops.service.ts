@@ -711,9 +711,11 @@ export class FinanceOpsService {
 
   async generateMonthlyObligations(dueDate: string, description?: string) {
     return this.db.withTenantClient(async (client) => {
-      // Fetch all ACTIVE contracts with their monthly_rent for this company
       const { rows: contracts } = await client.query(
-        `SELECT id, monthly_rent FROM contracts WHERE company_id=$1 AND status='ACTIVE'`,
+        `SELECT c.id, c.monthly_rent, r.name AS room_name
+           FROM contracts c
+           LEFT JOIN rooms r ON r.id = c.room_id
+          WHERE c.company_id=$1 AND c.status IN ('ACTIVE','SIGNED','SENT')`,
         [this.tenant.companyId],
       );
       if (contracts.length === 0) return { created: 0, skipped: 0 };
@@ -732,7 +734,8 @@ export class FinanceOpsService {
         await client.query(
           `INSERT INTO payment_obligations (company_id, contract_id, due_date, amount_due, description, status)
            VALUES ($1,$2,$3,$4,$5,'PENDING')`,
-          [this.tenant.companyId, c.id, dueDate, c.monthly_rent, description ?? null],
+          [this.tenant.companyId, c.id, dueDate, c.monthly_rent,
+           description ?? (c.room_name ? `Renta Hab ${c.room_name} — ${dueDate.slice(0,7)}` : null)],
         );
         created++;
       }

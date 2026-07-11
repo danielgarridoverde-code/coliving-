@@ -11,6 +11,7 @@ export interface Property {
   created_at: string;
   room_count?: number;
   occupied_count?: number;
+  photo_url?: string | null;
 }
 
 export interface Room {
@@ -25,6 +26,7 @@ export interface Room {
   sqm?: number | null;
   capacity?: number | null;
   created_at: string;
+  photo_url?: string | null;
 }
 
 export interface Place {
@@ -98,6 +100,7 @@ export interface Resident {
   room_name?: string | null;
   property_id?: string | null;
   property_name?: string | null;
+  photo_url?: string | null;
 }
 
 export interface ResidentProfile {

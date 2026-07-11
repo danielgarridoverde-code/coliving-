@@ -9,9 +9,9 @@ import { KITCHEN_BLOCKS, LAUNDRY_BLOCKS } from '@/features/shared-resources/api'
 // ── Design tokens ─────────────────────────────────────────────────────────────
 const N    = '#1D1D1F';
 const T    = '#0071E3';
-const TBGA = 'rgba(0,0,0,';
-const OR   = '#E07A5F';
-const ORBA = 'rgba(224,122,95,';
+const TBGA = 'rgba(0,113,227,';
+const OR   = '#FF9500';
+const ORBA = 'rgba(255,149,0,';
 const G3   = '#8FA0B0';
 const BORDER = 'rgba(0,0,0,.09)';
 
@@ -217,9 +217,10 @@ function WeeklyCalendar({ resourceType }: { resourceType: ResourceTab }) {
                     <div style={{display:'flex',alignItems:'center',gap:6}}>
                       {block.prime && <Star size={10} color={accent} fill={accent} style={{flexShrink:0}} />}
                       <div>
-                        <p style={{fontSize:12,fontWeight:700,color:N,margin:0}}>{block.shortLabel}</p>
+                        <p style={{fontSize:11,fontWeight:700,color:N,margin:0,lineHeight:1.3}}>{block.shortLabel}</p>
+                        <p style={{fontSize:9.5,color:G3,margin:0,lineHeight:1.3}}>hasta {block.label.split('–')[1]?.trim()}</p>
                         {block.prime && (
-                          <span style={{fontSize:9,fontWeight:800,color:accent,textTransform:'uppercase',letterSpacing:'.05em'}}>prime</span>
+                          <span style={{fontSize:8,fontWeight:800,color:accent,textTransform:'uppercase',letterSpacing:'.05em'}}>prime</span>
                         )}
                       </div>
                     </div>

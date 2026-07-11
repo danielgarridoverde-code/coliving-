@@ -71,62 +71,47 @@ function PropertyCard({ property }: { property: any }) {
   const photo    = property.photo_url;
 
   return (
-    <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', boxShadow:'0 2px 8px rgba(0,0,0,.06)', cursor:'pointer', transition:'box-shadow .15s, transform .1s' }}
-      onMouseEnter={e => { e.currentTarget.style.boxShadow='0 6px 24px rgba(0,0,0,.10)'; e.currentTarget.style.transform='translateY(-2px)'; }}
-      onMouseLeave={e => { e.currentTarget.style.boxShadow='0 2px 8px rgba(0,0,0,.06)'; e.currentTarget.style.transform=''; }}>
-
-      {/* Photo */}
-      <Link href={`/admin/properties/${property.id}`} style={{ textDecoration:'none' }}>
-        <div style={{ position:'relative', height:180, overflow:'hidden', background:'linear-gradient(135deg,#2d4a6a 0%,#3d7a6d 50%,#c4846a 100%)' }}>
-          {photo
-            ? <img src={photo} alt={property.name} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
-            : <div style={{ width:'100%', height:'100%', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1.5" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-              </div>
-          }
-          {/* Badges */}
-          <div style={{ position:'absolute', top:10, left:10, display:'flex', gap:6 }}>
-            <span style={{ background:'rgba(255,255,255,.92)', color:G, fontSize:10, fontWeight:700, padding:'3px 9px', borderRadius:999 }}>
-              ● {pct}% ocupado
-            </span>
-          </div>
-          {/* Gradient overlay */}
-          <div style={{ position:'absolute', bottom:0, left:0, right:0, height:64, background:'linear-gradient(transparent,rgba(0,0,0,.75))', pointerEvents:'none' }} />
-          <p style={{ position:'absolute', bottom:10, left:14, fontSize:14, fontWeight:700, color:'#fff', textShadow:'0 1px 4px rgba(0,0,0,.4)', margin:0 }}>{property.name}</p>
-          <p style={{ position:'absolute', bottom:3, right:14, fontSize:11, color:'rgba(255,255,255,.8)', margin:0 }}>{[property.city, property.state].filter(Boolean).join(', ')}</p>
-        </div>
-
-        {/* Metrics grid */}
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(4,1fr)', borderTop:`.5px solid ${BORDER}` }}>
-          {[
-            { val: occupied, sub: `${total} hab. →`, color: N },
-            { val: mrr > 0 ? formatMoney(mrr) : `${total > 0 ? total : '—'}`, sub: mrr > 0 ? 'MRR / mes' : 'hab.', color: G },
-            { val: property.open_tickets ?? 0, sub: 'tickets', color: (property.open_tickets ?? 0) > 0 ? TE : G },
-            { val: property.overdue_count ?? 0, sub: (property.overdue_count ?? 0) > 0 ? 'vencidos →' : 'al día ✓', color: (property.overdue_count ?? 0) > 0 ? R : G },
-          ].map((m, i) => (
-            <div key={i} style={{ padding:'12px 8px', textAlign:'center', borderRight: i < 3 ? `.5px solid ${BORDER}` : 'none', transition:'background .12s' }}
-              onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = '#F8F6F2'}
-              onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = '#fff'}>
-              <p style={{ fontSize:16, fontWeight:700, color:m.color, margin:0 }}>{m.val}</p>
-              <p style={{ fontSize:9.5, color:G3, marginTop:2, margin:0 }}>{m.sub}</p>
+    <div style={{ background:'#fff', borderRadius:16, border:`1px solid ${BORDER}`, overflow:'hidden', boxShadow:'0 2px 8px rgba(0,0,0,.06)', display:'flex', alignItems:'stretch' }}>
+      {/* Thumbnail */}
+      <Link href={`/admin/properties/${property.id}`} style={{ textDecoration:'none', position:'relative', width:108, minWidth:108, flexShrink:0, background:'linear-gradient(135deg,#2d4a6a 0%,#3d7a6d 50%,#c4846a 100%)', display:'block' }}>
+        {photo
+          ? <img src={photo} alt={property.name} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+          : <div style={{ width:'100%', height:'100%', display:'flex', alignItems:'center', justifyContent:'center' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.5" strokeLinecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
             </div>
-          ))}
-        </div>
+        }
+        <div style={{ position:'absolute', inset:0, background:'linear-gradient(to right,transparent 60%,rgba(0,0,0,.12))' }} />
       </Link>
-
-      {/* Footer */}
-      <div style={{ padding:'10px 14px', background:'rgba(0,0,0,.02)', borderTop:`.5px solid ${BORDER}`, display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
-        <span style={{ fontSize:11, color:G3 }}>
-          {[property.address, property.city, property.state].filter(Boolean).join(', ')}
-        </span>
+      {/* Content */}
+      <div style={{ flex:1, minWidth:0, padding:'11px 13px', display:'flex', flexDirection:'column', justifyContent:'space-between', gap:5 }}>
+        {/* Line 1: name + occupancy badge */}
+        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+          <Link href={`/admin/properties/${property.id}`} style={{ textDecoration:'none', flex:1, minWidth:0 }}>
+            <p style={{ fontSize:14, fontWeight:700, color:N, margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{property.name}</p>
+          </Link>
+          <span style={{ fontSize:10, fontWeight:700, padding:'2px 7px', borderRadius:999, background: pct >= 90 ? 'rgba(61,170,110,.12)' : 'rgba(224,122,95,.12)', color: pct >= 90 ? G : TE, flexShrink:0 }}>
+            {pct}%
+          </span>
+        </div>
+        {/* Line 2: location */}
+        <p style={{ fontSize:11, color:G3, margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+          {[property.address, property.city].filter(Boolean).join(', ') || 'Sin dirección'}
+        </p>
+        {/* Line 3: stats inline */}
+        <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'nowrap', overflow:'hidden' }}>
+          <span style={{ fontSize:11, color:G3, whiteSpace:'nowrap' }}>{occupied}/{total} hab.</span>
+          {mrr > 0 && <><span style={{ fontSize:10, color:'rgba(0,0,0,.15)' }}>·</span><span style={{ fontSize:11, fontWeight:700, color:G, whiteSpace:'nowrap' }}>{formatMoney(mrr)}/mes</span></>}
+          {(property.open_tickets ?? 0) > 0 && <><span style={{ fontSize:10, color:'rgba(0,0,0,.15)' }}>·</span><span style={{ fontSize:11, color:TE, whiteSpace:'nowrap' }}>{property.open_tickets} tickets</span></>}
+          {(property.overdue_count ?? 0) > 0 && <><span style={{ fontSize:10, color:'rgba(0,0,0,.15)' }}>·</span><span style={{ fontSize:11, color:R, fontWeight:700, whiteSpace:'nowrap' }}>{property.overdue_count} vencidos</span></>}
+        </div>
+        {/* Line 4: actions */}
         <div style={{ display:'flex', gap:6 }}>
           <Link href={`/admin/properties/${property.id}/finance`}
-            style={{ fontSize:11.5, fontWeight:600, color:'#fff', background:T, padding:'5px 12px', borderRadius:8, textDecoration:'none', display:'flex', alignItems:'center', gap:4 }}>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-            Reporte
+            style={{ height:26, padding:'0 10px', borderRadius:7, background:T, color:'#fff', fontSize:11, fontWeight:700, textDecoration:'none', display:'flex', alignItems:'center' }}>
+            Finanzas
           </Link>
           <Link href={`/admin/properties/${property.id}`}
-            style={{ fontSize:11.5, fontWeight:600, color:T, border:`1px solid rgba(0,0,0,.3)`, background:'#fff', padding:'5px 12px', borderRadius:8, textDecoration:'none' }}>
+            style={{ height:26, padding:'0 10px', borderRadius:7, border:`1px solid ${BORDER}`, background:'#fff', color:N, fontSize:11, fontWeight:600, textDecoration:'none', display:'flex', alignItems:'center' }}>
             Ver →
           </Link>
         </div>
@@ -163,18 +148,17 @@ export default function PropertiesPage() {
           )}
 
           {/* Property grid + Add card */}
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(340px,1fr))', gap:14, marginBottom:20 }}>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))', gap:10, marginBottom:20 }}>
             {active.map((p: any) => <PropertyCard key={p.id} property={p} />)}
 
             {/* Add property card */}
-            <div style={{ minHeight:260, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:10, cursor:'pointer', border:`2px dashed rgba(0,0,0,.3)`, borderRadius:16, background:'transparent', transition:'border-color .15s, background .15s' }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.04)'; (e.currentTarget as HTMLElement).style.borderColor='rgba(0,0,0,.5)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background='transparent'; (e.currentTarget as HTMLElement).style.borderColor='rgba(0,0,0,.3)'; }}>
-              <div style={{ width:44, height:44, background:'rgba(0,0,0,.1)', borderRadius:12, display:'flex', alignItems:'center', justifyContent:'center' }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={T} strokeWidth="1.75" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <div style={{ height:76, display:'flex', alignItems:'center', justifyContent:'center', gap:10, cursor:'pointer', border:`1.5px dashed rgba(0,0,0,.18)`, borderRadius:14, background:'transparent', transition:'border-color .15s, background .15s' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background='rgba(0,0,0,.03)'; (e.currentTarget as HTMLElement).style.borderColor='rgba(0,0,0,.35)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background='transparent'; (e.currentTarget as HTMLElement).style.borderColor='rgba(0,0,0,.18)'; }}>
+              <div style={{ width:32, height:32, background:'rgba(0,113,227,.1)', borderRadius:9, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={T} strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </div>
               <p style={{ fontSize:13, fontWeight:600, color:T, margin:0 }}>Agregar propiedad</p>
-              <p style={{ fontSize:11, color:G3, textAlign:'center', padding:'0 24px', margin:0 }}>Expande tu portafolio agregando más propiedades</p>
             </div>
           </div>
 

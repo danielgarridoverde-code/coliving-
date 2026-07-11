@@ -59,6 +59,7 @@ function Keypad({ onKey, onDelete }: { onKey: (k: string) => void; onDelete: () 
 function ClaimInner() {
   const params = useSearchParams();
   const token  = params.get('token') ?? '';
+  const next   = params.get('next') ?? '';
   const setToken = useAuthStore(s => s.setToken);
 
   const [info, setInfo]       = useState<{ first_name: string; last_name: string; room_name: string } | null>(null);
@@ -122,7 +123,7 @@ function ClaimInner() {
       setDone(true);
       setTimeout(() => {
         const user = useAuthStore.getState().user;
-        window.location.href = homeRouteForRole(user?.role);
+        window.location.href = next || homeRouteForRole(user?.role);
       }, 1800);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'No se pudo activar la cuenta.');

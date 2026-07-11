@@ -15,4 +15,7 @@ export class EditResidentDto {
 
   @IsOptional() @IsString()
   birthday?: string;
+
+  @IsOptional() @IsString()
+  photo_url?: string;
 }

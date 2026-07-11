@@ -108,7 +108,7 @@ export const residentsApi = {
 
   getTimeline: (residentId: string) => apiClient.get<AuditLogEntry[]>(`/residents/${residentId}/timeline`),
 
-  update: (residentId: string, dto: Partial<Pick<CreateResidentInput, 'first_name' | 'last_name' | 'phone' | 'email' | 'birthday'>>) =>
+  update: (residentId: string, dto: Partial<Pick<CreateResidentInput, 'first_name' | 'last_name' | 'phone' | 'email' | 'birthday'>> & { photo_url?: string | null }) =>
     apiClient.patch<Resident>(`/residents/${residentId}`, dto),
   deactivate: (residentId: string, reason?: string) =>
     apiClient.patch<Resident>(`/residents/${residentId}/deactivate`, { reason }),

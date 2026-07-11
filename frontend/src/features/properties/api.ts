@@ -137,6 +137,7 @@ export interface CreatePropertyInput {
 
 export interface UpdatePropertyInput extends Partial<CreatePropertyInput> {
   status?: string;
+  photo_url?: string | null;
 }
 
 export interface CreateRoomInput {
@@ -151,6 +152,7 @@ export interface CreateRoomInput {
 
 export interface UpdateRoomInput extends Partial<Omit<CreateRoomInput, 'property_id'>> {
   status?: string;
+  photo_url?: string | null;
 }
 
 export const propertiesApi = {

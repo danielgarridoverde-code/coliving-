@@ -6,6 +6,7 @@ import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { EmailService } from '../../common/email/email.service';
+import { DocuSignService } from '../compliance/docusign.service';
 
 @Injectable()
 export class LeasingService {
@@ -14,6 +15,7 @@ export class LeasingService {
     private readonly tenant: TenantContext,
     private readonly bus: DomainEventBus,
     private readonly email: EmailService,
+    private readonly docusign: DocuSignService,
   ) {}
 
   async create(dto: CreateContractDto) {
@@ -63,6 +65,8 @@ export class LeasingService {
         [contractId],
       );
       const portalUrl = process.env.FRONTEND_URL ?? 'https://lolocoliving.com';
+      const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@lolocoliving.com';
+
       if (resRows[0]?.email) {
         const res = resRows[0];
         const name = [res.first_name, res.last_name].filter(Boolean).join(' ') || 'Residente';
@@ -98,6 +102,15 @@ export class LeasingService {
             portalUrl: signingUrl,
           }),
         }).catch(() => {/* non-blocking */});
+
+        // Create DocuSign envelope for digital signature (7-day expiry)
+        this.docusign.createSigningEnvelope(
+          contractId,
+          '', // contractPdfBase64 TODO: fetch from contract PDF storage
+          res.email,
+          name,
+          adminEmail,
+        ).catch(() => {/* non-blocking */});
       }
 
       await this.bus.publish(

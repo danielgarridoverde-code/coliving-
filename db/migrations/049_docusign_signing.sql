@@ -13,12 +13,12 @@ CREATE TABLE IF NOT EXISTS signing_envelopes (
   admin_signed_at TIMESTAMP,
   status VARCHAR(50) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'RESIDENT_SIGNED', 'COMPLETED', 'EXPIRED', 'DECLINED')),
   signed_pdf_url TEXT,
-  document_hash VARCHAR(64), -- SHA256 hash of signed PDF
-  created_by UUID REFERENCES users(id),
-  INDEX idx_signing_envelopes_contract (company_id, contract_id),
-  INDEX idx_signing_envelopes_status (company_id, status, created_at DESC),
-  INDEX idx_signing_envelopes_expires (expires_at) -- for cleanup cron jobs
+  document_hash VARCHAR(64)
 );
+
+CREATE INDEX IF NOT EXISTS idx_signing_envelopes_contract ON signing_envelopes(company_id, contract_id);
+CREATE INDEX IF NOT EXISTS idx_signing_envelopes_status ON signing_envelopes(company_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_signing_envelopes_expires ON signing_envelopes(expires_at);
 
 -- Audit log for signature events
 CREATE TABLE IF NOT EXISTS signature_events (
@@ -28,10 +28,11 @@ CREATE TABLE IF NOT EXISTS signature_events (
   event_type VARCHAR(50) NOT NULL CHECK (event_type IN ('CREATED', 'RESIDENT_SIGNED', 'ADMIN_SIGNED', 'EXPIRED', 'DECLINED', 'VERIFICATION_PASSED')),
   event_data JSONB,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  created_by UUID REFERENCES users(id),
-  INDEX idx_signature_events_envelope (envelope_id, created_at DESC),
-  INDEX idx_signature_events_type (company_id, event_type, created_at DESC)
+  created_by UUID REFERENCES users(id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_signature_events_envelope ON signature_events(envelope_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_signature_events_type ON signature_events(company_id, event_type, created_at DESC);
 
 -- Track signing attempts and failures for compliance
 CREATE TABLE IF NOT EXISTS signature_rejections (
@@ -41,10 +42,11 @@ CREATE TABLE IF NOT EXISTS signature_rejections (
   reason VARCHAR(255) NOT NULL,
   details JSONB,
   resident_email VARCHAR(255),
-  rejected_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  INDEX idx_signature_rejections_envelope (envelope_id),
-  INDEX idx_signature_rejections_date (company_id, rejected_at DESC)
+  rejected_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS idx_signature_rejections_envelope ON signature_rejections(envelope_id);
+CREATE INDEX IF NOT EXISTS idx_signature_rejections_date ON signature_rejections(company_id, rejected_at DESC);
 
 -- Grant permissions for leasing flow
 ALTER TABLE users ADD COLUMN IF NOT EXISTS can_manage_signatures BOOLEAN DEFAULT FALSE;

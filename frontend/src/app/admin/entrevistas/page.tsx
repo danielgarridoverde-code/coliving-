@@ -308,7 +308,7 @@ function DayPanel({ selectedDate, slots, roomId }: {
         <p style={{ fontSize: 10, fontWeight: 700, color: G4, textTransform: 'uppercase', letterSpacing: '.08em', margin: '0 0 10px' }}>
           Horarios — toca para agregar o eliminar
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))', gap: 7 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 7, width: '100%' }}>
           {TIMES.map(t => (
             <TimeCell key={t} time={t} slot={existingByTime[t]} adding={create.isPending} onAdd={handleAdd} />
           ))}

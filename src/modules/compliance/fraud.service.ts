@@ -63,29 +63,49 @@ export class FraudService {
     phone: string,
     companyId?: string,
   ): Promise<FraudCheckResult> {
-    return this.db.withTenantReadClient(async (client: any) => {
-      // Use provided companyId or fall back to TenantContext
-      const actualCompanyId = companyId ?? this.tenant.companyId;
+    // Use provided companyId or fall back to TenantContext
+    const actualCompanyId = companyId ?? this.tenant.companyId;
 
-      // Find prospects with same email OR phone in last 180 days
-      const { rows } = await client.query(
-        `SELECT DISTINCT
-                p.id as prospect_id,
-                p.email,
-                p.phone,
-                MAX(p.created_at) as last_application_date,
-                MAX(p.status) as last_status,
-                ARRAY_AGG(DISTINCT CASE
-                  WHEN p.email = $1 THEN 'EMAIL'
-                  WHEN p.phone = $2 THEN 'PHONE'
-                END) as matching_fields
-         FROM prospects p
-         WHERE p.company_id = $3
-           AND (p.email = $1 OR p.phone = $2)
-           AND p.created_at >= NOW() - INTERVAL '180 days'
-         GROUP BY p.id, p.email, p.phone`,
-        [email, phone, actualCompanyId],
-      );
+    // Use withSystemClient if companyId is provided (public endpoint)
+    // Otherwise use withTenantReadClient (authenticated endpoint)
+    if (companyId) {
+      return this.db.withSystemClient(async (client: any) => {
+        return this.runDuplicateQuery(client, email, phone, actualCompanyId);
+      });
+    } else {
+      return this.db.withTenantReadClient(async (client: any) => {
+        return this.runDuplicateQuery(client, email, phone, actualCompanyId);
+      });
+    }
+  }
+
+  /**
+   * Execute the duplicate detection query
+   */
+  private async runDuplicateQuery(
+    client: any,
+    email: string,
+    phone: string,
+    companyId: string,
+  ): Promise<FraudCheckResult> {
+    const { rows } = await client.query(
+      `SELECT DISTINCT
+              p.id as prospect_id,
+              p.email,
+              p.phone,
+              MAX(p.created_at) as last_application_date,
+              MAX(p.status) as last_status,
+              ARRAY_AGG(DISTINCT CASE
+                WHEN p.email = $1 THEN 'EMAIL'
+                WHEN p.phone = $2 THEN 'PHONE'
+              END) as matching_fields
+       FROM prospects p
+       WHERE p.company_id = $3
+         AND (p.email = $1 OR p.phone = $2)
+         AND p.created_at >= NOW() - INTERVAL '180 days'
+       GROUP BY p.id, p.email, p.phone`,
+      [email, phone, companyId],
+    );
 
       if (rows.length === 0) {
         return { passed: true };
@@ -119,20 +139,19 @@ export class FraudService {
         checkType = 'DUPLICATE_PHONE';
       }
 
-      return {
-        passed: false,
-        reason: checkType,
-        checkType,
-        severity,
-        duplicates,
-        details: {
-          matching_fields: duplicates[0].matching_fields,
-          days_since_previous: Math.floor(
-            (Date.now() - new Date(duplicates[0].last_application_date).getTime()) / (1000 * 60 * 60 * 24)
-          ),
-        },
-      };
-    });
+    return {
+      passed: false,
+      reason: checkType,
+      checkType,
+      severity,
+      duplicates,
+      details: {
+        matching_fields: duplicates[0].matching_fields,
+        days_since_previous: Math.floor(
+          (Date.now() - new Date(duplicates[0].last_application_date).getTime()) / (1000 * 60 * 60 * 24)
+        ),
+      },
+    };
   }
 
   /**

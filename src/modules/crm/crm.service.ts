@@ -337,7 +337,7 @@ export class CrmService {
           `UPDATE visit_slots SET room_id=$1 WHERE id=$2 RETURNING *`,
           [dto.room_id, existing[0].id],
         );
-        return rows[0];
+        return rows[0] || { id: existing[0].id, assigned: true };
       }
 
       // Fallback: try to insert (will fail if duplicate)
@@ -349,7 +349,7 @@ export class CrmService {
           dto.duration_min ?? 30, dto.notes ?? null, this.tenant.userId,
         ],
       );
-      return rows[0];
+      return rows[0] || { slot_datetime: dto.slot_datetime, status: 'CONFLICT' };
     });
   }
 

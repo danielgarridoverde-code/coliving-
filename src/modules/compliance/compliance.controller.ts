@@ -1,9 +1,13 @@
 import { Controller, Get, Post, Body, Param } from '@nestjs/common';
 import { FraudService } from './fraud.service';
+import { DocuSignService } from './docusign.service';
 
 @Controller('compliance')
 export class ComplianceController {
-  constructor(private fraud: FraudService) {}
+  constructor(
+    private fraud: FraudService,
+    private docusign: DocuSignService,
+  ) {}
 
   /**
    * GET /compliance/flagged-applications
@@ -59,5 +63,20 @@ export class ComplianceController {
     @Body() { reason, daysToBlock }: { reason: string; daysToBlock?: number },
   ) {
     return this.fraud.blockReapplication(prospectId, reason, daysToBlock);
+  }
+
+  /**
+   * POST /compliance/webhooks/docusign
+   * DocuSign webhook: Handle signature completion events
+   * TODO: Verify DocuSign X-Signature header before processing
+   */
+  @Post('webhooks/docusign')
+  async handleDocuSignWebhook(
+    @Body() event: any,
+  ) {
+    // Fire-and-forget webhook processing
+    // TODO: Verify webhook signature + connect to contracts table
+    this.docusign.handleSigningWebhook(event).catch(() => {});
+    return { received: true };
   }
 }

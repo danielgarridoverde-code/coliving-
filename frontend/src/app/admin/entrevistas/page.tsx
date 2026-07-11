@@ -239,9 +239,10 @@ function DayPanel({ selectedDate, slots, roomId }: {
 
   const handleAdd = (time: string) => {
     if (!selectedDate) return;
-    // Create datetime in UTC to avoid timezone offset issues
+    // Use local time (no Z suffix) to preserve user's selected time
+    const dt = new Date(`${selectedDate}T${time}:00`);
     create.mutate({
-      slot_datetime: new Date(`${selectedDate}T${time}:00Z`).toISOString(),
+      slot_datetime: dt.toISOString(),
       duration_min: 40,
       room_id: roomId,
     });

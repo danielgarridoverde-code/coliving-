@@ -39,8 +39,9 @@ export class FraudService {
       // 1. Check for duplicates (same email/phone in last 180 days)
       const duplicateCheck = await this.checkDuplicates(email, phone, companyId);
       if (!duplicateCheck.passed) {
-        // Log fraud check (fire-and-forget)
-        this.logFraudCheck(prospectId, duplicateCheck.checkType || 'DUPLICATE', 'FAIL', duplicateCheck.severity || 'HIGH', duplicateCheck.details).catch(() => {});
+        // Log fraud check (fire-and-forget). Pass companyId so the public
+        // /apply endpoint (no tenant context) still logs correctly.
+        this.logFraudCheck(prospectId, duplicateCheck.checkType || 'DUPLICATE', 'FAIL', duplicateCheck.severity || 'HIGH', duplicateCheck.details, companyId).catch(() => {});
         return duplicateCheck;
       }
 
@@ -256,23 +257,28 @@ export class FraudService {
     result: 'PASS' | 'FAIL' | 'MANUAL_REVIEW',
     severity: 'LOW' | 'MEDIUM' | 'HIGH',
     details: any,
+    companyId?: string,
   ): Promise<void> {
+    // On the public /apply endpoint there is no tenant context, so companyId
+    // must be passed in and we must use the system client (BYPASSRLS).
+    const actualCompanyId = companyId ?? this.tenant.companyId;
+    if (!actualCompanyId) {
+      console.error('Failed to log fraud check: no company_id available');
+      return;
+    }
+    const insert = (client: any) =>
+      client.query(
+        `INSERT INTO fraud_checks (
+          company_id, prospect_id, check_type, result, severity, details, checked_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
+        [actualCompanyId, prospectId, checkType, result, severity, JSON.stringify(details)],
+      );
     try {
-      await this.db.withTenantClient(async (client) => {
-        await client.query(
-          `INSERT INTO fraud_checks (
-            company_id, prospect_id, check_type, result, severity, details, checked_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, NOW())`,
-          [
-            this.tenant.companyId,
-            prospectId,
-            checkType,
-            result,
-            severity,
-            JSON.stringify(details),
-          ],
-        );
-      });
+      if (companyId) {
+        await this.db.withSystemClient(insert);
+      } else {
+        await this.db.withTenantClient(insert);
+      }
     } catch (error) {
       console.error('Failed to log fraud check:', error);
       // Don't throw - logging errors shouldn't break the main flow

@@ -94,19 +94,26 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
   </div>
 </div>`;
 
+  const adminTo = process.env.ADMIN_EMAIL ?? 'daniel.garrido.verde@gmail.com';
   try {
-    await fetch('https://api.resend.com/emails', {
+    const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: process.env.EMAIL_FROM ?? 'LoLô Co-Living <info@lolocoliving.com>',
-        to: [process.env.ADMIN_EMAIL ?? 'daniel.garrido.verde@gmail.com'],
+        to: [adminTo],
         subject: `Nueva aplicación: ${prospect.first_name} ${prospect.last_name} — Score ${scored.score}/100`,
         html,
       }),
     });
-  } catch {
+    if (resp.ok) {
+      console.log(`[admin-email] sent to ${adminTo} — score ${scored.score}`);
+    } else {
+      console.error(`[admin-email] Resend rejected (HTTP ${resp.status}): ${await resp.text()}`);
+    }
+  } catch (err) {
     // Non-blocking — email failure never breaks the application submission
+    console.error(`[admin-email] send failed: ${(err as Error).message}`);
   }
 }
 
@@ -122,19 +129,25 @@ async function sendAdminSms(prospect: Record<string, unknown>, scored: ScoreResu
     ? `Descartado (${scored.discard_reason})`
     : scored.qualified ? 'CALIFICADO' : 'Lista de espera';
 
-  const body = `LoLô Co-Living: Nueva aplicación de ${prospect.first_name} ${prospect.last_name}. Score: ${scored.score}/100 (${statusLabel}). Revisa el CRM en lolocoliving.com/admin-V1F.html`;
+  const body = `LoLô Co-Living: Nueva aplicación de ${prospect.first_name} ${prospect.last_name}. Score: ${scored.score}/100 (${statusLabel}). Revisa el CRM en lolocoliving.com/admin/prospects`;
 
   try {
     const auth = Buffer.from(`${sid}:${token}`).toString('base64');
-    await Promise.all(recipients.map(to =>
-      fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+    await Promise.all(recipients.map(async to => {
+      const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
         method: 'POST',
         headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ From: from, To: to, Body: body }),
-      })
-    ));
-  } catch {
+      });
+      if (resp.ok) {
+        console.log(`[admin-sms] queued to ${to} — score ${scored.score}`);
+      } else {
+        console.error(`[admin-sms] Twilio rejected ${to} (HTTP ${resp.status}): ${await resp.text()}`);
+      }
+    }));
+  } catch (err) {
     // Non-blocking
+    console.error(`[admin-sms] send failed: ${(err as Error).message}`);
   }
 }
 

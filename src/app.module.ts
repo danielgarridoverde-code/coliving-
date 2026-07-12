@@ -91,6 +91,7 @@ export class AppModule implements NestModule {
         { path: 'api/v1/company/default', method: RequestMethod.GET },
         { path: 'api/v1/visit-slots/public', method: RequestMethod.GET },
         { path: 'api/v1/visit-slots/:slotId/confirm', method: RequestMethod.POST },
+        { path: 'api/v1/visit-bookings/cancel', method: RequestMethod.GET },
       )
       .forRoutes('api/v1');
   }

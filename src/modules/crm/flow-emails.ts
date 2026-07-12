@@ -57,9 +57,10 @@ export function slotListHtml(slots: FlowSlot[]): string {
 /** Send via Resend. Silently no-ops when RESEND_API_KEY is not configured. */
 export async function sendFlowEmail(to: string, subject: string, html: string): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || !to) return;
+  if (!apiKey) { console.error(`[flow-email] skipped "${subject}" — RESEND_API_KEY not set`); return; }
+  if (!to)     { console.error(`[flow-email] skipped "${subject}" — no recipient`); return; }
   try {
-    await fetch('https://api.resend.com/emails', {
+    const resp = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -69,7 +70,14 @@ export async function sendFlowEmail(to: string, subject: string, html: string): 
         html,
       }),
     });
-  } catch { /* non-blocking */ }
+    if (resp.ok) {
+      console.log(`[flow-email] sent to ${to} — "${subject}"`);
+    } else {
+      console.error(`[flow-email] Resend rejected ${to} "${subject}" (HTTP ${resp.status}): ${await resp.text()}`);
+    }
+  } catch (err) {
+    console.error(`[flow-email] send failed to ${to} "${subject}": ${(err as Error).message}`);
+  }
 }
 
 export async function sendAdminFlowEmail(subject: string, html: string): Promise<void> {

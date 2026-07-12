@@ -25,6 +25,29 @@ export class FraudService {
     private tenant: TenantContext,
   ) {}
 
+  /** Normalize a phone to digits only for comparison (+1 615-983-1991 → 16159831991). */
+  private static digits(v: string): string {
+    return (v ?? '').replace(/\D/g, '');
+  }
+
+  /** True when the email or phone is in the FRAUD_TEST_WHITELIST env allowlist. */
+  static isWhitelisted(email: string, phone: string): boolean {
+    const raw = process.env.FRAUD_TEST_WHITELIST;
+    if (!raw) return false;
+    const entries = raw.split(',').map(s => s.trim()).filter(Boolean);
+    const emailLc = (email ?? '').trim().toLowerCase();
+    const phoneDigits = FraudService.digits(phone);
+    for (const e of entries) {
+      if (e.includes('@')) {
+        if (e.toLowerCase() === emailLc) return true;
+      } else {
+        const d = FraudService.digits(e);
+        if (d && phoneDigits && (d === phoneDigits || phoneDigits.endsWith(d) || d.endsWith(phoneDigits))) return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Check if prospect is attempting to reapply too soon or with fraudulent data
    */
@@ -36,6 +59,13 @@ export class FraudService {
     companyId?: string,
   ): Promise<FraudCheckResult> {
     try {
+      // 0. Test whitelist — designated test email/phone always bypass fraud
+      // so the team can exercise the full apply flow. Configured via the
+      // FRAUD_TEST_WHITELIST env var (comma-separated emails and/or phones).
+      if (FraudService.isWhitelisted(email, phone)) {
+        return { passed: true };
+      }
+
       // 1. Check for duplicates (same email/phone in last 180 days)
       const duplicateCheck = await this.checkDuplicates(email, phone, companyId);
       if (!duplicateCheck.passed) {

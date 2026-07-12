@@ -36,6 +36,12 @@ export class CrmController {
     return this.crm.getCrmSummary();
   }
 
+  /** Hard-delete all test prospects (FRAUD_TEST_WHITELIST email/phone). Irreversible. */
+  @Delete('prospects/test-data/purge')
+  purgeTestData() {
+    return this.crm.purgeTestProspects();
+  }
+
   @Get('prospects/:id')
   findOne(@Param('id') id: string) {
     return this.crm.findProspect(id);

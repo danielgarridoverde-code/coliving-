@@ -589,6 +589,42 @@ export class CrmService {
   // CRM summary for admin dashboard
   // ---------------------------------------------------------------------
 
+  /**
+   * Hard-delete test prospects (those matching FRAUD_TEST_WHITELIST email/phone)
+   * for this company, including all child rows. Irreversible — used by the
+   * admin "borrar datos de prueba" button. Real (non-test) prospects untouched.
+   */
+  async purgeTestProspects() {
+    const raw = process.env.FRAUD_TEST_WHITELIST ?? '';
+    const entries = raw.split(',').map(s => s.trim()).filter(Boolean);
+    if (entries.length === 0) return { deleted: 0, reason: 'FRAUD_TEST_WHITELIST not set' };
+
+    const emails = entries.filter(e => e.includes('@')).map(e => e.toLowerCase());
+    const phoneDigits = entries.filter(e => !e.includes('@')).map(e => e.replace(/\D/g, '')).filter(Boolean);
+
+    return this.db.withTenantClient(async (client) => {
+      // Match by email (case-insensitive) or by phone digits (suffix match)
+      const { rows: targets } = await client.query(
+        `SELECT id FROM prospects
+          WHERE company_id = $1
+            AND ( LOWER(email) = ANY($2::text[])
+                  OR ( $3::text[] <> '{}' AND regexp_replace(COALESCE(phone,''), '\\D', '', 'g') = ANY($3::text[]) ) )`,
+        [this.tenant.companyId, emails, phoneDigits],
+      );
+      const ids = targets.map((t: { id: string }) => t.id);
+      if (ids.length === 0) return { deleted: 0 };
+
+      // Delete child rows first (no ON DELETE CASCADE on these FKs)
+      await client.query(`DELETE FROM slot_bookings   WHERE prospect_id = ANY($1::uuid[])`, [ids]);
+      await client.query(`DELETE FROM prospect_visits WHERE prospect_id = ANY($1::uuid[])`, [ids]);
+      await client.query(`DELETE FROM referrals       WHERE prospect_id = ANY($1::uuid[])`, [ids]);
+      await client.query(`DELETE FROM waitlist         WHERE prospect_id = ANY($1::uuid[])`, [ids]);
+      // fraud_checks / fraud_* cascade automatically (ON DELETE CASCADE)
+      const { rowCount } = await client.query(`DELETE FROM prospects WHERE id = ANY($1::uuid[])`, [ids]);
+      return { deleted: rowCount ?? 0 };
+    });
+  }
+
   async getCrmSummary() {
     return this.db.withTenantReadClient(async (client) => {
       const { rows } = await client.query(

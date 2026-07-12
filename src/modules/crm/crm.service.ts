@@ -439,6 +439,52 @@ export class CrmService {
   }
 
   /**
+   * Admin cancels the confirmed booking on a slot: frees the slot (trigger
+   * recounts), returns the prospect to NEW, and emails them the remaining
+   * slots so they can rebook. Used by the "Cancelar visita" button.
+   */
+  async adminCancelBooking(slotId: string) {
+    const result = await this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE slot_bookings sb SET status='CANCELLED', cancelled_at=now()
+           FROM visit_slots s
+          WHERE sb.slot_id=$1 AND s.id=sb.slot_id AND s.company_id=$2
+            AND sb.status='CONFIRMED'
+         RETURNING sb.prospect_id, s.slot_datetime`,
+        [slotId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('No confirmed booking on this slot');
+      const prospectId = rows[0].prospect_id;
+
+      const { rows: pRows } = await client.query(
+        `UPDATE prospects SET status='NEW' WHERE id=$1
+         RETURNING id, first_name, last_name, email`,
+        [prospectId],
+      );
+      const prospect = pRows[0];
+
+      const { rows: slots } = await client.query(
+        `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+           FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+          ORDER BY s.slot_datetime ASC LIMIT 5`,
+        [this.tenant.companyId],
+      );
+      return { prospect, slots };
+    });
+
+    if (result.prospect.email) {
+      sendRebookEmail(result.prospect.email, result.prospect.first_name, result.slots, 'CANCELLED').catch(() => {});
+    }
+    return {
+      cancelled: true,
+      prospect_id: result.prospect.id,
+      prospect_name: `${result.prospect.first_name} ${result.prospect.last_name}`,
+      rebook_email_sent: !!result.prospect.email,
+    };
+  }
+
+  /**
    * Admin marks a booking as NO_SHOW. The sync trigger frees the slot.
    * 1st no-show → rebook email with available slots (una oportunidad más).
    * 2nd no-show → prospect moves to WAITLIST, no more automatic offers.

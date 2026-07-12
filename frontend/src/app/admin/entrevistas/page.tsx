@@ -4,9 +4,11 @@ import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import {
   Plus, Trash2, Clock, ChevronLeft, ChevronRight, ExternalLink, X, Loader2,
+  Mail, Phone, Building2, Briefcase, DollarSign, Calendar, Car, AlertTriangle, ExternalLink as LinkIcon,
 } from 'lucide-react';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
-import { useVisitSlots, useCreateSlot, useDeleteSlot, useClearAvailableSlots } from '@/features/entrevistas/hooks';
+import { useVisitSlots, useCreateSlot, useDeleteSlot, useClearAvailableSlots, useCancelBooking } from '@/features/entrevistas/hooks';
+import { useProspect } from '@/features/prospects/hooks';
 import { useAllRooms, useProperties } from '@/features/properties/hooks';
 import { formatMoney } from '@/lib/utils';
 import type { VisitSlot } from '@/features/entrevistas/api';
@@ -43,13 +45,163 @@ function roomColor(name: string) {
   return ROOM_COLORS[idx];
 }
 
-function toDateKey(iso: string) { return iso.slice(0, 10); }
+// ── Timezone de la propiedad (Smyrna, TN = Central) ─────────────────────────
+// Todo el sistema de visitas trabaja en esta zona, sin importar dónde esté el
+// navegador del admin, para que lo que se agenda coincida con el email y con la
+// hora real en la propiedad donde el aplicante visita.
+const PROPERTY_TZ = 'America/Chicago';
+
+function tzParts(date: Date): Record<string, string> {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: PROPERTY_TZ, hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  }).formatToParts(date).reduce((a, x) => { a[x.type] = x.value; return a; }, {} as Record<string, string>);
+}
+
+/** Wall-clock time in the property TZ ('YYYY-MM-DD','HH:MM') → UTC ISO string. */
+function wallClockToISO(dateStr: string, timeStr: string): string {
+  const guess = new Date(`${dateStr}T${timeStr}:00Z`);
+  const p = tzParts(guess);
+  const asProp = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  const offset = asProp - guess.getTime();
+  return new Date(guess.getTime() - offset).toISOString();
+}
+
+/** 'HH:MM' of a slot in the property TZ. */
+function slotHHMM(iso: string): string {
+  const p = tzParts(new Date(iso));
+  return `${p.hour}:${p.minute}`;
+}
+
+function toDateKey(iso: string) {
+  const p = tzParts(new Date(iso));
+  return `${p.year}-${p.month}-${p.day}`;
+}
 
 function fmtHHMM(hhmm: string) {
   const h  = parseInt(hhmm);
   const m  = hhmm.slice(3);
   const ap = h >= 12 ? 'PM' : 'AM';
   return `${h % 12 || 12}:${m} ${ap}`;
+}
+
+/** Full property-TZ date + time label for a slot, e.g. "Lunes 13 jul · 9:00 AM". */
+function slotFullLabel(iso: string) {
+  const d = new Date(iso);
+  const day  = new Intl.DateTimeFormat('es-MX', { timeZone: PROPERTY_TZ, weekday: 'long', day: 'numeric', month: 'short' }).format(d);
+  const time = new Intl.DateTimeFormat('es-MX', { timeZone: PROPERTY_TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
+  return `${day.charAt(0).toUpperCase() + day.slice(1)} · ${time}`;
+}
+
+// ── Booked visit detail modal (person's ficha + cancel) ─────────────────────
+function BookedVisitModal({ slot, onClose }: { slot: VisitSlot; onClose: () => void }) {
+  const { data: p, isLoading } = useProspect(slot.prospect_id ?? '');
+  const cancel = useCancelBooking();
+  const [confirm, setConfirm] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+
+  const fullName = [slot.prospect_first_name, slot.prospect_last_name].filter(Boolean).join(' ') || 'Aplicante';
+  const money = (v?: string | number | null) => (v == null || v === '' ? null : formatMoney(Number(v)));
+
+  const Row = ({ icon, label, value }: { icon: React.ReactNode; label: string; value?: string | null }) =>
+    value ? (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: `1px solid ${BORDER}` }}>
+        <span style={{ color: G4, display: 'flex' }}>{icon}</span>
+        <span style={{ fontSize: 12.5, color: G3, minWidth: 108 }}>{label}</span>
+        <span style={{ fontSize: 13, color: N, fontWeight: 500, marginLeft: 'auto', textAlign: 'right' }}>{value}</span>
+      </div>
+    ) : null;
+
+  return (
+    <div
+      onClick={onClose}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        style={{ background: '#fff', borderRadius: 20, width: '100%', maxWidth: 440, maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 12px 48px rgba(0,0,0,.22)' }}
+      >
+        {/* Header */}
+        <div style={{ padding: '20px 22px 14px', borderBottom: `1px solid ${BORDER}`, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <div>
+            <p style={{ fontSize: 18, fontWeight: 700, color: N, margin: 0, letterSpacing: '-.3px' }}>{fullName}</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 5 }}>
+              <Clock size={12} color={G} strokeWidth={2} />
+              <span style={{ fontSize: 12.5, color: G, fontWeight: 600 }}>{slotFullLabel(slot.slot_datetime)}</span>
+              {slot.room_name && <span style={{ fontSize: 12, color: G3 }}>· {slot.room_name}</span>}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {slot.prospect_score != null && (
+              <span style={{ fontSize: 13, fontWeight: 800, color: G, background: GBG, borderRadius: 8, padding: '4px 10px' }}>{slot.prospect_score}</span>
+            )}
+            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: G4, display: 'flex' }}><X size={20} /></button>
+          </div>
+        </div>
+
+        {/* Ficha */}
+        <div style={{ padding: '8px 22px 4px' }}>
+          {isLoading && <div style={{ padding: '20px 0' }}><ListSkeleton rows={4} /></div>}
+          <Row icon={<Mail size={14} strokeWidth={1.75} />}      label="Email"        value={p?.email} />
+          <Row icon={<Phone size={14} strokeWidth={1.75} />}     label="Teléfono"     value={p?.phone} />
+          <Row icon={<Briefcase size={14} strokeWidth={1.75} />} label="Empleador"    value={p?.employer} />
+          <Row icon={<Briefcase size={14} strokeWidth={1.75} />} label="Puesto"       value={p?.job_title} />
+          <Row icon={<DollarSign size={14} strokeWidth={1.75} />} label="Ingreso/mes" value={money(p?.monthly_income)} />
+          <Row icon={<Calendar size={14} strokeWidth={1.75} />}  label="Mudanza dese." value={p?.desired_move_in} />
+          <Row icon={<Clock size={14} strokeWidth={1.75} />}     label="Estadía"      value={p?.stay_duration_months ? `${p.stay_duration_months} meses` : null} />
+          <Row icon={<Car size={14} strokeWidth={1.75} />}       label="Vehículo"     value={[p?.vehicle, p?.plate].filter(Boolean).join(' · ') || null} />
+          <Row icon={<Building2 size={14} strokeWidth={1.75} />} label="Dirección"    value={p?.address} />
+          <Row icon={<AlertTriangle size={14} strokeWidth={1.75} />} label="Mascotas/Fuma" value={p ? `${p.pets ? 'Mascotas' : 'Sin mascotas'} · ${p.smoker ? 'Fuma' : 'No fuma'}` : null} />
+        </div>
+
+        {/* Actions */}
+        <div style={{ padding: '14px 22px 20px', borderTop: `1px solid ${BORDER}`, marginTop: 8 }}>
+          {done ? (
+            <p style={{ fontSize: 13, color: G, fontWeight: 600, textAlign: 'center', margin: 0 }}>{done}</p>
+          ) : !confirm ? (
+            <div style={{ display: 'flex', gap: 10 }}>
+              {slot.prospect_id && (
+                <Link href={`/admin/prospects/${slot.prospect_id}`} style={{ flex: 1, textDecoration: 'none' }}>
+                  <div style={{ height: 42, borderRadius: 12, border: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13.5, fontWeight: 600, color: T }}>
+                    <LinkIcon size={14} strokeWidth={2} /> Ver perfil
+                  </div>
+                </Link>
+              )}
+              <button
+                onClick={() => setConfirm(true)}
+                style={{ flex: 1, height: 42, borderRadius: 12, border: 'none', background: 'rgba(255,59,48,.1)', color: '#FF3B30', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              >
+                <Trash2 size={14} strokeWidth={2} /> Cancelar visita
+              </button>
+            </div>
+          ) : (
+            <div>
+              <p style={{ fontSize: 12.5, color: G3, margin: '0 0 12px', lineHeight: 1.5 }}>
+                Se liberará el horario y se le enviará un email a <b style={{ color: N }}>{fullName.split(' ')[0]}</b> con los horarios disponibles para reagendar. ¿Confirmas?
+              </p>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button onClick={() => setConfirm(false)} disabled={cancel.isPending}
+                  style={{ flex: 1, height: 42, borderRadius: 12, border: `1px solid ${BORDER}`, background: '#fff', color: G3, fontSize: 13.5, fontWeight: 600, cursor: 'pointer' }}>
+                  No
+                </button>
+                <button
+                  disabled={cancel.isPending}
+                  onClick={() => cancel.mutate(slot.id, {
+                    onSuccess: (r) => setDone(`✓ Visita cancelada.${r.rebook_email_sent ? ' Email de reagenda enviado.' : ''}`),
+                    onError:   () => setDone('No se pudo cancelar. Intenta de nuevo.'),
+                  })}
+                  style={{ flex: 1, height: 42, borderRadius: 12, border: 'none', background: '#FF3B30', color: '#fff', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  {cancel.isPending ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : <Trash2 size={14} strokeWidth={2} />}
+                  Sí, cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ── iOS Toggle ────────────────────────────────────────────────────────────────
@@ -81,9 +233,9 @@ function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean
 
 // ── TimeButton ──────────────────────────────────────────────────────────────
 function TimeButton({
-  time, slot, roomId, adding, onAdd, onDelete,
+  time, slot, roomId, adding, onAdd, onDelete, onOpenBooked,
 }: {
-  time: string; slot?: VisitSlot; roomId: string; adding: boolean; onAdd: (time: string) => void; onDelete: (id: string) => void;
+  time: string; slot?: VisitSlot; roomId: string; adding: boolean; onAdd: (time: string) => void; onDelete: (id: string) => void; onOpenBooked: (slot: VisitSlot) => void;
 }) {
   const label = fmtHHMM(time);
   const isUnselected = !slot;
@@ -96,11 +248,12 @@ function TimeButton({
     <button
       disabled={adding}
       onClick={() => {
-        if (isUnselected || isAvailableGlobal || isCancelled) {
-          // Click to add
+        if (isBooked && slot) {
+          // Reservado → abrir ficha de la persona (ver info + cancelar visita)
+          onOpenBooked(slot);
+        } else if (isUnselected || isAvailableGlobal || isCancelled) {
           onAdd(time);
-        } else if ((isSelected || isBooked) && slot?.id) {
-          // Click to remove
+        } else if (isSelected && slot?.id) {
           onDelete(slot.id);
         }
       }}
@@ -123,7 +276,7 @@ function TimeButton({
         const el = e.currentTarget as HTMLElement;
         el.style.background = isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff';
       }}
-      title={isUnselected ? `Agregar ${label}` : isSelected ? `Eliminar ${label}` : isBooked ? `Eliminar ${label} (reservado)` : `${label}`}
+      title={isUnselected ? `Agregar ${label}` : isSelected ? `Eliminar ${label}` : isBooked ? `Ver visita de ${slot?.prospect_first_name ?? 'aplicante'} (${label})` : `${label}`}
     >
       {isUnselected ? (
         <>
@@ -236,13 +389,14 @@ function DayPanel({ selectedDate, slots, roomId }: {
 }) {
   const create = useCreateSlot();
   const del = useDeleteSlot();
+  const [bookedSlot, setBookedSlot] = useState<VisitSlot | null>(null);
 
   const handleAdd = (time: string) => {
     if (!selectedDate) return;
-    // Use local time (no Z suffix) to preserve user's selected time
-    const dt = new Date(`${selectedDate}T${time}:00`);
+    // Interpret the picked wall-clock time as property-local (Central), so it
+    // matches the email and the real time at the property.
     create.mutate({
-      slot_datetime: dt.toISOString(),
+      slot_datetime: wallClockToISO(selectedDate, time),
       duration_min: 40,
       room_id: roomId,
     });
@@ -262,10 +416,7 @@ function DayPanel({ selectedDate, slots, roomId }: {
 
   const existingByTime: Record<string, VisitSlot> = {};
   for (const s of slots) {
-    const slotDate = new Date(s.slot_datetime);
-    const hh = String(slotDate.getHours()).padStart(2, '0');
-    const mm = String(slotDate.getMinutes()).padStart(2, '0');
-    existingByTime[`${hh}:${mm}`] = s;
+    existingByTime[slotHHMM(s.slot_datetime)] = s;
   }
 
   const available  = slots.filter(s => s.status === 'AVAILABLE').length;
@@ -294,7 +445,7 @@ function DayPanel({ selectedDate, slots, roomId }: {
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5, width: '100%' }}>
           {TIMES.map(t => (
-            <TimeButton key={t} time={t} slot={existingByTime[t]} roomId={roomId} adding={create.isPending || del.isPending} onAdd={handleAdd} onDelete={(id) => del.mutate(id)} />
+            <TimeButton key={t} time={t} slot={existingByTime[t]} roomId={roomId} adding={create.isPending || del.isPending} onAdd={handleAdd} onDelete={(id) => del.mutate(id)} onOpenBooked={setBookedSlot} />
           ))}
         </div>
         {(create.isError || del.isError) && (
@@ -305,6 +456,7 @@ function DayPanel({ selectedDate, slots, roomId }: {
           </div>
         )}
       </div>
+      {bookedSlot && <BookedVisitModal slot={bookedSlot} onClose={() => setBookedSlot(null)} />}
     </div>
   );
 }

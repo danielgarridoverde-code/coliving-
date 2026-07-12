@@ -104,6 +104,12 @@ export class CrmController {
     return this.crm.markNoShow(id);
   }
 
+  /** Admin cancels the confirmed visit on a slot → frees slot + emails rebook options */
+  @Patch('visit-slots/:slotId/cancel-booking')
+  cancelBooking(@Param('slotId') slotId: string) {
+    return this.crm.adminCancelBooking(slotId);
+  }
+
   /** Room freed → recontact top-scored qualified WAITLIST prospects with slots */
   @Post('waitlist/recontact')
   recontactWaitlist(@Body('limit') limit?: number) {

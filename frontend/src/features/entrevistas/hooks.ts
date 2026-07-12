@@ -30,3 +30,14 @@ export function useClearAvailableSlots() {
     onSuccess: () => qc.invalidateQueries({ queryKey: SLOTS_KEY }),
   });
 }
+
+export function useCancelBooking() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (slotId: string) => entrevistasApi.cancelBooking(slotId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: SLOTS_KEY });
+      qc.invalidateQueries({ queryKey: ['prospects'] });
+    },
+  });
+}

@@ -27,4 +27,6 @@ export const entrevistasApi = {
   create: (input: CreateSlotInput) => apiClient.post<VisitSlot>('/visit-slots', input),
   delete: (id: string) => apiClient.delete<void>(`/visit-slots/${id}`),
   clearAvailable: () => apiClient.delete<{ cancelled: number }>('/visit-slots/available/all'),
+  cancelBooking: (slotId: string) =>
+    apiClient.patch<{ cancelled: boolean; prospect_name: string; rebook_email_sent: boolean }>(`/visit-slots/${slotId}/cancel-booking`, {}),
 };

@@ -70,8 +70,11 @@ export class CrmController {
   }
 
   @Post('visit-slots')
-  createSlot(@Body() dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
-    return this.crm.createSlot(dto);
+  async createSlot(@Body() dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
+    const slot = await this.crm.createSlot(dto);
+    // Caso A2 → recovery: avisa a calificados que esperaban horarios (dedupe 24h)
+    this.crm.notifyQualifiedOfNewSlots().catch(() => {});
+    return slot;
   }
 
   @Delete('visit-slots/available/all')
@@ -87,6 +90,18 @@ export class CrmController {
   @Post('visit-slots/:slotId/book/:prospectId')
   bookSlot(@Param('slotId') slotId: string, @Param('prospectId') prospectId: string) {
     return this.crm.bookSlot(slotId, prospectId);
+  }
+
+  /** Admin marks a confirmed booking as no-show. 1st → rebook email · 2nd → WAITLIST */
+  @Patch('visit-bookings/:id/no-show')
+  markNoShow(@Param('id') id: string) {
+    return this.crm.markNoShow(id);
+  }
+
+  /** Room freed → recontact top-scored qualified WAITLIST prospects with slots */
+  @Post('waitlist/recontact')
+  recontactWaitlist(@Body('limit') limit?: number) {
+    return this.crm.recontactWaitlist(limit ?? 10);
   }
 
   // ── Referrals / Waitlist ─────────────────────────────────────────────

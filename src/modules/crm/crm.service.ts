@@ -5,6 +5,12 @@ import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
 import { CreateProspectDto } from './dto/create-prospect.dto';
 import { ScheduleVisitDto, CompleteVisitDto } from './dto/schedule-visit.dto';
+import {
+  FlowSlot,
+  sendRebookEmail,
+  sendWaitlistRecontactEmail,
+  sendNewSlotsEmail,
+} from './flow-emails';
 
 const MIN_RENT = 760; // USD — minimum monthly rent at LoLô
 const QUALIFY_THRESHOLD = 65;
@@ -430,6 +436,153 @@ export class CrmService {
       );
       return rows[0];
     });
+  }
+
+  /**
+   * Admin marks a booking as NO_SHOW. The sync trigger frees the slot.
+   * 1st no-show → rebook email with available slots (una oportunidad más).
+   * 2nd no-show → prospect moves to WAITLIST, no more automatic offers.
+   */
+  async markNoShow(bookingId: string) {
+    const result = await this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE slot_bookings sb SET status='NO_SHOW', no_show_at=now()
+           FROM visit_slots s
+          WHERE sb.id=$1 AND s.id=sb.slot_id AND s.company_id=$2
+            AND sb.status='CONFIRMED'
+         RETURNING sb.prospect_id`,
+        [bookingId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Confirmed booking not found');
+      const prospectId = rows[0].prospect_id;
+
+      const { rows: pRows } = await client.query(
+        `UPDATE prospects SET no_show_count = no_show_count + 1
+          WHERE id=$1
+         RETURNING id, first_name, last_name, email, no_show_count`,
+        [prospectId],
+      );
+      const prospect = pRows[0];
+
+      let slots: FlowSlot[] = [];
+      if (prospect.no_show_count >= 2) {
+        // Segunda falta: a waitlist, decide el admin
+        await client.query(`UPDATE prospects SET status='WAITLIST' WHERE id=$1`, [prospectId]);
+      } else {
+        // Primera falta: vuelve a NEW y se le ofrecen horarios
+        await client.query(`UPDATE prospects SET status='NEW' WHERE id=$1`, [prospectId]);
+        const { rows: slotRows } = await client.query(
+          `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+             FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+            ORDER BY s.slot_datetime ASC LIMIT 5`,
+          [this.tenant.companyId],
+        );
+        slots = slotRows;
+      }
+      return { prospect, slots };
+    });
+
+    // Non-blocking: rebook email solo en la primera falta
+    if (result.prospect.no_show_count < 2 && result.prospect.email) {
+      sendRebookEmail(result.prospect.email, result.prospect.first_name, result.slots, 'NO_SHOW').catch(() => {});
+    }
+
+    return {
+      prospect_id: result.prospect.id,
+      no_show_count: result.prospect.no_show_count,
+      new_status: result.prospect.no_show_count >= 2 ? 'WAITLIST' : 'NEW',
+      rebook_email_sent: result.prospect.no_show_count < 2 && !!result.prospect.email,
+    };
+  }
+
+  /**
+   * Recontact waitlist when a room frees up: emails top-scored WAITLIST
+   * prospects (qualified, not contacted in the last 7 days) with current slots.
+   */
+  async recontactWaitlist(limit = 10) {
+    const { candidates, slots } = await this.db.withTenantClient(async (client) => {
+      const { rows: roomCount } = await client.query(
+        `SELECT COUNT(*)::int AS n FROM rooms r
+           JOIN properties p ON p.id = r.property_id
+          WHERE p.company_id=$1 AND r.status='AVAILABLE'`,
+        [this.tenant.companyId],
+      );
+      if ((roomCount[0]?.n ?? 0) === 0) return { candidates: [], slots: [] };
+
+      const { rows: candidates } = await client.query(
+        `SELECT id, first_name, last_name, email, score
+           FROM prospects
+          WHERE company_id=$1 AND status='WAITLIST' AND deleted_at IS NULL
+            AND score >= 65 AND email IS NOT NULL
+            AND (waitlist_notified_at IS NULL OR waitlist_notified_at < now() - interval '7 days')
+          ORDER BY score DESC, created_at ASC LIMIT $2`,
+        [this.tenant.companyId, limit],
+      );
+      if (!candidates.length) return { candidates: [], slots: [] };
+
+      const { rows: slots } = await client.query(
+        `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+           FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+          ORDER BY s.slot_datetime ASC LIMIT 5`,
+        [this.tenant.companyId],
+      );
+
+      await client.query(
+        `UPDATE prospects SET waitlist_notified_at=now(), status='NEW'
+          WHERE id = ANY($1::uuid[])`,
+        [candidates.map((c: { id: string }) => c.id)],
+      );
+      return { candidates, slots };
+    });
+
+    for (const c of candidates) {
+      sendWaitlistRecontactEmail(c.email, c.first_name, slots).catch(() => {});
+    }
+    return { notified: candidates.length, rooms_checked: true };
+  }
+
+  /**
+   * After the admin creates slots, notify qualified prospects who applied when
+   * no slots existed (case A2) — max once per 24h per prospect.
+   */
+  async notifyQualifiedOfNewSlots() {
+    const { candidates, slots } = await this.db.withTenantClient(async (client) => {
+      const { rows: slots } = await client.query(
+        `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+           FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+          ORDER BY s.slot_datetime ASC LIMIT 5`,
+        [this.tenant.companyId],
+      );
+      if (!slots.length) return { candidates: [], slots: [] };
+
+      const { rows: candidates } = await client.query(
+        `SELECT p.id, p.first_name, p.email
+           FROM prospects p
+          WHERE p.company_id=$1 AND p.status='NEW' AND p.deleted_at IS NULL
+            AND p.score >= 65 AND p.email IS NOT NULL
+            AND (p.waitlist_notified_at IS NULL OR p.waitlist_notified_at < now() - interval '24 hours')
+            AND NOT EXISTS (
+              SELECT 1 FROM slot_bookings sb
+               WHERE sb.prospect_id = p.id AND sb.status='CONFIRMED')
+          ORDER BY p.score DESC LIMIT 20`,
+        [this.tenant.companyId],
+      );
+      if (candidates.length) {
+        await client.query(
+          `UPDATE prospects SET waitlist_notified_at=now() WHERE id = ANY($1::uuid[])`,
+          [candidates.map((c: { id: string }) => c.id)],
+        );
+      }
+      return { candidates, slots };
+    });
+
+    for (const c of candidates) {
+      sendNewSlotsEmail(c.email, c.first_name, slots).catch(() => {});
+    }
+    return { notified: candidates.length };
   }
 
   // ---------------------------------------------------------------------

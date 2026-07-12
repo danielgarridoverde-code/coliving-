@@ -1,9 +1,20 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/auth/roles.decorator';
 import { SystemDatabaseService } from '../../common/database/system-database.service';
 import { ApplyProspectDto } from './dto/apply-prospect.dto';
 import { FraudService } from '../compliance/fraud.service';
+import {
+  sendAdminNoSlotsAlert,
+  sendRebookEmail,
+  sendAdminFlowEmail,
+  cancelResultPage,
+  wrapEmail,
+} from './flow-emails';
+
+/** Application flow scenario per the decision matrix. */
+type FlowScenario = 'A' | 'A2' | 'B' | 'C' | 'D';
 
 const MIN_RENT = 760;
 const QUALIFY_THRESHOLD = 65;
@@ -94,7 +105,7 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
         html,
       }),
     });
-  } catch (_) {
+  } catch {
     // Non-blocking — email failure never breaks the application submission
   }
 }
@@ -122,7 +133,7 @@ async function sendAdminSms(prospect: Record<string, unknown>, scored: ScoreResu
         body: new URLSearchParams({ From: from, To: to, Body: body }),
       })
     ));
-  } catch (_) {
+  } catch {
     // Non-blocking
   }
 }
@@ -148,6 +159,7 @@ async function sendApplicantEmail(
   prospect: Record<string, unknown>,
   scored: ScoreResult,
   availableSlots: VisitSlot[] = [],
+  scenario: FlowScenario = 'C',
 ): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || !prospect.email) return;
@@ -175,7 +187,8 @@ async function sendApplicantEmail(
   </div>
 </div>`;
 
-  if (scored.auto_discard) {
+  if (scenario === 'D' || scored.auto_discard) {
+    // ── CASO D: auto-reject (niños/mascotas/fumador/fraude) ─────────────
     subject = 'Tu solicitud en LoLô Co-Living';
     bodyHtml = WRAP(`
       <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;letter-spacing:-0.3px;">Hola ${prospect.first_name},</h2>
@@ -184,41 +197,54 @@ async function sendApplicantEmail(
       ${FOOTER}
     `);
 
-  } else if (scored.qualified) {
+  } else if (scenario === 'A' && availableSlots.length > 0) {
+    // ── CASO A: calificado + rooms + horarios ────────────────────────────
     subject = '¡Tu perfil encaja con LoLô! — Agenda tu visita';
-
-    let slotsSection: string;
-    if (availableSlots.length > 0) {
-      const slotRows = availableSlots.map(s => {
-        const label = formatSlotDate(s.slot_datetime);
-        const dur = s.duration_min ? ` · ${s.duration_min} min` : '';
-        const room = s.room_name ? ` · ${s.room_name}` : '';
-        const note = s.notes ? `<p style="font-size:12px;color:#AEAEB2;margin:2px 0 0;">${s.notes}</p>` : '';
-        return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);last-child:border-none;">
-          <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>${note}
-        </div>`;
-      }).join('');
-
-      slotsSection = `
-    <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para visitar el espacio. <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres</strong> y confirmaremos tu visita:</p>
-    <div style="border:1px solid rgba(0,0,0,0.08);border-radius:12px;overflow:hidden;margin:0 0 16px;">${slotRows}</div>
-    <p style="font-size:12px;color:#AEAEB2;margin:0 0 16px;">Si ningún horario te conviene, escríbenos y buscamos una alternativa.</p>`;
-    } else {
-      slotsSection = `
-    <div style="background:#F5F5F7;border-radius:12px;padding:16px 20px;margin:16px 0;border-left:4px solid #0071E3;">
-      <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0 0 4px;">Gracias por tu interés en LoLô Co-Living</p>
-      <p style="font-size:13px;color:#6E6E73;margin:0;line-height:1.6;">En este momento no tenemos habitaciones disponibles para visita. Hemos registrado tu perfil y te contactaremos en cuanto tengamos disponibilidad.</p>
-    </div>`;
-    }
+    const slotRows = availableSlots.map(s => {
+      const label = formatSlotDate(s.slot_datetime);
+      const dur = s.duration_min ? ` · ${s.duration_min} min` : '';
+      const room = s.room_name ? ` · ${s.room_name}` : '';
+      const note = s.notes ? `<p style="font-size:12px;color:#AEAEB2;margin:2px 0 0;">${s.notes}</p>` : '';
+      return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
+        <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>${note}
+      </div>`;
+    }).join('');
 
     bodyHtml = WRAP(`
       <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">¡Hola ${prospect.first_name}!</h2>
       <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 4px;">Tu perfil encaja con LoLô Co-Living. Nos gustaría mostrarte la propiedad en persona.</p>
-      ${slotsSection}
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para visitar el espacio. <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres</strong> y confirmaremos tu visita:</p>
+      <div style="border:1px solid rgba(0,0,0,0.08);border-radius:12px;overflow:hidden;margin:0 0 16px;">${slotRows}</div>
+      <p style="font-size:12px;color:#AEAEB2;margin:0 0 16px;">Si ningún horario te conviene, escríbenos y buscamos una alternativa.</p>
+      ${FOOTER}
+    `);
+
+  } else if (scenario === 'A2') {
+    // ── CASO A2: calificado + rooms, pero SIN horarios creados ───────────
+    subject = '¡Tu perfil encaja con LoLô! — Te contactamos para tu visita';
+    bodyHtml = WRAP(`
+      <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">¡Hola ${prospect.first_name}!</h2>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 12px;">Tu perfil encaja con LoLô Co-Living y tenemos disponibilidad. Estamos coordinando los horarios de visita y <strong style="color:#1D1D1F;">te escribiremos muy pronto</strong> para agendar la tuya.</p>
+      <div style="background:#E8F8EC;border-radius:10px;padding:14px 20px;border:1.5px solid rgba(52,199,89,0.2);text-align:center;">
+        <p style="margin:0;font-size:14px;font-weight:600;color:#1A7A35;">✓ Perfil aprobado — visita en coordinación</p>
+      </div>
+      ${FOOTER}
+    `);
+
+  } else if (scenario === 'B') {
+    // ── CASO B: calificado pero SIN habitaciones — waitlist prioritaria ──
+    subject = 'Tu perfil encaja con LoLô — Lista prioritaria';
+    bodyHtml = WRAP(`
+      <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">¡Hola ${prospect.first_name}!</h2>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 12px;">Tu perfil encaja con LoLô Co-Living. En este momento no tenemos habitaciones disponibles, pero <strong style="color:#1D1D1F;">quedaste en nuestra lista prioritaria</strong>.</p>
+      <div style="background:#F5F5F7;border-radius:12px;padding:16px 20px;margin:0 0 12px;border-left:4px solid #0071E3;">
+        <p style="font-size:13px;color:#6E6E73;margin:0;line-height:1.6;">En cuanto se libere una habitación te contactaremos de inmediato para agendar tu visita — antes que a nadie.</p>
+      </div>
       ${FOOTER}
     `);
 
   } else {
+    // ── CASO C: no califica — waitlist general (mensaje suave) ───────────
     subject = 'Recibimos tu solicitud — LoLô Co-Living';
     bodyHtml = WRAP(`
       <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;letter-spacing:-0.3px;">Hola ${prospect.first_name},</h2>
@@ -239,7 +265,7 @@ async function sendApplicantEmail(
         html: bodyHtml,
       }),
     });
-  } catch (_) { /* non-blocking */ }
+  } catch { /* non-blocking */ }
 }
 
 @Controller('api/v1')
@@ -266,15 +292,49 @@ export class ApplyController {
     );
 
     // If fraud detected, auto-reject
-    let status = scored.auto_discard ? 'REJECTED' : 'NEW';
     let discard_reason: string | null = scored.discard_reason;
     if (!fraudCheck.passed) {
-      status = 'REJECTED';
       discard_reason = fraudCheck.reason ?? null;
       scored.auto_discard = true;
     }
 
-    const { prospect, availableSlots } = await this.sys.withSystemClient(async (client) => {
+    const { prospect, availableSlots, scenario } = await this.sys.withSystemClient(async (client) => {
+      // Condicionantes de la matriz: ¿hay habitaciones? ¿hay horarios?
+      let roomsAvailable = 0;
+      let slotRows: VisitSlot[] = [];
+      if (!scored.auto_discard && scored.qualified) {
+        const { rows: roomCount } = await client.query(
+          `SELECT COUNT(*)::int AS n FROM rooms r
+             JOIN properties p ON p.id = r.property_id
+            WHERE p.company_id = $1 AND r.status = 'AVAILABLE'`,
+          [dto.company_id],
+        );
+        roomsAvailable = roomCount[0]?.n ?? 0;
+
+        if (roomsAvailable > 0) {
+          const slotResult = await client.query(
+            `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+               FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+              WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+              ORDER BY s.slot_datetime ASC LIMIT 5`,
+            [dto.company_id],
+          );
+          slotRows = slotResult.rows;
+        }
+      }
+
+      // Escenario según matriz: D > C > B > A2 > A
+      const flowScenario: FlowScenario = scored.auto_discard ? 'D'
+        : !scored.qualified ? 'C'
+        : roomsAvailable === 0 ? 'B'
+        : slotRows.length === 0 ? 'A2'
+        : 'A';
+
+      // Status en BD: D=REJECTED · B/C=WAITLIST · A/A2=NEW
+      const status = flowScenario === 'D' ? 'REJECTED'
+        : (flowScenario === 'B' || flowScenario === 'C') ? 'WAITLIST'
+        : 'NEW';
+
       const { rows } = await client.query(
         `INSERT INTO prospects
            (company_id, first_name, last_name, email, phone, dob, address,
@@ -306,28 +366,25 @@ export class ApplyController {
         ],
       );
       const prospectRow = rows[0];
-
-      // Fetch available visit slots for qualified applicants in the same DB round-trip
-      let slotRows: VisitSlot[] = [];
-      if (scored.qualified) {
-        const slotResult = await client.query(
-          `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
-             FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
-              AND (s.room_id IS NULL OR r.status = 'AVAILABLE')
-            ORDER BY s.slot_datetime ASC LIMIT 5`,
-          [dto.company_id],
-        );
-        slotRows = slotResult.rows;
-      }
-
-      return { prospect: prospectRow, availableSlots: slotRows };
+      return { prospect: prospectRow, availableSlots: slotRows, scenario: flowScenario };
     });
 
     // Non-blocking notifications — email + SMS to admin, email to applicant
     sendAdminEmail(prospect, scored).catch(() => {});
     sendAdminSms(prospect, scored).catch(() => {});
-    sendApplicantEmail(prospect, scored, availableSlots).catch(() => {});
+    sendApplicantEmail(prospect, scored, availableSlots, scenario).catch(() => {});
+    if (scenario === 'A2') {
+      // Calificado + rooms pero SIN horarios → alerta urgente al admin
+      sendAdminNoSlotsAlert(`${prospect.first_name} ${prospect.last_name}`, Number(prospect.score)).catch(() => {});
+    }
+
+    const MESSAGES: Record<FlowScenario, string> = {
+      A:  'Tu perfil encaja con LoLô. Revisa tu email — te enviamos los horarios disponibles para tu visita.',
+      A2: 'Tu perfil encaja con LoLô. Te contactaremos muy pronto para coordinar tu visita.',
+      B:  'Tu perfil encaja con LoLô. No hay habitaciones disponibles ahora, pero estás en nuestra lista prioritaria.',
+      C:  'Hemos recibido tu solicitud. Te contactaremos cuando tengamos disponibilidad.',
+      D:  'Gracias por tu interés. En este momento no contamos con espacios que se ajusten a tu perfil.',
+    };
 
     return {
       id: prospect.id,
@@ -336,11 +393,8 @@ export class ApplyController {
       qualified: scored.qualified,
       auto_discard: scored.auto_discard,
       discard_reason: scored.discard_reason,
-      message: scored.auto_discard
-        ? 'Gracias por tu interés. En este momento no contamos con espacios que se ajusten a tu perfil.'
-        : scored.qualified
-          ? 'Tu perfil encaja con LoLô. Pronto recibirás opciones para agendar una visita.'
-          : 'Hemos recibido tu solicitud. Te contactaremos cuando tengamos disponibilidad.',
+      scenario,
+      message: MESSAGES[scenario],
       created_at: prospect.created_at,
     };
   }
@@ -382,13 +436,22 @@ export class ApplyController {
       const { rows: bRows } = await client.query(
         `INSERT INTO slot_bookings (slot_id, prospect_id, status, confirmed_at)
          VALUES ($1, $2, 'CONFIRMED', now())
-         ON CONFLICT (slot_id, prospect_id) DO UPDATE SET status='CONFIRMED', confirmed_at=now()
-         RETURNING id, confirmed_at`,
+         ON CONFLICT (slot_id, prospect_id) DO UPDATE SET status='CONFIRMED', confirmed_at=now(), cancelled_at=NULL
+         RETURNING id, confirmed_at, cancel_token`,
         [slotId, body.prospect_id],
+      );
+
+      // Prospect avanza en el pipeline: visita agendada
+      await client.query(
+        `UPDATE prospects SET status='APPROVED_FOR_VISIT' WHERE id=$1 AND status IN ('NEW','WAITLIST')`,
+        [body.prospect_id],
       );
 
       return { slot, booking: bRows[0] };
     });
+
+    const apiBase = process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app';
+    const cancelUrl = `${apiBase}/api/v1/visit-bookings/cancel?token=${booking.cancel_token}`;
 
     const slotLabel = formatSlotDate(slot.slot_datetime);
 
@@ -450,7 +513,7 @@ export class ApplyController {
     <div style="background:#E8F8EC;border-radius:10px;padding:14px 20px;border:1.5px solid rgba(52,199,89,0.2);text-align:center;">
       <p style="margin:0;font-size:14px;font-weight:600;color:#1A7A35;">✓ Reserva activa — te esperamos</p>
     </div>
-    <p style="font-size:13px;color:#AEAEB2;line-height:1.6;margin:16px 0 0;">Si necesitas cambiar tu cita, escríbenos a <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a>.</p>
+    <p style="font-size:13px;color:#AEAEB2;line-height:1.6;margin:16px 0 0;">¿No puedes asistir? <a href="${cancelUrl}" style="color:#0071E3;text-decoration:none;font-weight:600;">Cancela tu visita aquí</a> y te ofreceremos nuevos horarios. También puedes escribirnos a <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a>.</p>
   </div>
   <div style="background:#F5F5F7;padding:20px 32px;text-align:center;border-top:1px solid rgba(0,0,0,0.07);">
     <p style="font-size:12px;color:#AEAEB2;margin:0;line-height:1.6;">© 2026 LoLô Co-Living · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
@@ -477,6 +540,92 @@ export class ApplyController {
       duration_min: slot.duration_min,
       room_name: slot.room_name,
     };
+  }
+
+  /**
+   * Public endpoint — applicant cancels their visit via the email link.
+   * Frees the slot (trigger recounts), returns prospect to NEW, and emails
+   * remaining slots so they can rebook. Idempotent.
+   */
+  @Public()
+  @Throttle({ short: { limit: 10, ttl: 60_000 } })
+  @Get('visit-bookings/cancel')
+  async cancelBooking(@Query('token') token: string, @Res() res: Response) {
+    if (!token) {
+      res.status(400).type('html').send(cancelResultPage(false, 'Enlace inválido. Escríbenos a info@lolocoliving.com para cancelar tu visita.'));
+      return;
+    }
+
+    let outcome: { ok: boolean; message: string };
+    let notify: { email: string; firstName: string; fullName: string; slotLabel: string; slots: VisitSlot[] } | null = null;
+
+    try {
+      const result = await this.sys.withSystemClient(async (client) => {
+        const { rows } = await client.query(
+          `SELECT sb.id, sb.status, sb.prospect_id, s.slot_datetime, s.company_id,
+                  p.first_name, p.last_name, p.email
+             FROM slot_bookings sb
+             JOIN visit_slots s ON s.id = sb.slot_id
+             JOIN prospects p   ON p.id = sb.prospect_id
+            WHERE sb.cancel_token = $1`,
+          [token],
+        );
+        if (!rows.length) return { ok: false as const, message: 'Este enlace no corresponde a ninguna reserva. Escríbenos a info@lolocoliving.com.' };
+        const bk = rows[0];
+        if (bk.status === 'CANCELLED') return { ok: true as const, message: 'Tu visita ya estaba cancelada. Revisa tu email — te enviamos los horarios disponibles para reagendar.' };
+        if (bk.status === 'COMPLETED') return { ok: false as const, message: 'Esta visita ya fue realizada, no es posible cancelarla.' };
+
+        await client.query(
+          `UPDATE slot_bookings SET status='CANCELLED', cancelled_at=now() WHERE id=$1`,
+          [bk.id],
+        );
+        // Vuelve al pipeline para poder reagendar
+        await client.query(
+          `UPDATE prospects SET status='NEW' WHERE id=$1 AND status='APPROVED_FOR_VISIT'`,
+          [bk.prospect_id],
+        );
+        // Horarios restantes para el email de reagenda
+        const { rows: slots } = await client.query(
+          `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+             FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+            ORDER BY s.slot_datetime ASC LIMIT 5`,
+          [bk.company_id],
+        );
+        return {
+          ok: true as const,
+          message: 'Tu visita fue cancelada y el horario quedó liberado. Te enviamos un email con los horarios disponibles para reagendar.',
+          bk, slots,
+        };
+      });
+
+      outcome = { ok: result.ok, message: result.message };
+      if (result.ok && 'bk' in result && result.bk) {
+        notify = {
+          email: result.bk.email,
+          firstName: result.bk.first_name,
+          fullName: `${result.bk.first_name} ${result.bk.last_name}`,
+          slotLabel: formatSlotDate(result.bk.slot_datetime),
+          slots: result.slots ?? [],
+        };
+      }
+    } catch {
+      outcome = { ok: false, message: 'Ocurrió un error al cancelar. Escríbenos a info@lolocoliving.com y lo resolvemos.' };
+    }
+
+    // Non-blocking: rebook email al prospect + aviso al admin
+    if (notify) {
+      sendRebookEmail(notify.email, notify.firstName, notify.slots, 'CANCELLED').catch(() => {});
+      sendAdminFlowEmail(
+        `Visita cancelada: ${notify.fullName} — ${notify.slotLabel}`,
+        wrapEmail(`
+          <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">Visita cancelada</h2>
+          <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0;"><b style="color:#1D1D1F;">${notify.fullName}</b> canceló su visita del <b style="color:#1D1D1F;">${notify.slotLabel}</b>. El horario quedó liberado y se le ofrecieron los horarios restantes.</p>
+        `),
+      ).catch(() => {});
+    }
+
+    res.status(outcome.ok ? 200 : 404).type('html').send(cancelResultPage(outcome.ok, outcome.message));
   }
 
   /** Public endpoint — returns available visit slots for a company */

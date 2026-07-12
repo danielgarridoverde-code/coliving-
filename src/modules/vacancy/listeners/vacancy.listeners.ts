@@ -3,6 +3,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { SystemDatabaseService } from '../../../common/database/system-database.service';
 import { DomainEvent, EventEnvelope } from '../../../common/events/domain-events';
 import { DomainEventBus } from '../../../common/events/event-bus.service';
+import { sendWaitlistRecontactEmail } from '../../crm/flow-emails';
 
 interface NonRenewalPayload {
   effective_date?: string;
@@ -117,6 +118,43 @@ export class VacancyListeners {
         { prospect_id: candidate.id, room_id: envelope.context.room_id, property_id: envelope.context.property_id },
         { vacancy_id: envelope.payload.vacancy_id, rank: rank + 1, score: candidate.score },
       );
+    }
+
+    // Caso B recovery: habitación liberada → recontactar waitlist calificada
+    // (top score, dedupe 7 días) con los horarios de visita disponibles.
+    try {
+      const { waitlisted, slots } = await this.sys.withSystemClient(async (client) => {
+        const { rows: waitlisted } = await client.query(
+          `SELECT id, first_name, email FROM prospects
+            WHERE company_id=$1 AND status='WAITLIST' AND deleted_at IS NULL
+              AND score >= 65 AND email IS NOT NULL
+              AND (waitlist_notified_at IS NULL OR waitlist_notified_at < now() - interval '7 days')
+            ORDER BY score DESC, created_at ASC LIMIT 10`,
+          [envelope.company_id],
+        );
+        if (!waitlisted.length) return { waitlisted: [], slots: [] };
+
+        const { rows: slots } = await client.query(
+          `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+             FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+            ORDER BY s.slot_datetime ASC LIMIT 5`,
+          [envelope.company_id],
+        );
+        await client.query(
+          `UPDATE prospects SET waitlist_notified_at=now(), status='NEW' WHERE id = ANY($1::uuid[])`,
+          [waitlisted.map((w: { id: string }) => w.id)],
+        );
+        return { waitlisted, slots };
+      });
+      for (const w of waitlisted) {
+        sendWaitlistRecontactEmail(w.email, w.first_name, slots).catch(() => {});
+      }
+      if (waitlisted.length) {
+        this.logger.log(`VACANCY_AVAILABLE: recontacted ${waitlisted.length} waitlisted prospects`);
+      }
+    } catch (err) {
+      this.logger.warn(`Waitlist recontact failed (non-blocking): ${(err as Error).message}`);
     }
   }
 }

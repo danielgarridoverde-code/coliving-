@@ -137,7 +137,7 @@ export class VacancyListeners {
         const { rows: slots } = await client.query(
           `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
              FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= (now() + interval '24 hours')
             ORDER BY s.slot_datetime ASC LIMIT 5`,
           [envelope.company_id],
         );

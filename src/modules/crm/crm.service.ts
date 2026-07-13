@@ -385,7 +385,7 @@ export class CrmService {
   async listPublicSlots(companyId: string, roomId?: string) {
     return this.db.withSystemClient(async (client) => {
       const params: unknown[] = [companyId];
-      let where = `s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()`;
+      let where = `s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= (now() + interval '24 hours')`;
       if (roomId) { params.push(roomId); where += ` AND s.room_id=$${params.length}`; }
       const { rows } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
@@ -476,7 +476,7 @@ export class CrmService {
       const { rows: slots } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
            FROM visit_slots s JOIN rooms r ON r.id = s.room_id
-          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= (now() + interval '24 hours')
             AND r.status='AVAILABLE' AND s.id <> $2
           ORDER BY s.slot_datetime ASC LIMIT 5`,
         [this.tenant.companyId, slotId],
@@ -531,7 +531,7 @@ export class CrmService {
         const { rows: slotRows } = await client.query(
           `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
              FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= (now() + interval '24 hours')
             ORDER BY s.slot_datetime ASC LIMIT 5`,
           [this.tenant.companyId],
         );
@@ -581,7 +581,7 @@ export class CrmService {
       const { rows: slots } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
            FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= (now() + interval '24 hours')
           ORDER BY s.slot_datetime ASC LIMIT 5`,
         [this.tenant.companyId],
       );
@@ -609,7 +609,7 @@ export class CrmService {
       const { rows: slots } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
            FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= (now() + interval '24 hours')
           ORDER BY s.slot_datetime ASC LIMIT 5`,
         [this.tenant.companyId],
       );

@@ -12,6 +12,7 @@ import {
   sendFlowEmail,
   cancelResultPage,
   resultPage,
+  reschedulePage,
   wrapEmail,
   confirmUrl,
 } from './flow-emails';
@@ -469,6 +470,7 @@ export class ApplyController {
 
     const apiBase = process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app';
     const cancelUrl = `${apiBase}/api/v1/visit-bookings/cancel?token=${booking.cancel_token}`;
+    const rescheduleUrl = `${apiBase}/api/v1/visit-bookings/reschedule?token=${booking.cancel_token}`;
 
     const slotLabel = formatSlotDate(slot.slot_datetime);
 
@@ -530,7 +532,10 @@ export class ApplyController {
     <div style="background:#E8F8EC;border-radius:10px;padding:14px 20px;border:1.5px solid rgba(52,199,89,0.2);text-align:center;">
       <p style="margin:0;font-size:14px;font-weight:600;color:#1A7A35;">✓ Reserva activa — te esperamos</p>
     </div>
-    <p style="font-size:13px;color:#AEAEB2;line-height:1.6;margin:16px 0 0;">¿No puedes asistir? <a href="${cancelUrl}" style="color:#0071E3;text-decoration:none;font-weight:600;">Cancela tu visita aquí</a> y te ofreceremos nuevos horarios. También puedes escribirnos a <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a>.</p>
+    <div style="text-align:center;margin:16px 0 4px;">
+      <a href="${rescheduleUrl}" style="display:inline-block;background:#0071E3;color:#fff;padding:11px 26px;border-radius:980px;font-size:14px;font-weight:600;text-decoration:none;margin:0 4px 8px;">Cambiar fecha</a>
+      <a href="${cancelUrl}" style="display:inline-block;background:#F5F5F7;color:#6E6E73;padding:11px 26px;border-radius:980px;font-size:14px;font-weight:600;text-decoration:none;margin:0 4px 8px;">Cancelar visita</a>
+    </div>
   </div>
   <div style="background:#F5F5F7;padding:20px 32px;text-align:center;border-top:1px solid rgba(0,0,0,0.07);">
     <p style="font-size:12px;color:#AEAEB2;margin:0;line-height:1.6;">© 2026 LoLô Co-Living · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
@@ -647,6 +652,55 @@ export class ApplyController {
   }
 
   /**
+   * Public endpoint — "Cambiar fecha" from the confirmation email.
+   * GET /visit-bookings/reschedule?token=<cancel_token>
+   * Frees the current booking and shows a page to pick a new time in one step.
+   */
+  @Public()
+  @Throttle({ short: { limit: 10, ttl: 60_000 } })
+  @Get('visit-bookings/reschedule')
+  async reschedule(@Query('token') token: string, @Res() res: Response) {
+    if (!token) {
+      res.status(400).type('html').send(resultPage('ℹ️', 'Enlace inválido', 'Escríbenos a info@lolocoliving.com para cambiar tu visita.'));
+      return;
+    }
+    try {
+      const result = await this.sys.withSystemClient(async (client) => {
+        const { rows } = await client.query(
+          `SELECT sb.id, sb.status, sb.prospect_id, s.company_id, p.first_name
+             FROM slot_bookings sb
+             JOIN visit_slots s ON s.id = sb.slot_id
+             JOIN prospects p   ON p.id = sb.prospect_id
+            WHERE sb.cancel_token = $1`,
+          [token],
+        );
+        if (!rows.length) return { firstName: '', slots: [] as VisitSlot[], prospectId: '', ok: false };
+        const bk = rows[0];
+        // Free the current booking (self-reschedule → the old time is released)
+        if (bk.status === 'CONFIRMED') {
+          await client.query(`UPDATE slot_bookings SET status='CANCELLED', cancelled_at=now() WHERE id=$1`, [bk.id]);
+          await client.query(`UPDATE prospects SET status='NEW' WHERE id=$1 AND status='APPROVED_FOR_VISIT'`, [bk.prospect_id]);
+        }
+        const { rows: slots } = await client.query(
+          `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
+             FROM visit_slots s JOIN rooms r ON r.id = s.room_id
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND r.status='AVAILABLE' AND s.slot_datetime >= now()
+            ORDER BY s.slot_datetime ASC LIMIT 8`,
+          [bk.company_id],
+        );
+        return { firstName: bk.first_name, slots, prospectId: bk.prospect_id, ok: true };
+      });
+      if (!result.ok) {
+        res.status(404).type('html').send(resultPage('ℹ️', 'No encontrado', 'Este enlace no corresponde a ninguna reserva. Escríbenos a info@lolocoliving.com.'));
+        return;
+      }
+      res.status(200).type('html').send(reschedulePage(result.firstName, result.slots as unknown as import('./flow-emails').FlowSlot[], result.prospectId));
+    } catch {
+      res.status(500).type('html').send(resultPage('ℹ️', 'Error', 'Ocurrió un error. Escríbenos a info@lolocoliving.com y lo resolvemos.'));
+    }
+  }
+
+  /**
    * Public endpoint — one-click booking from an email "Agendar" button.
    * GET /visit-bookings/confirm?slot=<slotId>&prospect=<prospectId>
    * Books the slot for the prospect and returns a confirmation HTML page.
@@ -730,19 +784,24 @@ export class ApplyController {
 
     // Non-blocking: confirmation email to applicant + notice to admin
     if (confirmed) {
-      const cancelLink = `${process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app'}/api/v1/visit-bookings/cancel?token=${confirmed.cancelToken}`;
+      const base = process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app';
+      const cancelLink = `${base}/api/v1/visit-bookings/cancel?token=${confirmed.cancelToken}`;
+      const rescheduleLink = `${base}/api/v1/visit-bookings/reschedule?token=${confirmed.cancelToken}`;
       sendFlowEmail(
         confirmed.email,
         `✅ Tu visita en LoLô está confirmada — ${confirmed.slotLabel}`,
         wrapEmail(`
           <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">¡Tu visita está confirmada!</h2>
           <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 16px;">Hola ${confirmed.firstName}, nos vemos pronto. Aquí están los detalles:</p>
-          <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;margin-bottom:12px;">
+          <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;margin-bottom:16px;">
             <p style="font-size:18px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">${confirmed.slotLabel}</p>
             <p style="font-size:14px;color:#6E6E73;margin:0;">${confirmed.durationMin} minutos${confirmed.roomName ? ` · Hab. ${confirmed.roomName}` : ''}</p>
             <p style="font-size:13px;color:#1D1D1F;margin:12px 0 0;font-weight:500;">116 Raspberry Lane, Smyrna, TN 37167</p>
           </div>
-          <p style="font-size:13px;color:#AEAEB2;line-height:1.6;margin:8px 0 0;">¿No puedes asistir? <a href="${cancelLink}" style="color:#0071E3;text-decoration:none;font-weight:600;">Cancela aquí</a> y te ofreceremos otros horarios.</p>
+          <div style="text-align:center;margin:4px 0 4px;">
+            <a href="${rescheduleLink}" style="display:inline-block;background:#0071E3;color:#fff;padding:11px 26px;border-radius:980px;font-size:14px;font-weight:600;text-decoration:none;margin:0 4px 8px;">Cambiar fecha</a>
+            <a href="${cancelLink}" style="display:inline-block;background:#F5F5F7;color:#6E6E73;padding:11px 26px;border-radius:980px;font-size:14px;font-weight:600;text-decoration:none;margin:0 4px 8px;">Cancelar visita</a>
+          </div>
         `),
       ).catch(() => {});
       sendAdminFlowEmail(

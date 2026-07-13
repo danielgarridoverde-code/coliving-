@@ -196,3 +196,20 @@ export function resultPage(emoji: string, title: string, message: string): strin
 export function cancelResultPage(ok: boolean, message: string): string {
   return resultPage(ok ? '✅' : 'ℹ️', ok ? 'Visita cancelada' : 'Aviso', message);
 }
+
+/** Page shown after "Cambiar fecha" — the freed slot + a pick-a-new-time list. */
+export function reschedulePage(firstName: string, slots: FlowSlot[], prospectId: string): string {
+  const body = slots.length > 0
+    ? `<p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 16px;">Tu hora anterior quedó liberada. Elige un nuevo horario:</p>${slotListHtml(slots, prospectId)}`
+    : `<p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0;">Tu hora anterior quedó liberada. En este momento no hay otros horarios disponibles — te contactaremos apenas abramos nuevos.</p>`;
+  return `<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoLô Co-Living</title></head>
+<body style="font-family:${FONT};background:#F5F5F7;margin:0;padding:40px 16px;">
+  <div style="max-width:520px;margin:auto;background:#fff;border-radius:16px;padding:32px;border:1px solid rgba(0,0,0,0.08);">
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 6px;">Cambia tu horario, ${firstName}</h1>
+    ${body}
+    <p style="font-size:12px;color:#AEAEB2;margin:20px 0 0;text-align:center;">LoLô Co-Living · Smyrna, TN · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
+  </div>
+</body></html>`;
+}

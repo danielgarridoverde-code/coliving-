@@ -9,8 +9,11 @@ import {
   sendAdminNoSlotsAlert,
   sendRebookEmail,
   sendAdminFlowEmail,
+  sendFlowEmail,
   cancelResultPage,
+  resultPage,
   wrapEmail,
+  confirmUrl,
 } from './flow-emails';
 
 /** Application flow scenario per the decision matrix. */
@@ -217,16 +220,17 @@ async function sendApplicantEmail(
       const label = formatSlotDate(s.slot_datetime);
       const dur = s.duration_min ? ` · ${s.duration_min} min` : '';
       const room = s.room_name ? ` · ${s.room_name}` : '';
-      const note = s.notes ? `<p style="font-size:12px;color:#AEAEB2;margin:2px 0 0;">${s.notes}</p>` : '';
-      return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
-        <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>${note}
+      const link = confirmUrl(s.id, String(prospect.id));
+      return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>
+        <a href="${link}" style="display:inline-block;background:#0071E3;color:#fff;padding:8px 18px;border-radius:980px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;">Agendar</a>
       </div>`;
     }).join('');
 
     bodyHtml = WRAP(`
       <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">¡Hola ${prospect.first_name}!</h2>
       <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 4px;">Tu perfil encaja con LoLô Co-Living. Nos gustaría mostrarte la propiedad en persona.</p>
-      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para visitar el espacio. <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres</strong> y confirmaremos tu visita:</p>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para visitar el espacio. <strong style="color:#1D1D1F;">Toca "Agendar" en el horario que prefieres</strong> y tu visita queda confirmada:</p>
       <div style="border:1px solid rgba(0,0,0,0.08);border-radius:12px;overflow:hidden;margin:0 0 16px;">${slotRows}</div>
       <p style="font-size:12px;color:#AEAEB2;margin:0 0 16px;">Si ningún horario te conviene, escríbenos y buscamos una alternativa.</p>
       ${FOOTER}
@@ -570,7 +574,7 @@ export class ApplyController {
     }
 
     let outcome: { ok: boolean; message: string };
-    let notify: { email: string; firstName: string; fullName: string; slotLabel: string; slots: VisitSlot[] } | null = null;
+    let notify: { email: string; firstName: string; fullName: string; slotLabel: string; slots: VisitSlot[]; prospectId: string } | null = null;
 
     try {
       const result = await this.sys.withSystemClient(async (client) => {
@@ -620,6 +624,7 @@ export class ApplyController {
           fullName: `${result.bk.first_name} ${result.bk.last_name}`,
           slotLabel: formatSlotDate(result.bk.slot_datetime),
           slots: result.slots ?? [],
+          prospectId: result.bk.prospect_id,
         };
       }
     } catch {
@@ -628,7 +633,7 @@ export class ApplyController {
 
     // Non-blocking: rebook email al prospect + aviso al admin
     if (notify) {
-      sendRebookEmail(notify.email, notify.firstName, notify.slots, 'CANCELLED').catch(() => {});
+      sendRebookEmail(notify.email, notify.firstName, notify.slots, 'CANCELLED', notify.prospectId).catch(() => {});
       sendAdminFlowEmail(
         `Visita cancelada: ${notify.fullName} — ${notify.slotLabel}`,
         wrapEmail(`
@@ -639,6 +644,117 @@ export class ApplyController {
     }
 
     res.status(outcome.ok ? 200 : 404).type('html').send(cancelResultPage(outcome.ok, outcome.message));
+  }
+
+  /**
+   * Public endpoint — one-click booking from an email "Agendar" button.
+   * GET /visit-bookings/confirm?slot=<slotId>&prospect=<prospectId>
+   * Books the slot for the prospect and returns a confirmation HTML page.
+   */
+  @Public()
+  @Throttle({ short: { limit: 10, ttl: 60_000 } })
+  @Get('visit-bookings/confirm')
+  async confirmFromEmail(
+    @Query('slot') slotId: string,
+    @Query('prospect') prospectId: string,
+    @Res() res: Response,
+  ) {
+    if (!slotId || !prospectId) {
+      res.status(400).type('html').send(resultPage('ℹ️', 'Enlace inválido', 'No pudimos procesar tu solicitud. Escríbenos a info@lolocoliving.com.'));
+      return;
+    }
+
+    let page: { code: number; emoji: string; title: string; message: string };
+    let confirmed: { email: string; firstName: string; fullName: string; slotLabel: string; roomName?: string; durationMin: number; cancelToken: string } | null = null;
+
+    try {
+      const result = await this.sys.withSystemClient(async (client) => {
+        // Load slot + prospect; verify slot is bookable and room available
+        const { rows } = await client.query(
+          `SELECT s.id AS slot_id, s.slot_datetime, s.duration_min, s.status AS slot_status,
+                  s.company_id, r.name AS room_name, r.status AS room_status,
+                  p.id AS prospect_id, p.first_name, p.last_name, p.email
+             FROM visit_slots s
+             JOIN rooms r     ON r.id = s.room_id
+             JOIN prospects p ON p.id = $2
+            WHERE s.id = $1 AND p.company_id = s.company_id`,
+          [slotId, prospectId],
+        );
+        if (!rows.length) {
+          return { code: 404, emoji: 'ℹ️', title: 'No encontrado', message: 'Este horario ya no existe. Revisa tu email por si te enviamos nuevas opciones.' };
+        }
+        const row = rows[0];
+
+        // Already booked by this prospect? Treat as success (idempotent).
+        const { rows: existing } = await client.query(
+          `SELECT status FROM slot_bookings WHERE slot_id=$1 AND prospect_id=$2`,
+          [slotId, prospectId],
+        );
+        if (existing[0]?.status === 'CONFIRMED') {
+          const label = formatSlotDate(row.slot_datetime);
+          return { code: 200, emoji: '✅', title: '¡Visita ya confirmada!', message: `Tu visita para el ${label} ya estaba agendada. Te esperamos.` };
+        }
+
+        if (row.slot_status !== 'AVAILABLE' || row.room_status !== 'AVAILABLE' || new Date(row.slot_datetime) < new Date()) {
+          return { code: 409, emoji: 'ℹ️', title: 'Horario no disponible', message: 'Ese horario acaba de ocuparse o ya pasó. Revisa tu email — te enviamos las opciones actualizadas.' };
+        }
+
+        // Book it
+        const { rows: bRows } = await client.query(
+          `INSERT INTO slot_bookings (slot_id, prospect_id, status, confirmed_at)
+           VALUES ($1, $2, 'CONFIRMED', now())
+           ON CONFLICT (slot_id, prospect_id) DO UPDATE SET status='CONFIRMED', confirmed_at=now(), cancelled_at=NULL
+           RETURNING cancel_token`,
+          [slotId, prospectId],
+        );
+        await client.query(
+          `UPDATE prospects SET status='APPROVED_FOR_VISIT' WHERE id=$1 AND status IN ('NEW','WAITLIST')`,
+          [prospectId],
+        );
+        return {
+          code: 200, emoji: '✅', title: '¡Visita confirmada!',
+          message: `Te esperamos el ${formatSlotDate(row.slot_datetime)}. Te enviamos los detalles por email.`,
+          booked: {
+            email: row.email, firstName: row.first_name, fullName: `${row.first_name} ${row.last_name}`,
+            slotLabel: formatSlotDate(row.slot_datetime), roomName: row.room_name, durationMin: row.duration_min,
+            cancelToken: bRows[0].cancel_token,
+          },
+        };
+      });
+
+      page = { code: result.code, emoji: result.emoji, title: result.title, message: result.message };
+      if ('booked' in result && result.booked) confirmed = result.booked;
+    } catch {
+      page = { code: 500, emoji: 'ℹ️', title: 'Error', message: 'Ocurrió un error al agendar. Escríbenos a info@lolocoliving.com y lo resolvemos.' };
+    }
+
+    // Non-blocking: confirmation email to applicant + notice to admin
+    if (confirmed) {
+      const cancelLink = `${process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app'}/api/v1/visit-bookings/cancel?token=${confirmed.cancelToken}`;
+      sendFlowEmail(
+        confirmed.email,
+        `✅ Tu visita en LoLô está confirmada — ${confirmed.slotLabel}`,
+        wrapEmail(`
+          <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">¡Tu visita está confirmada!</h2>
+          <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 16px;">Hola ${confirmed.firstName}, nos vemos pronto. Aquí están los detalles:</p>
+          <div style="background:#F5F5F7;border-radius:12px;padding:18px 20px;margin-bottom:12px;">
+            <p style="font-size:18px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">${confirmed.slotLabel}</p>
+            <p style="font-size:14px;color:#6E6E73;margin:0;">${confirmed.durationMin} minutos${confirmed.roomName ? ` · Hab. ${confirmed.roomName}` : ''}</p>
+            <p style="font-size:13px;color:#1D1D1F;margin:12px 0 0;font-weight:500;">116 Raspberry Lane, Smyrna, TN 37167</p>
+          </div>
+          <p style="font-size:13px;color:#AEAEB2;line-height:1.6;margin:8px 0 0;">¿No puedes asistir? <a href="${cancelLink}" style="color:#0071E3;text-decoration:none;font-weight:600;">Cancela aquí</a> y te ofreceremos otros horarios.</p>
+        `),
+      ).catch(() => {});
+      sendAdminFlowEmail(
+        `✅ Visita agendada: ${confirmed.fullName} — ${confirmed.slotLabel}`,
+        wrapEmail(`
+          <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">Visita agendada</h2>
+          <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0;"><b style="color:#1D1D1F;">${confirmed.fullName}</b> agendó su visita: <b style="color:#1D1D1F;">${confirmed.slotLabel}</b>${confirmed.roomName ? ` · Hab. ${confirmed.roomName}` : ''}.</p>
+        `),
+      ).catch(() => {});
+    }
+
+    res.status(page.code).type('html').send(resultPage(page.emoji, page.title, page.message));
   }
 
   /** Public endpoint — returns available visit slots for a company */

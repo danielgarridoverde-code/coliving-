@@ -148,7 +148,7 @@ export class VacancyListeners {
         return { waitlisted, slots };
       });
       for (const w of waitlisted) {
-        sendWaitlistRecontactEmail(w.email, w.first_name, slots).catch(() => {});
+        sendWaitlistRecontactEmail(w.email, w.first_name, slots, w.id).catch(() => {});
       }
       if (waitlisted.length) {
         this.logger.log(`VACANCY_AVAILABLE: recontacted ${waitlisted.length} waitlisted prospects`);

@@ -42,11 +42,31 @@ export function wrapEmail(content: string): string {
 </div>`;
 }
 
-export function slotListHtml(slots: FlowSlot[]): string {
+/** Public API base for one-click links in emails. */
+export function apiBase(): string {
+  return process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app';
+}
+
+/** One-click booking URL for a slot + prospect (used by email "Agendar" buttons). */
+export function confirmUrl(slotId: string, prospectId: string): string {
+  return `${apiBase()}/api/v1/visit-bookings/confirm?slot=${slotId}&prospect=${prospectId}`;
+}
+
+/**
+ * Renders the slot list. When prospectId is given, each slot becomes a
+ * one-click "Agendar" button; otherwise it's a plain list (reply-to-email).
+ */
+export function slotListHtml(slots: FlowSlot[], prospectId?: string): string {
   const rows = slots.map(s => {
     const label = formatSlotDate(s.slot_datetime);
     const dur = s.duration_min ? ` · ${s.duration_min} min` : '';
     const room = s.room_name ? ` · ${s.room_name}` : '';
+    if (prospectId) {
+      return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>
+        <a href="${confirmUrl(s.id, prospectId)}" style="display:inline-block;background:#0071E3;color:#fff;padding:8px 18px;border-radius:980px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;">Agendar</a>
+      </div>`;
+    }
     return `<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.06);">
       <p style="font-size:14px;font-weight:600;color:#1D1D1F;margin:0;">📅 ${label}${dur}${room}</p>
     </div>`;
@@ -105,12 +125,13 @@ export async function sendRebookEmail(
   firstName: string,
   slots: FlowSlot[],
   reason: 'CANCELLED' | 'NO_SHOW',
+  prospectId?: string,
 ): Promise<void> {
   const intro = reason === 'CANCELLED'
     ? 'Tu visita fue cancelada. Si quieres, puedes elegir otro horario:'
     : 'No pudimos verte en tu visita agendada. Te ofrecemos una nueva oportunidad — elige otro horario:';
   const slotsSection = slots.length > 0
-    ? `<p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">${intro} <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres.</strong></p>${slotListHtml(slots)}`
+    ? `<p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">${intro} <strong style="color:#1D1D1F;">Toca "Agendar" en el horario que prefieres.</strong></p>${slotListHtml(slots, prospectId)}`
     : `<p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 0;">${intro.split('.')[0]}. En este momento no hay horarios disponibles — te contactaremos en cuanto abramos nuevos.</p>`;
   const html = wrapEmail(`
     <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">Hola ${firstName},</h2>
@@ -125,9 +146,10 @@ export async function sendWaitlistRecontactEmail(
   email: string,
   firstName: string,
   slots: FlowSlot[],
+  prospectId?: string,
 ): Promise<void> {
   const slotsSection = slots.length > 0
-    ? `<p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para conocer el espacio. <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres:</strong></p>${slotListHtml(slots)}`
+    ? `<p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 12px;">Estos son los horarios disponibles para conocer el espacio. <strong style="color:#1D1D1F;">Toca "Agendar" en el que prefieres:</strong></p>${slotListHtml(slots, prospectId)}`
     : `<p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:16px 0 0;">Escríbenos para coordinar tu visita.</p>`;
   const html = wrapEmail(`
     <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">¡Buenas noticias, ${firstName}!</h2>
@@ -143,28 +165,34 @@ export async function sendNewSlotsEmail(
   email: string,
   firstName: string,
   slots: FlowSlot[],
+  prospectId?: string,
 ): Promise<void> {
   if (slots.length === 0) return;
   const html = wrapEmail(`
     <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 4px;">Hola ${firstName},</h2>
-    <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 4px;">Ya tenemos horarios disponibles para tu visita a LoLô Co-Living. <strong style="color:#1D1D1F;">Responde a este email indicando cuál prefieres:</strong></p>
-    ${slotListHtml(slots)}
+    <p style="font-size:14px;color:#6E6E73;line-height:1.7;margin:0 0 4px;">Ya tenemos horarios disponibles para tu visita a LoLô Co-Living. <strong style="color:#1D1D1F;">Toca "Agendar" en el que prefieres:</strong></p>
+    ${slotListHtml(slots, prospectId)}
     <p style="margin-top:24px;font-size:12px;color:#AEAEB2;">El equipo de LoLô Co-Living — <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
   `);
   await sendFlowEmail(email, 'Ya puedes agendar tu visita — LoLô Co-Living', html);
 }
 
-/** Minimal standalone HTML page returned by the public cancel-visit link. */
-export function cancelResultPage(ok: boolean, message: string): string {
+/** Minimal standalone HTML result page (booking confirm / cancel links). */
+export function resultPage(emoji: string, title: string, message: string): string {
   return `<!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LoLô Co-Living</title></head>
 <body style="font-family:${FONT};background:#F5F5F7;margin:0;padding:40px 16px;">
   <div style="max-width:480px;margin:auto;background:#fff;border-radius:16px;padding:40px 32px;text-align:center;border:1px solid rgba(0,0,0,0.08);">
-    <p style="font-size:44px;margin:0 0 12px;">${ok ? '✅' : 'ℹ️'}</p>
-    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">${ok ? 'Visita cancelada' : 'Aviso'}</h1>
+    <p style="font-size:44px;margin:0 0 12px;">${emoji}</p>
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">${title}</h1>
     <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0;">${message}</p>
     <p style="font-size:12px;color:#AEAEB2;margin:24px 0 0;">LoLô Co-Living · Smyrna, TN · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
   </div>
 </body></html>`;
+}
+
+/** Minimal standalone HTML page returned by the public cancel-visit link. */
+export function cancelResultPage(ok: boolean, message: string): string {
+  return resultPage(ok ? '✅' : 'ℹ️', ok ? 'Visita cancelada' : 'Aviso', message);
 }

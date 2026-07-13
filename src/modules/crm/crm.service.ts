@@ -485,7 +485,7 @@ export class CrmService {
     });
 
     if (result.prospect.email) {
-      sendRebookEmail(result.prospect.email, result.prospect.first_name, result.slots, 'CANCELLED').catch(() => {});
+      sendRebookEmail(result.prospect.email, result.prospect.first_name, result.slots, 'CANCELLED', result.prospect.id).catch(() => {});
     }
     return {
       cancelled: true,
@@ -542,7 +542,7 @@ export class CrmService {
 
     // Non-blocking: rebook email solo en la primera falta
     if (result.prospect.no_show_count < 2 && result.prospect.email) {
-      sendRebookEmail(result.prospect.email, result.prospect.first_name, result.slots, 'NO_SHOW').catch(() => {});
+      sendRebookEmail(result.prospect.email, result.prospect.first_name, result.slots, 'NO_SHOW', result.prospect.id).catch(() => {});
     }
 
     return {
@@ -595,7 +595,7 @@ export class CrmService {
     });
 
     for (const c of candidates) {
-      sendWaitlistRecontactEmail(c.email, c.first_name, slots).catch(() => {});
+      sendWaitlistRecontactEmail(c.email, c.first_name, slots, c.id).catch(() => {});
     }
     return { notified: candidates.length, rooms_checked: true };
   }
@@ -637,7 +637,7 @@ export class CrmService {
     });
 
     for (const c of candidates) {
-      sendNewSlotsEmail(c.email, c.first_name, slots).catch(() => {});
+      sendNewSlotsEmail(c.email, c.first_name, slots, c.id).catch(() => {});
     }
     return { notified: candidates.length };
   }

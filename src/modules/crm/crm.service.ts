@@ -385,7 +385,7 @@ export class CrmService {
   async listPublicSlots(companyId: string, roomId?: string) {
     return this.db.withSystemClient(async (client) => {
       const params: unknown[] = [companyId];
-      let where = `s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND s.slot_datetime >= now()`;
+      let where = `s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()`;
       if (roomId) { params.push(roomId); where += ` AND s.room_id=$${params.length}`; }
       const { rows } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
@@ -456,6 +456,14 @@ export class CrmService {
       if (!rows[0]) throw new NotFoundException('No confirmed booking on this slot');
       const prospectId = rows[0].prospect_id;
 
+      // Block the cancelled slot so it is NOT re-offered — if the admin
+      // cancelled this time, it means it no longer works. (The booking-count
+      // trigger would otherwise flip it back to AVAILABLE.)
+      await client.query(
+        `UPDATE visit_slots SET status='CANCELLED' WHERE id=$1`,
+        [slotId],
+      );
+
       const { rows: pRows } = await client.query(
         `UPDATE prospects SET status='NEW' WHERE id=$1
          RETURNING id, first_name, last_name, email`,
@@ -463,12 +471,15 @@ export class CrmService {
       );
       const prospect = pRows[0];
 
+      // Offer only OTHER available slots (this one is now blocked) whose room
+      // is still available.
       const { rows: slots } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
-           FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND s.slot_datetime >= now()
+           FROM visit_slots s JOIN rooms r ON r.id = s.room_id
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.slot_datetime >= now()
+            AND r.status='AVAILABLE' AND s.id <> $2
           ORDER BY s.slot_datetime ASC LIMIT 5`,
-        [this.tenant.companyId],
+        [this.tenant.companyId, slotId],
       );
       return { prospect, slots };
     });
@@ -520,7 +531,7 @@ export class CrmService {
         const { rows: slotRows } = await client.query(
           `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
              FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND s.slot_datetime >= now()
+            WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
             ORDER BY s.slot_datetime ASC LIMIT 5`,
           [this.tenant.companyId],
         );
@@ -570,7 +581,7 @@ export class CrmService {
       const { rows: slots } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
            FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND s.slot_datetime >= now()
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
           ORDER BY s.slot_datetime ASC LIMIT 5`,
         [this.tenant.companyId],
       );
@@ -598,7 +609,7 @@ export class CrmService {
       const { rows: slots } = await client.query(
         `SELECT s.id, s.slot_datetime, s.duration_min, s.notes, r.name AS room_name
            FROM visit_slots s LEFT JOIN rooms r ON r.id = s.room_id
-          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND s.slot_datetime >= now()
+          WHERE s.company_id=$1 AND s.status='AVAILABLE' AND s.room_id IS NOT NULL AND r.status='AVAILABLE' AND s.slot_datetime >= now()
           ORDER BY s.slot_datetime ASC LIMIT 5`,
         [this.tenant.companyId],
       );

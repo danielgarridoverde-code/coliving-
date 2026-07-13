@@ -76,14 +76,21 @@ export class CrmController {
   }
 
   @Post('visit-slots')
-  async createSlot(@Body() dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
-    const slot = await this.crm.createSlot(dto);
-    // Room now has availability + a slot → auto-offer to everyone waiting:
-    //  • qualified NEW prospects who applied when no slot existed (case A2), 24h dedupe
-    //  • qualified WAITLIST prospects who applied when no room existed (case B), 7d dedupe
-    this.crm.notifyQualifiedOfNewSlots().catch(() => {});
-    this.crm.recontactWaitlist().catch(() => {});
-    return slot;
+  createSlot(@Body() dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
+    // Slots are saved individually, but notifications fire ONCE via
+    // POST /visit-slots/notify-availability after the admin saves the batch —
+    // so the offer email lists all the new times, not just the first.
+    return this.crm.createSlot(dto);
+  }
+
+  /** Fire ONE round of availability offers after slots are saved (batch). */
+  @Post('visit-slots/notify-availability')
+  async notifyAvailability() {
+    const [newSlots, waitlist] = await Promise.all([
+      this.crm.notifyQualifiedOfNewSlots(), // NEW qualified (case A2)
+      this.crm.recontactWaitlist(),          // WAITLIST qualified (case B)
+    ]);
+    return { notified: (newSlots.notified ?? 0) + (waitlist.notified ?? 0) };
   }
 
   @Delete('visit-slots/available/all')

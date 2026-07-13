@@ -29,4 +29,8 @@ export const entrevistasApi = {
   clearAvailable: () => apiClient.delete<{ cancelled: number }>('/visit-slots/available/all'),
   cancelBooking: (slotId: string) =>
     apiClient.patch<{ cancelled: boolean; prospect_name: string; rebook_email_sent: boolean }>(`/visit-slots/${slotId}/cancel-booking`, {}),
+  recontactWaitlist: () =>
+    apiClient.post<{ notified: number }>(`/waitlist/recontact`, {}),
+  notifyAvailability: () =>
+    apiClient.post<{ notified: number }>(`/visit-slots/notify-availability`, {}),
 };

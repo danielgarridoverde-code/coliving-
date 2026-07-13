@@ -41,3 +41,19 @@ export function useCancelBooking() {
     },
   });
 }
+
+export function useRecontactWaitlist() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => entrevistasApi.recontactWaitlist(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
+  });
+}
+
+export function useNotifyAvailability() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => entrevistasApi.notifyAvailability(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
+  });
+}

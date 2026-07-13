@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Plus, Trash2, Clock, ChevronLeft, ChevronRight, ExternalLink, X, Loader2,
   Mail, Phone, Building2, Briefcase, DollarSign, Calendar, Car, AlertTriangle, ExternalLink as LinkIcon,
 } from 'lucide-react';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
-import { useVisitSlots, useCreateSlot, useDeleteSlot, useClearAvailableSlots, useCancelBooking } from '@/features/entrevistas/hooks';
+import { useVisitSlots, useCreateSlot, useDeleteSlot, useClearAvailableSlots, useCancelBooking, useNotifyAvailability } from '@/features/entrevistas/hooks';
 import { useProspect } from '@/features/prospects/hooks';
-import { useAllRooms, useProperties } from '@/features/properties/hooks';
+import { useAllRooms, useProperties, useUpdateRoom } from '@/features/properties/hooks';
 import { formatMoney } from '@/lib/utils';
 import type { VisitSlot } from '@/features/entrevistas/api';
 import type { Room, Property } from '@/types/domain';
@@ -233,34 +233,34 @@ function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean
 
 // ── TimeButton ──────────────────────────────────────────────────────────────
 function TimeButton({
-  time, slot, roomId, adding, onAdd, onDelete, onOpenBooked,
+  time, slot, roomId, adding, pending, onTogglePending, onDelete, onOpenBooked,
 }: {
-  time: string; slot?: VisitSlot; roomId: string; adding: boolean; onAdd: (time: string) => void; onDelete: (id: string) => void; onOpenBooked: (slot: VisitSlot) => void;
+  time: string; slot?: VisitSlot; roomId: string; adding: boolean; pending: boolean; onTogglePending: (time: string) => void; onDelete: (id: string) => void; onOpenBooked: (slot: VisitSlot) => void;
 }) {
   const label = fmtHHMM(time);
   const isUnselected = !slot;
-  const isSelected = slot?.status === 'AVAILABLE' && slot?.room_id === roomId; // Assigned to this room
+  const isSelected = slot?.status === 'AVAILABLE' && slot?.room_id === roomId; // Saved & assigned to this room
   const isAvailableGlobal = slot?.status === 'AVAILABLE' && !slot?.room_id; // Exists but unassigned globally
   const isBooked = slot?.status === 'BOOKED';
   const isCancelled = slot?.status === 'CANCELLED';
+  const isPending = pending && (isUnselected || isAvailableGlobal || isCancelled);
 
   return (
     <button
       disabled={adding}
       onClick={() => {
         if (isBooked && slot) {
-          // Reservado → abrir ficha de la persona (ver info + cancelar visita)
-          onOpenBooked(slot);
-        } else if (isUnselected || isAvailableGlobal || isCancelled) {
-          onAdd(time);
+          onOpenBooked(slot);                 // Reservado → ficha + cancelar
         } else if (isSelected && slot?.id) {
-          onDelete(slot.id);
+          onDelete(slot.id);                  // Guardado → quitar
+        } else {
+          onTogglePending(time);              // Vacío → seleccionar/deseleccionar (guarda después)
         }
       }}
       style={{
-        aspectRatio: '1', borderRadius: 10,
-        border: isUnselected ? '1.5px dashed rgba(0,0,0,.14)' : `1.5px solid ${isBooked ? 'rgba(61,170,110,.28)' : isSelected ? 'rgba(0,113,227,.28)' : BORDER}`,
-        background: isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff',
+        height: 52, borderRadius: 10,
+        border: isPending ? `1.5px solid ${T}` : isUnselected ? '1.5px dashed rgba(0,0,0,.14)' : `1.5px solid ${isBooked ? 'rgba(61,170,110,.28)' : isSelected ? 'rgba(0,113,227,.28)' : BORDER}`,
+        background: isPending ? TBG : isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff',
         cursor: adding ? 'not-allowed' : 'pointer',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
         padding: '8px', transition: 'all .1s',
@@ -274,11 +274,16 @@ function TimeButton({
       }}
       onMouseLeave={e => {
         const el = e.currentTarget as HTMLElement;
-        el.style.background = isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff';
+        el.style.background = isPending ? TBG : isBooked ? GBG : isSelected ? TBG : isUnselected ? '#FAFAFA' : '#fff';
       }}
-      title={isUnselected ? `Agregar ${label}` : isSelected ? `Eliminar ${label}` : isBooked ? `Ver visita de ${slot?.prospect_first_name ?? 'aplicante'} (${label})` : `${label}`}
+      title={isPending ? `${label} seleccionado (sin guardar)` : isUnselected ? `Seleccionar ${label}` : isSelected ? `Eliminar ${label}` : isBooked ? `Ver visita de ${slot?.prospect_first_name ?? 'aplicante'} (${label})` : `${label}`}
     >
-      {isUnselected ? (
+      {isPending ? (
+        <>
+          <span style={{ fontSize: 11, fontWeight: 700, color: T }}>{label}</span>
+          <span style={{ fontSize: 8, color: T, fontWeight: 600 }}>seleccionado</span>
+        </>
+      ) : isUnselected ? (
         <>
           <Plus size={9} color={G4} strokeWidth={2.5} />
           <span style={{ fontSize: 10, fontWeight: 500, color: G4 }}>{label}</span>
@@ -389,18 +394,47 @@ function DayPanel({ selectedDate, slots, roomId }: {
 }) {
   const create = useCreateSlot();
   const del = useDeleteSlot();
+  const notify = useNotifyAvailability();
   const [bookedSlot, setBookedSlot] = useState<VisitSlot | null>(null);
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
-  const handleAdd = (time: string) => {
-    if (!selectedDate) return;
-    // Interpret the picked wall-clock time as property-local (Central), so it
-    // matches the email and the real time at the property.
-    create.mutate({
-      slot_datetime: wallClockToISO(selectedDate, time),
-      duration_min: 40,
-      room_id: roomId,
+  // Reset the pending selection whenever the day changes
+  useEffect(() => { setPending(new Set()); setSavedMsg(null); }, [selectedDate]);
+
+  const togglePending = (time: string) => {
+    setSavedMsg(null);
+    setPending(prev => {
+      const next = new Set(prev);
+      if (next.has(time)) next.delete(time); else next.add(time);
+      return next;
     });
   };
+
+  const handleSave = async () => {
+    if (!selectedDate || pending.size === 0) return;
+    setSavedMsg(null);
+    try {
+      // Save all selected times, then notify the waitlist ONCE with every new slot
+      await Promise.all([...pending].map(time =>
+        create.mutateAsync({
+          slot_datetime: wallClockToISO(selectedDate, time),
+          duration_min: 40,
+          room_id: roomId,
+        }),
+      ));
+      setPending(new Set());
+      const res = await notify.mutateAsync();
+      setSavedMsg(res.notified > 0
+        ? `✓ Guardado. ${res.notified} en espera notificado${res.notified > 1 ? 's' : ''}.`
+        : '✓ Horarios guardados.');
+      setTimeout(() => setSavedMsg(null), 4500);
+    } catch {
+      setSavedMsg('Error al guardar. Intenta de nuevo.');
+    }
+  };
+
+  const busy = create.isPending || del.isPending || notify.isPending;
 
   if (!selectedDate) return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#fff', borderRadius: 18, border: `1px solid ${BORDER}`, padding: 36, boxShadow: '0 1px 4px rgba(0,0,0,.05)', minHeight: 260, width: '100%' }}>
@@ -441,19 +475,33 @@ function DayPanel({ selectedDate, slots, roomId }: {
       </div>
       <div style={{ padding: '12px 16px 14px', overflowY: 'auto' }}>
         <p style={{ fontSize: 9, fontWeight: 700, color: G4, textTransform: 'uppercase', letterSpacing: '.08em', margin: '0 0 8px' }}>
-          Horarios
+          Horarios · toca para seleccionar, luego Guardar
         </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5, width: '100%' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: 6, width: '100%' }}>
           {TIMES.map(t => (
-            <TimeButton key={t} time={t} slot={existingByTime[t]} roomId={roomId} adding={create.isPending || del.isPending} onAdd={handleAdd} onDelete={(id) => del.mutate(id)} onOpenBooked={setBookedSlot} />
+            <TimeButton key={t} time={t} slot={existingByTime[t]} roomId={roomId} adding={busy} pending={pending.has(t)} onTogglePending={togglePending} onDelete={(id) => del.mutate(id)} onOpenBooked={setBookedSlot} />
           ))}
         </div>
-        {(create.isError || del.isError) && (
-          <div style={{ fontSize: 11, color: '#FF3B30', marginTop: 8 }}>
-            <p style={{ margin: 0 }}>Error al guardar. Intenta de nuevo.</p>
-            {create.error && <p style={{ margin: '2px 0 0', fontSize: 10, opacity: 0.7 }}>ADD: {String(create.error)}</p>}
-            {del.error && <p style={{ margin: '2px 0 0', fontSize: 10, opacity: 0.7 }}>DEL: {String(del.error)}</p>}
+
+        {/* Save bar — appears when there are times selected but not yet saved */}
+        {pending.size > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 12, padding: '10px 12px', borderRadius: 12, background: TBG, border: `1px solid ${T}22` }}>
+            <span style={{ fontSize: 12.5, fontWeight: 600, color: T }}>{pending.size} horario{pending.size > 1 ? 's' : ''} por guardar</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setPending(new Set())} disabled={busy}
+                style={{ height: 34, padding: '0 12px', borderRadius: 9, border: `1px solid ${BORDER}`, background: '#fff', fontSize: 12.5, fontWeight: 600, color: G3, cursor: 'pointer' }}>
+                Descartar
+              </button>
+              <button onClick={handleSave} disabled={busy}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 34, padding: '0 18px', borderRadius: 9, border: 'none', background: T, fontSize: 12.5, fontWeight: 700, color: '#fff', cursor: 'pointer' }}>
+                {busy ? <Loader2 size={13} strokeWidth={2} className="animate-spin" /> : null}
+                Guardar y notificar
+              </button>
+            </div>
           </div>
+        )}
+        {savedMsg && (
+          <p style={{ fontSize: 12, fontWeight: 600, color: savedMsg.startsWith('Error') ? '#FF3B30' : G, margin: '10px 0 0' }}>{savedMsg}</p>
         )}
       </div>
       {bookedSlot && <BookedVisitModal slot={bookedSlot} onClose={() => setBookedSlot(null)} />}
@@ -485,6 +533,9 @@ function RoomCard({ room, slots, propertyName }: {
   const totalAvailable = slots.filter(s => s.status === 'AVAILABLE').length;
   const totalBooked    = slots.filter(s => s.status === 'BOOKED').length;
 
+  const updateRoom = useUpdateRoom(room.id, room.property_id);
+  const isRoomAvailable = room.status === 'AVAILABLE';
+
   const color = roomColor(room.name);
   const colorBg = `${color}14`;
 
@@ -502,12 +553,22 @@ function RoomCard({ room, slots, propertyName }: {
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 16px', cursor: isOccupied ? 'default' : 'pointer' }}
         onClick={() => !isOccupied && setOpen(o => !o)}>
 
-        {/* Room letter badge */}
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: colorBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <span style={{ fontSize: 14, fontWeight: 800, color, letterSpacing: '-.5px', lineHeight: 1 }}>
-            {room.name.length <= 3 ? room.name : room.name.slice(0, 2)}
-          </span>
-        </div>
+        {/* Room photo (falls back to letter badge) */}
+        {room.photo_url ? (
+          <div style={{ width: 48, height: 48, borderRadius: 12, overflow: 'hidden', flexShrink: 0, border: `1px solid ${BORDER}`, position: 'relative' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={room.photo_url} alt={`Hab. ${room.name}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            <span style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 9, fontWeight: 800, textAlign: 'center', padding: '1px 0', letterSpacing: '-.2px' }}>
+              {room.name}
+            </span>
+          </div>
+        ) : (
+          <div style={{ width: 48, height: 48, borderRadius: 12, background: colorBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <span style={{ fontSize: 14, fontWeight: 800, color, letterSpacing: '-.5px', lineHeight: 1 }}>
+              {room.name.length <= 3 ? room.name : room.name.slice(0, 2)}
+            </span>
+          </div>
+        )}
 
         {/* Room info - compact */}
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -522,9 +583,16 @@ function RoomCard({ room, slots, propertyName }: {
           </div>
         </div>
 
-        {/* Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-          <Toggle on={open && !isOccupied} onChange={v => setOpen(v)} disabled={isOccupied} />
+        {/* Availability toggle — persists room.status (AVAILABLE ↔ MAINTENANCE) */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 3, flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+          <span style={{ fontSize: 9.5, fontWeight: 700, color: isOccupied ? G4 : isRoomAvailable ? G : OR, letterSpacing: '.02em' }}>
+            {isOccupied ? 'Ocupada' : isRoomAvailable ? 'Disponible' : 'No disp.'}
+          </span>
+          <Toggle
+            on={isRoomAvailable && !isOccupied}
+            onChange={v => updateRoom.mutate({ status: v ? 'AVAILABLE' : 'MAINTENANCE' })}
+            disabled={isOccupied || updateRoom.isPending}
+          />
         </div>
       </div>
 

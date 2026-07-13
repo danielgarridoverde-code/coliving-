@@ -674,8 +674,12 @@ export class ApplyController {
             WHERE sb.cancel_token = $1`,
           [token],
         );
-        if (!rows.length) return { firstName: '', slots: [] as VisitSlot[], prospectId: '', ok: false };
+        if (!rows.length) return { firstName: '', slots: [] as VisitSlot[], prospectId: '', ok: false, done: false };
         const bk = rows[0];
+        // A completed visit can't be rescheduled.
+        if (bk.status === 'COMPLETED') {
+          return { firstName: bk.first_name, slots: [] as VisitSlot[], prospectId: bk.prospect_id, ok: true, done: true };
+        }
         // Free the current booking (self-reschedule → the old time is released)
         if (bk.status === 'CONFIRMED') {
           await client.query(`UPDATE slot_bookings SET status='CANCELLED', cancelled_at=now() WHERE id=$1`, [bk.id]);
@@ -688,10 +692,14 @@ export class ApplyController {
             ORDER BY s.slot_datetime ASC LIMIT 8`,
           [bk.company_id],
         );
-        return { firstName: bk.first_name, slots, prospectId: bk.prospect_id, ok: true };
+        return { firstName: bk.first_name, slots, prospectId: bk.prospect_id, ok: true, done: false };
       });
       if (!result.ok) {
         res.status(404).type('html').send(resultPage('ℹ️', 'No encontrado', 'Este enlace no corresponde a ninguna reserva. Escríbenos a info@lolocoliving.com.'));
+        return;
+      }
+      if (result.done) {
+        res.status(200).type('html').send(resultPage('✅', 'Visita ya realizada', 'Esta visita ya fue realizada, no es posible cambiarla. Si necesitas algo, escríbenos a info@lolocoliving.com.'));
         return;
       }
       res.status(200).type('html').send(reschedulePage(result.firstName, result.slots as unknown as import('./flow-emails').FlowSlot[], result.prospectId));
@@ -723,37 +731,61 @@ export class ApplyController {
 
     try {
       const result = await this.sys.withSystemClient(async (client) => {
-        // Load slot + prospect; verify slot is bookable and room available
+        // Validate the prospect exists in a company.
+        const { rows: pRows } = await client.query(
+          `SELECT id, company_id, first_name, last_name, email FROM prospects WHERE id=$1 AND deleted_at IS NULL`,
+          [prospectId],
+        );
+        if (!pRows.length) {
+          return { code: 404, emoji: 'ℹ️', title: 'No encontrado', message: 'No pudimos identificar tu solicitud. Escríbenos a info@lolocoliving.com.' };
+        }
+        const prospect = pRows[0];
+
+        // Lock the slot row so two people can't grab the same time at once.
         const { rows } = await client.query(
           `SELECT s.id AS slot_id, s.slot_datetime, s.duration_min, s.status AS slot_status,
-                  s.company_id, r.name AS room_name, r.status AS room_status,
-                  p.id AS prospect_id, p.first_name, p.last_name, p.email
+                  s.company_id, s.max_bookings, r.name AS room_name, r.status AS room_status
              FROM visit_slots s
-             JOIN rooms r     ON r.id = s.room_id
-             JOIN prospects p ON p.id = $2
-            WHERE s.id = $1 AND p.company_id = s.company_id`,
-          [slotId, prospectId],
+             JOIN rooms r ON r.id = s.room_id
+            WHERE s.id = $1
+            FOR UPDATE OF s`,
+          [slotId],
         );
-        if (!rows.length) {
+        if (!rows.length || rows[0].company_id !== prospect.company_id) {
           return { code: 404, emoji: 'ℹ️', title: 'No encontrado', message: 'Este horario ya no existe. Revisa tu email por si te enviamos nuevas opciones.' };
         }
         const row = rows[0];
 
-        // Already booked by this prospect? Treat as success (idempotent).
-        const { rows: existing } = await client.query(
+        // Already CONFIRMED by this prospect on this slot? Idempotent success.
+        const { rows: mine } = await client.query(
           `SELECT status FROM slot_bookings WHERE slot_id=$1 AND prospect_id=$2`,
           [slotId, prospectId],
         );
-        if (existing[0]?.status === 'CONFIRMED') {
-          const label = formatSlotDate(row.slot_datetime);
-          return { code: 200, emoji: '✅', title: '¡Visita ya confirmada!', message: `Tu visita para el ${label} ya estaba agendada. Te esperamos.` };
+        if (mine[0]?.status === 'CONFIRMED') {
+          return { code: 200, emoji: '✅', title: '¡Visita ya confirmada!', message: `Tu visita para el ${formatSlotDate(row.slot_datetime)} ya estaba agendada. Te esperamos.` };
         }
 
-        if (row.slot_status !== 'AVAILABLE' || row.room_status !== 'AVAILABLE' || new Date(row.slot_datetime) < new Date()) {
-          return { code: 409, emoji: 'ℹ️', title: 'Horario no disponible', message: 'Ese horario acaba de ocuparse o ya pasó. Revisa tu email — te enviamos las opciones actualizadas.' };
+        // Slot must be available, room available, and in the future.
+        if (row.room_status !== 'AVAILABLE' || new Date(row.slot_datetime) < new Date()) {
+          return { code: 409, emoji: 'ℹ️', title: 'Horario no disponible', message: 'Ese horario ya no está disponible o ya pasó. Revisa tu email — te enviamos las opciones actualizadas.' };
+        }
+        // Capacity check (fresh count of confirmed bookings under the lock).
+        const { rows: cnt } = await client.query(
+          `SELECT COUNT(*)::int AS n FROM slot_bookings WHERE slot_id=$1 AND status='CONFIRMED'`,
+          [slotId],
+        );
+        if (cnt[0].n >= (row.max_bookings ?? 1)) {
+          return { code: 409, emoji: 'ℹ️', title: 'Horario ocupado', message: 'Ese horario acaba de ocuparse. Revisa tu email — te enviamos las opciones actualizadas.' };
         }
 
-        // Book it
+        // One active visit per prospect: release any OTHER confirmed booking.
+        await client.query(
+          `UPDATE slot_bookings SET status='CANCELLED', cancelled_at=now()
+            WHERE prospect_id=$1 AND slot_id <> $2 AND status='CONFIRMED'`,
+          [prospectId, slotId],
+        );
+
+        // Book it.
         const { rows: bRows } = await client.query(
           `INSERT INTO slot_bookings (slot_id, prospect_id, status, confirmed_at)
            VALUES ($1, $2, 'CONFIRMED', now())
@@ -765,6 +797,7 @@ export class ApplyController {
           `UPDATE prospects SET status='APPROVED_FOR_VISIT' WHERE id=$1 AND status IN ('NEW','WAITLIST')`,
           [prospectId],
         );
+        row.email = prospect.email; row.first_name = prospect.first_name; row.last_name = prospect.last_name;
         return {
           code: 200, emoji: '✅', title: '¡Visita confirmada!',
           message: `Te esperamos el ${formatSlotDate(row.slot_datetime)}. Te enviamos los detalles por email.`,

@@ -568,12 +568,18 @@ export class CrmService {
       if ((roomCount[0]?.n ?? 0) === 0) return { candidates: [], slots: [] };
 
       const { rows: candidates } = await client.query(
-        `SELECT id, first_name, last_name, email, score
-           FROM prospects
-          WHERE company_id=$1 AND status='WAITLIST' AND deleted_at IS NULL
-            AND score >= 65 AND email IS NOT NULL
-            AND (waitlist_notified_at IS NULL OR waitlist_notified_at < now() - interval '7 days')
-          ORDER BY score DESC, created_at ASC LIMIT $2`,
+        `SELECT p.id, p.first_name, p.last_name, p.email, p.score
+           FROM prospects p
+          WHERE p.company_id=$1 AND p.status='WAITLIST' AND p.deleted_at IS NULL
+            AND p.score >= 65 AND p.email IS NOT NULL
+            AND (p.waitlist_notified_at IS NULL OR p.waitlist_notified_at < now() - interval '7 days')
+            AND NOT EXISTS (
+              SELECT 1 FROM slot_bookings sb
+                JOIN prospects p2 ON p2.id = sb.prospect_id
+                JOIN visit_slots vs ON vs.id = sb.slot_id
+               WHERE sb.status='CONFIRMED' AND vs.slot_datetime >= now()
+                 AND lower(p2.email) = lower(p.email))
+          ORDER BY p.score DESC, p.created_at ASC LIMIT $2`,
         [this.tenant.companyId, limit],
       );
       if (!candidates.length) return { candidates: [], slots: [] };
@@ -623,7 +629,10 @@ export class CrmService {
             AND (p.waitlist_notified_at IS NULL OR p.waitlist_notified_at < now() - interval '24 hours')
             AND NOT EXISTS (
               SELECT 1 FROM slot_bookings sb
-               WHERE sb.prospect_id = p.id AND sb.status='CONFIRMED')
+                JOIN prospects p2 ON p2.id = sb.prospect_id
+                JOIN visit_slots vs ON vs.id = sb.slot_id
+               WHERE sb.status='CONFIRMED' AND vs.slot_datetime >= now()
+                 AND lower(p2.email) = lower(p.email))
           ORDER BY p.score DESC LIMIT 20`,
         [this.tenant.companyId],
       );

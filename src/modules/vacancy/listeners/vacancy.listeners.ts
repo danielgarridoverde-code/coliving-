@@ -125,11 +125,17 @@ export class VacancyListeners {
     try {
       const { waitlisted, slots } = await this.sys.withSystemClient(async (client) => {
         const { rows: waitlisted } = await client.query(
-          `SELECT id, first_name, email FROM prospects
-            WHERE company_id=$1 AND status='WAITLIST' AND deleted_at IS NULL
-              AND score >= 65 AND email IS NOT NULL
-              AND (waitlist_notified_at IS NULL OR waitlist_notified_at < now() - interval '7 days')
-            ORDER BY score DESC, created_at ASC LIMIT 10`,
+          `SELECT p.id, p.first_name, p.email FROM prospects p
+            WHERE p.company_id=$1 AND p.status='WAITLIST' AND p.deleted_at IS NULL
+              AND p.score >= 65 AND p.email IS NOT NULL
+              AND (p.waitlist_notified_at IS NULL OR p.waitlist_notified_at < now() - interval '7 days')
+              AND NOT EXISTS (
+                SELECT 1 FROM slot_bookings sb
+                  JOIN prospects p2 ON p2.id = sb.prospect_id
+                  JOIN visit_slots vs ON vs.id = sb.slot_id
+                 WHERE sb.status='CONFIRMED' AND vs.slot_datetime >= now()
+                   AND lower(p2.email) = lower(p.email))
+            ORDER BY p.score DESC, p.created_at ASC LIMIT 10`,
           [envelope.company_id],
         );
         if (!waitlisted.length) return { waitlisted: [], slots: [] };

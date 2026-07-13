@@ -78,8 +78,11 @@ export class CrmController {
   @Post('visit-slots')
   async createSlot(@Body() dto: { room_id?: string; slot_datetime: string; duration_min?: number; notes?: string }) {
     const slot = await this.crm.createSlot(dto);
-    // Caso A2 → recovery: avisa a calificados que esperaban horarios (dedupe 24h)
+    // Room now has availability + a slot → auto-offer to everyone waiting:
+    //  • qualified NEW prospects who applied when no slot existed (case A2), 24h dedupe
+    //  • qualified WAITLIST prospects who applied when no room existed (case B), 7d dedupe
     this.crm.notifyQualifiedOfNewSlots().catch(() => {});
+    this.crm.recontactWaitlist().catch(() => {});
     return slot;
   }
 

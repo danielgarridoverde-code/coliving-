@@ -67,3 +67,11 @@ export function useRestoreProspect() {
 export function useWaitlist() {
   return useQuery({ queryKey: ['waitlist'], queryFn: () => prospectsApi.listWaitlist() });
 }
+
+export function usePurgeTestData() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => prospectsApi.purgeTestData(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
+  });
+}

@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Phone, Calendar, Building2, UserCircle, Trash2, RotateCcw, Loader2 } from 'lucide-react';
+import { Mail, Phone, Calendar, Building2, UserCircle, Trash2, RotateCcw, Loader2, AlertTriangle, Clock } from 'lucide-react';
 import { ListSkeleton, ErrorState } from '@/components/data/query-states';
-import { useProspects, useRestoreProspect } from '@/features/prospects/hooks';
+import { useProspects, useRestoreProspect, usePurgeTestData } from '@/features/prospects/hooks';
 import type { Prospect, ProspectStatus } from '@/types/domain';
 
 // ── Tokens ──────────────────────────────────────────────────────────────────
 const N      = '#1D1D1F';
 const T      = '#0071E3';
+const TBG    = 'rgba(0,113,227,.10)';
 const G      = '#3DAA6E';
 const GBG    = 'rgba(61,170,110,.10)';
 const OR     = '#E07A5F';
@@ -24,6 +25,7 @@ type ColDef = { status: ProspectStatus; label: string; accent: string; accentBg:
 
 const COLUMNS: ColDef[] = [
   { status: 'NEW',                label: 'Nuevos',          accent: N,          accentBg: 'rgba(0,0,0,.08)'          },
+  { status: 'WAITLIST',           label: 'En espera',       accent: T,          accentBg: TBG                        },
   { status: 'APPROVED_FOR_VISIT', label: 'Visita aprobada', accent: OR,         accentBg: ORBG                       },
   { status: 'VISITED',            label: 'Visitó',          accent: '#9B6DCA',  accentBg: 'rgba(155,109,202,.10)'    },
   { status: 'APPROVED',           label: 'Aprobados',       accent: G,          accentBg: GBG                        },
@@ -48,10 +50,18 @@ function fmtMoveIn(iso?: string | null) {
   return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+function fmtApplied(iso?: string | null) {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 function ProspectCard({ prospect, accent, accentBg }: { prospect: Prospect; accent: string; accentBg: string }) {
-  const name   = [prospect.first_name, prospect.last_name].filter(Boolean).join(' ') || 'Sin nombre';
-  const sc     = scoreColor(prospect.score ?? 0);
-  const moveIn = fmtMoveIn(prospect.desired_move_in);
+  const name    = [prospect.first_name, prospect.last_name].filter(Boolean).join(' ') || 'Sin nombre';
+  const sc      = scoreColor(prospect.score ?? 0);
+  const moveIn  = fmtMoveIn(prospect.desired_move_in);
+  const applied = fmtApplied(prospect.created_at);
 
   return (
     <Link href={`/admin/prospects/${prospect.id}`} style={{ textDecoration: 'none' }}>
@@ -100,6 +110,12 @@ function ProspectCard({ prospect, accent, accentBg }: { prospect: Prospect; acce
             <div style={{ display:'flex', alignItems:'center', gap:5 }}>
               <Building2 size={11} color={G3} strokeWidth={1.75} />
               <span style={{ fontSize:11, color:G3, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{prospect.employer}</span>
+            </div>
+          )}
+          {applied && (
+            <div style={{ display:'flex', alignItems:'center', gap:5, marginTop:4, paddingTop:6, borderTop:`1px solid ${BORDER}` }}>
+              <Clock size={11} color={G3} strokeWidth={1.75} />
+              <span style={{ fontSize:10.5, color:G3 }}>Aplicó: {applied}</span>
             </div>
           )}
         </div>
@@ -199,6 +215,9 @@ function DeletedSection() {
 // ── Main page ────────────────────────────────────────────────────────────────
 export default function ProspectsPage() {
   const [showDeleted, setShowDeleted] = useState(false);
+  const [confirmPurge, setConfirmPurge] = useState(false);
+  const [purgeResult, setPurgeResult] = useState<string | null>(null);
+  const purge = usePurgeTestData();
 
   return (
     <div>
@@ -208,14 +227,58 @@ export default function ProspectsPage() {
           <h1 style={{ fontSize:24, fontWeight:700, color:N, margin:0, letterSpacing:'-.5px', lineHeight:1.15 }}>Pipeline de Prospectos</h1>
           <p style={{ fontSize:13, color:G3, margin:'4px 0 0' }}>Estado de cada aplicante desde primer contacto hasta aprobación</p>
         </div>
-        <button
-          onClick={() => setShowDeleted(v => !v)}
-          style={{ display:'flex', alignItems:'center', gap:6, height:34, padding:'0 14px', borderRadius:10, border:`1.5px solid ${showDeleted ? RED+'44' : BORDER}`, background: showDeleted ? REDBG : '#fff', fontSize:12.5, fontWeight:600, color: showDeleted ? RED : G3, cursor:'pointer', transition:'all .15s' }}
-        >
-          <Trash2 size={13} strokeWidth={2} />
-          {showDeleted ? 'Ocultar eliminados' : 'Ver eliminados'}
-        </button>
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
+          <button
+            onClick={() => setShowDeleted(v => !v)}
+            style={{ display:'flex', alignItems:'center', gap:6, height:34, padding:'0 14px', borderRadius:10, border:`1.5px solid ${showDeleted ? RED+'44' : BORDER}`, background: showDeleted ? REDBG : '#fff', fontSize:12.5, fontWeight:600, color: showDeleted ? RED : G3, cursor:'pointer', transition:'all .15s' }}
+          >
+            <Trash2 size={13} strokeWidth={2} />
+            {showDeleted ? 'Ocultar eliminados' : 'Ver eliminados'}
+          </button>
+          <button
+            onClick={() => { setConfirmPurge(true); setPurgeResult(null); }}
+            style={{ display:'flex', alignItems:'center', gap:6, height:34, padding:'0 14px', borderRadius:10, border:`1.5px solid ${RED}44`, background:REDBG, fontSize:12.5, fontWeight:600, color:RED, cursor:'pointer', transition:'all .15s' }}
+          >
+            <AlertTriangle size={13} strokeWidth={2} />
+            Borrar datos de prueba
+          </button>
+        </div>
       </div>
+
+      {/* Confirmación de purga */}
+      {confirmPurge && (
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, flexWrap:'wrap', background:REDBG, border:`1.5px solid ${RED}44`, borderRadius:12, padding:'14px 16px', marginBottom:18 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <AlertTriangle size={18} strokeWidth={2} color={RED} />
+            <div>
+              <p style={{ fontSize:13.5, fontWeight:700, color:N, margin:0 }}>¿Borrar todos los prospectos de prueba?</p>
+              <p style={{ fontSize:12, color:G3, margin:'2px 0 0' }}>
+                {purgeResult ?? 'Elimina definitivamente los registros del email/teléfono de prueba y sus visitas. No se puede deshacer.'}
+              </p>
+            </div>
+          </div>
+          <div style={{ display:'flex', gap:8 }}>
+            <button
+              disabled={purge.isPending}
+              onClick={() => setConfirmPurge(false)}
+              style={{ height:32, padding:'0 14px', borderRadius:9, border:`1px solid ${BORDER}`, background:'#fff', fontSize:12.5, fontWeight:600, color:G3, cursor:'pointer' }}
+            >
+              Cancelar
+            </button>
+            <button
+              disabled={purge.isPending}
+              onClick={() => purge.mutate(undefined, {
+                onSuccess: (r) => setPurgeResult(`✓ ${r.deleted} registros de prueba eliminados.`),
+                onError:   () => setPurgeResult('No se pudo borrar. Intenta de nuevo.'),
+              })}
+              style={{ display:'flex', alignItems:'center', gap:6, height:32, padding:'0 16px', borderRadius:9, border:'none', background:RED, fontSize:12.5, fontWeight:700, color:'#fff', cursor:'pointer' }}
+            >
+              {purge.isPending ? <Loader2 size={13} strokeWidth={2} className="animate-spin" /> : <Trash2 size={13} strokeWidth={2} />}
+              Borrar definitivo
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Kanban */}
       <div className="pipeline-kanban" style={{ display:'flex', gap:14, paddingBottom:20, alignItems:'flex-start' }}>

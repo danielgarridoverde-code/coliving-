@@ -11,26 +11,70 @@ interface PhotoUploaderProps {
   onUpdate: (url: string) => Promise<unknown> | void;
 }
 
-// Resize image to maxPx × maxPx and return a base64 JPEG data URL.
-// Stored directly in PostgreSQL — no ephemeral filesystem needed.
-function resizeToDataUrl(file: File, maxPx = 480, quality = 0.78): Promise<string> {
+/** Draw a decoded bitmap/image onto a downscaled canvas and return a JPEG data URL. */
+function drawToJpeg(src: CanvasImageSource, srcW: number, srcH: number, maxPx: number, quality: number): string {
+  const scale = Math.min(1, maxPx / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('CANVAS');
+  ctx.drawImage(src, 0, 0, w, h);
+  const url = canvas.toDataURL('image/jpeg', quality);
+  if (!url || url.length < 100) throw new Error('CANVAS'); // Safari returns blank past its pixel limit
+  return url;
+}
+
+/**
+ * Resize an image file to maxPx × maxPx and return a base64 JPEG data URL,
+ * stored directly in PostgreSQL. Tries createImageBitmap first (robust with
+ * large/high-res files and EXIF orientation), falling back to <img>.
+ * Throws Error('FORMAT') for undecodable files (e.g. HEIC) and Error('CANVAS')
+ * for images too large for the browser canvas.
+ */
+/**
+ * iPhone photos are often HEIC/HEIF, which Chrome/Firefox cannot decode.
+ * Convert them to a JPEG blob (via heic2any/libheif WASM) before resizing.
+ * Non-HEIC files pass through untouched.
+ */
+async function toDecodableBlob(file: File): Promise<Blob> {
+  const isHeic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+  if (!isHeic) return file;
+  const heic2any = (await import('heic2any')).default;
+  const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+  return Array.isArray(out) ? out[0] : out;
+}
+
+async function resizeToDataUrl(input: File, maxPx = 1000, quality = 0.8): Promise<string> {
+  const file = await toDecodableBlob(input);
+  // Path 1: createImageBitmap — fastest, handles big images + orientation.
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
+      try {
+        return drawToJpeg(bmp, bmp.width, bmp.height, maxPx, quality);
+      } finally {
+        bmp.close?.();
+      }
+    } catch {
+      // fall through to <img> path
+    }
+  }
+  // Path 2: <img> element fallback.
   return new Promise((resolve, reject) => {
     const img = new Image();
     const objUrl = URL.createObjectURL(file);
     img.onload = () => {
       URL.revokeObjectURL(objUrl);
-      const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
-      const w = Math.round(img.width  * scale);
-      const h = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width  = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return reject(new Error('Canvas not available'));
-      ctx.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL('image/jpeg', quality));
+      try {
+        resolve(drawToJpeg(img, img.naturalWidth, img.naturalHeight, maxPx, quality));
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error('CANVAS'));
+      }
     };
-    img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('No se pudo leer la imagen')); };
+    img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('FORMAT')); };
     img.src = objUrl;
   });
 }
@@ -55,8 +99,12 @@ export function PhotoUploader({ currentUrl, size = 80, onUpdate }: PhotoUploader
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Error al guardar';
-      setError(msg.length > 40 ? 'Error al guardar' : msg);
+      const code = e instanceof Error ? e.message : '';
+      setError(
+        code === 'FORMAT' ? 'Formato no soportado (¿HEIC?). Usa JPG o PNG'
+        : code === 'CANVAS' ? 'Imagen demasiado grande. Reduce la resolución'
+        : 'No se pudo guardar. Reintenta',
+      );
       setPreview(null);
     } finally {
       setUploading(false);

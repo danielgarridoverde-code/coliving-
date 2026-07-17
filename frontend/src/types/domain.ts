@@ -303,6 +303,7 @@ export interface Prospect {
 
 export type ProspectStatus =
   | 'NEW'
+  | 'WAITLIST'
   | 'APPROVED_FOR_VISIT'
   | 'VISITED'
   | 'APPROVED'

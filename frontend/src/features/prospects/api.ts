@@ -41,4 +41,5 @@ export const prospectsApi = {
   completeVisit: (visitId: string, input: CompleteVisitInput) =>
     apiClient.patch<ProspectVisit>(`/visits/${visitId}/complete`, input),
   listWaitlist: () => apiClient.get<WaitlistEntry[]>('/waitlist'),
+  purgeTestData: () => apiClient.delete<{ deleted: number; reason?: string }>('/prospects/test-data/purge'),
 };

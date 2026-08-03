@@ -2,7 +2,7 @@
 
 **Última actualización:** 2026-07-11  
 **Responsable:** Twilio Specialist Skill  
-**Status:** 🟢 SMS Operacional
+**Status:** 🔴 SMS BLOQUEADO — verificación toll-free RECHAZADA (business name mismatch)
 
 ---
 
@@ -26,13 +26,13 @@
 |-------|-------|
 | **Number** | +1-888-249-XXXX |
 | **Type** | Toll-Free (USA) |
-| **Verification Status** | 🟢 **VERIFIED** |
+| **Verification Status** | 🔴 **TWILIO_REJECTED** (Business Name Must Match Official Records) |
 | **Reference ID** | `YLN99UYH1T7XJSHLMQPLUSS7` |
 | **Submitted Date** | 2026-06-XX (exact date from Twilio) |
 | **Verified Date** | 2026-07-XX (exact date from Twilio) |
 | **Last Updated** | 2026-07-11 01:54:00 UTC |
 | **Messaging Health Score** | 83/100 (Good) |
-| **Status Message** | Ready for production SMS |
+| **Status Message** | RECHAZADA — nombre enviado "Daniel Garrido Verde" no coincide con registros oficiales. edit_allowed=true. Verif SID HHf709cd878c2d99ee764ae9043f56442b. Corregido 2026-07-20. |
 
 **Notes:**
 - Toll-free verification completed successfully
@@ -189,3 +189,11 @@
 **Next Registry Update:** 2026-07-18 (1 week)  
 **Health Check:** Every 7 days until WhatsApp WABA is added
 
+
+
+## Ruta activa (2026-07-20): A2P 10DLC Sole Proprietor
+- **Toll-free +18882496665:** verificación RECHAZADA (30032). Confirmado por SMS de prueba real → undelivered/30032.
+- **Número local NUEVO comprado:** +16152377733 (615 Nashville), SID PN652043554df2665f815c654f67df6c93, SMS capable.
+- **PENDIENTE (paso del usuario, solo consola):** registrar marca Sole Proprietor en Twilio Console (nombre personal + dirección + celular + OTP) → crear campaña → conectar el número local. Aprobación Twilio/operadores: días.
+- **NO declarar "funciona" hasta que un SMS de prueba llegue DELIVERED de verdad.**
+- Email (Resend) funciona 100% mientras tanto.

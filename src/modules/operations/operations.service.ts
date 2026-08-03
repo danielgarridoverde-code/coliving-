@@ -3,6 +3,7 @@ import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
+import { EmailService } from '../../common/email/email.service';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 
 /** Default category->priority map, overridable via settings('operations.category_priority_map'). */
@@ -11,12 +12,20 @@ const DEFAULT_CATEGORY_PRIORITY: Record<string, string> = {
   HOT: 'HIGH', COLD: 'HIGH', DAMAGE_ROOM: 'HIGH', DAMAGE_COMMON: 'HIGH', OTHER: 'LOW',
 };
 
+/** Etiquetas de categoría en español para los correos de ticket. */
+const CATEGORY_ES: Record<string, string> = {
+  TRASH: 'Basura / Limpieza', BATHROOM: 'Baño', KITCHEN_DIRTY: 'Cocina sucia',
+  KITCHEN_OCCUPIED: 'Cocina ocupada', HOT: 'Calor / Ventilación', COLD: 'Frío / Calefacción',
+  DAMAGE_ROOM: 'Daño en habitación', DAMAGE_COMMON: 'Daño área común', OTHER: 'Otro',
+};
+
 @Injectable()
 export class OperationsService {
   constructor(
     private readonly db: DatabaseService,
     private readonly tenant: TenantContext,
     private readonly bus: DomainEventBus,
+    private readonly email: EmailService,
   ) {}
 
   private actor() {
@@ -110,6 +119,30 @@ export class OperationsService {
         ticket.status = 'ASSIGNED';
       }
 
+      // Avisar a los admins por correo (best-effort — no rompe la creación si falla).
+      try {
+        const { rows: who } = await client.query(
+          `SELECT u.first_name, u.last_name FROM residents r JOIN users u ON u.id=r.user_id WHERE r.id=$1`,
+          [residentId],
+        );
+        const residentName = who[0] ? `${who[0].first_name ?? ''} ${who[0].last_name ?? ''}`.trim() : 'Un residente';
+        const catLabel = CATEGORY_ES[ticket.category] ?? ticket.category;
+        const { rows: admins } = await client.query(
+          `SELECT email FROM users WHERE company_id=$1 AND role IN ('ADMIN','OWNER') AND status='ACTIVE' AND deleted_at IS NULL LIMIT 5`,
+          [this.tenant.companyId],
+        );
+        for (const a of admins) {
+          if (!a.email) continue;
+          await this.email.send({
+            to: a.email,
+            subject: `🎫 Nuevo ticket: ${catLabel}`,
+            html: `<div style="font-family:-apple-system,Arial,sans-serif;max-width:520px;margin:auto;padding:20px;"><h2 style="font-size:19px;color:#1D1D1F;margin:0 0 8px;">Nuevo ticket de ${residentName}</h2><p style="font-size:14px;color:#5F7488;margin:0 0 12px;"><b>${catLabel}</b> · prioridad ${ticket.priority}</p>${ticket.description ? `<div style="background:#F5F5F7;border-radius:10px;padding:12px 14px;font-size:14px;color:#1D1D1F;">${ticket.description}</div>` : ''}<p style="font-size:13px;color:#8FA0B0;margin:16px 0 0;">Atiéndelo desde el panel de administración.</p></div>`,
+          }).catch(() => undefined);
+        }
+      } catch (err) {
+        console.error('[createTicket] aviso a admins falló:', err instanceof Error ? err.message : err);
+      }
+
       return ticket;
     });
   }
@@ -160,6 +193,26 @@ export class OperationsService {
           { property_id: ticket.property_id, room_id: ticket.room_id, resident_id: ticket.resident_id },
           { ticket_id: ticket.id },
         );
+      }
+
+      // Avisar al RESIDENTE cuando su ticket queda RESUELTO (best-effort).
+      if (status === 'RESOLVED' && ticket.resident_id) {
+        try {
+          const { rows: r } = await client.query(
+            `SELECT u.email, u.first_name FROM residents res JOIN users u ON u.id=res.user_id WHERE res.id=$1`,
+            [ticket.resident_id],
+          );
+          const catLabel = CATEGORY_ES[ticket.category] ?? ticket.category;
+          if (r[0]?.email) {
+            await this.email.send({
+              to: r[0].email,
+              subject: `✅ Tu ticket fue resuelto: ${catLabel}`,
+              html: `<div style="font-family:-apple-system,Arial,sans-serif;max-width:520px;margin:auto;padding:20px;"><h2 style="font-size:19px;color:#1D1D1F;margin:0 0 8px;">¡Listo, ${r[0].first_name ?? ''}!</h2><p style="font-size:14px;color:#5F7488;margin:0 0 6px;">Tu reporte de <b>${catLabel}</b> quedó resuelto.</p><p style="font-size:13px;color:#8FA0B0;margin:12px 0 0;">Si el problema continúa, abre un nuevo ticket desde el portal.</p></div>`,
+            }).catch(() => undefined);
+          }
+        } catch (err) {
+          console.error('[setTicketStatus] aviso al residente falló:', err instanceof Error ? err.message : err);
+        }
       }
 
       return ticket;

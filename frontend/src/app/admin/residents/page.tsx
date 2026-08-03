@@ -8,7 +8,8 @@ import { Search } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import { Pagination } from '@/components/ui/pagination';
-import { useResidentsPaged, useCreateResident } from '@/features/residents/hooks';
+import { useResidentsPaged, useCreateResident, useDeleteResident, useQuickOnboard } from '@/features/residents/hooks';
+import { useAvailableRooms } from '@/features/properties/hooks';
 import { ApiError } from '@/lib/api-client';
 import { formatMoney, formatDate } from '@/lib/utils';
 
@@ -84,6 +85,103 @@ function CreateResidentDialog({ onCreated }: { onCreated: (id: string) => void }
   );
 }
 
+// ── QuickOnboardDialog — registrar un residente que YA vive aquí ───────
+function QuickOnboardDialog() {
+  const [open, setOpen] = useState(false);
+  const quick = useQuickOnboard();
+  const { data: rooms } = useAvailableRooms();
+  const [done, setDone] = useState<{ email: string } | null>(null);
+  const [f, setF] = useState({
+    first_name:'', last_name:'', email:'', phone:'',
+    legal_name:'', legal_address:'', id_type:'', id_number:'',
+    room_id:'', rent:'', payment_day:'1', deposit:'', duration_qty:'12', start_date:'',
+  });
+  const set = (k: string, v: string) => setF(s => ({ ...s, [k]: v }));
+
+  const submit = () => {
+    quick.mutate({
+      first_name: f.first_name, last_name: f.last_name, email: f.email, phone: f.phone || undefined,
+      legal_name: f.legal_name || undefined, legal_address: f.legal_address || undefined,
+      id_type: f.id_type || undefined, id_number: f.id_number || undefined,
+      room_id: f.room_id || undefined,
+      rent: f.rent ? Number(f.rent) : undefined,
+      payment_day: f.payment_day ? Number(f.payment_day) : undefined,
+      deposit: f.deposit ? Number(f.deposit) : undefined,
+      duration_unit: 'MONTHS', duration_qty: f.duration_qty ? Number(f.duration_qty) : undefined,
+      start_date: f.start_date || undefined,
+    }, { onSuccess: (res) => setDone({ email: res.email }) });
+  };
+
+  const lbl: React.CSSProperties = { fontSize:11, fontWeight:700, color:G3, textTransform:'uppercase', letterSpacing:'.07em', display:'block', marginBottom:4 };
+  const inp: React.CSSProperties = { width:'100%', height:38, border:`1.5px solid ${BORDER}`, borderRadius:9, padding:'0 12px', fontSize:13, color:N, outline:'none', boxSizing:'border-box', background:'#fff' };
+
+  return (
+    <>
+      <motion.button onClick={() => { setOpen(true); setDone(null); }} whileTap={{ scale: 0.93 }} transition={SPRING}
+        style={{ height:34, padding:'0 14px', borderRadius:9, background:'#fff', color:T, fontSize:12.5, fontWeight:600, border:`1.5px solid ${T}`, cursor:'pointer' }}>
+        Registrar residente actual
+      </motion.button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Registrar residente que ya vive aquí</DialogTitle></DialogHeader>
+          {done ? (
+            <div style={{ padding:'8px 0', display:'flex', flexDirection:'column', gap:10 }}>
+              <p style={{ fontSize:14, color:G, fontWeight:700, margin:0 }}>✓ Contrato generado y email de activación enviado</p>
+              <p style={{ fontSize:13, color:N, margin:0 }}>Le enviamos a <strong>{done.email}</strong> un link para crear su PIN y firmar su contrato. Cuando firme, queda activo y podrá entrar a su portal.</p>
+              <button onClick={() => setOpen(false)} style={{ height:40, borderRadius:10, background:T, color:'#fff', fontSize:13, fontWeight:600, border:'none', cursor:'pointer', marginTop:6 }}>Listo</button>
+            </div>
+          ) : (
+            <>
+              <div style={{ maxHeight:'60vh', overflowY:'auto', display:'flex', flexDirection:'column', gap:11, paddingRight:2 }}>
+                <p style={{ fontSize:12.5, color:G3, margin:'0 0 2px' }}>Tú llenas la info que ya tienes. Se genera el contrato y al residente le llega un email para <strong>solo activar (crear PIN) y firmar</strong>.</p>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  <div><label style={lbl}>Nombre*</label><input style={inp} value={f.first_name} onChange={e=>set('first_name',e.target.value)} /></div>
+                  <div><label style={lbl}>Apellido*</label><input style={inp} value={f.last_name} onChange={e=>set('last_name',e.target.value)} /></div>
+                </div>
+                <div><label style={lbl}>Email* (aquí llega su activación)</label><input style={inp} type="email" value={f.email} onChange={e=>set('email',e.target.value)} /></div>
+                <div><label style={lbl}>Teléfono</label><input style={inp} value={f.phone} onChange={e=>set('phone',e.target.value)} /></div>
+                <div><label style={lbl}>Nombre legal (como en su documento)</label><input style={inp} value={f.legal_name} onChange={e=>set('legal_name',e.target.value)} placeholder="Si lo dejas vacío usamos nombre + apellido" /></div>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  <div><label style={lbl}>Tipo de documento</label>
+                    <select style={{ ...inp, appearance:'auto' }} value={f.id_type} onChange={e=>set('id_type',e.target.value)}>
+                      <option value="">—</option><option value="Licencia de conducir">Licencia</option><option value="Pasaporte">Pasaporte</option><option value="Green Card">Green Card</option><option value="INE">INE</option><option value="Otro">Otro</option>
+                    </select>
+                  </div>
+                  <div><label style={lbl}>N° documento</label><input style={inp} value={f.id_number} onChange={e=>set('id_number',e.target.value)} /></div>
+                </div>
+                <div><label style={lbl}>Dirección legal</label><input style={inp} value={f.legal_address} onChange={e=>set('legal_address',e.target.value)} /></div>
+                <div style={{ height:1, background:BORDER, margin:'2px 0' }} />
+                <div><label style={lbl}>Habitación</label>
+                  <select style={{ ...inp, appearance:'auto' }} value={f.room_id} onChange={e=>set('room_id',e.target.value)}>
+                    <option value="">Sin asignar</option>
+                    {(rooms ?? []).map(r => <option key={r.id} value={r.id}>{r.name}{r.monthly_rent?` · $${Number(r.monthly_rent).toLocaleString('en-US')}`:''}</option>)}
+                  </select>
+                </div>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10 }}>
+                  <div><label style={lbl}>Renta $</label><input style={inp} type="number" value={f.rent} onChange={e=>set('rent',e.target.value)} /></div>
+                  <div><label style={lbl}>Día de pago</label><input style={inp} type="number" value={f.payment_day} onChange={e=>set('payment_day',e.target.value)} /></div>
+                  <div><label style={lbl}>Depósito $</label><input style={inp} type="number" value={f.deposit} onChange={e=>set('deposit',e.target.value)} /></div>
+                </div>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
+                  <div><label style={lbl}>Duración (meses)</label><input style={inp} type="number" value={f.duration_qty} onChange={e=>set('duration_qty',e.target.value)} /></div>
+                  <div><label style={lbl}>Inicio del contrato</label><input style={inp} type="date" value={f.start_date} onChange={e=>set('start_date',e.target.value)} /></div>
+                </div>
+                {quick.isError && <p style={{ color:R, fontSize:12 }}>{quick.error instanceof ApiError ? quick.error.message : 'Error al registrar'}</p>}
+              </div>
+              <DialogFooter>
+                <button onClick={submit} disabled={quick.isPending || !f.first_name || !f.last_name || !f.email}
+                  style={{ height:40, padding:'0 20px', borderRadius:10, background:(!f.first_name||!f.last_name||!f.email)?'#C7C7CC':T, color:'#fff', fontSize:13, fontWeight:600, border:'none', cursor:'pointer' }}>
+                  {quick.isPending ? 'Generando…' : 'Generar contrato y enviar activación'}
+                </button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export default function ResidentsPage() {
   const router = useRouter();
   const [status, setStatus] = useState('ACTIVE');
@@ -96,6 +194,12 @@ export default function ResidentsPage() {
   const { data, isLoading, isError, error, refetch } = useResidentsPaged(
     status === 'all' ? undefined : status, limit, offset
   );
+  const del = useDeleteResident();
+  const handleDelete = (id: string, name: string) => {
+    if (window.confirm(`¿Archivar a ${name}? Se libera su habitación y pasa al historial. Podrás restaurarlo después.`)) {
+      del.mutate(id);
+    }
+  };
 
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
@@ -120,7 +224,10 @@ export default function ResidentsPage() {
           <h1 style={{ fontSize:24, fontWeight:700, color:N, letterSpacing:'-.5px', margin:0, lineHeight:1.15 }}>Residentes</h1>
           <p style={{ fontSize:13, color:G3, marginTop:4, margin:'4px 0 0' }}>{total} residente{total !== 1 ? 's' : ''} activo{total !== 1 ? 's' : ''}</p>
         </div>
-        <CreateResidentDialog onCreated={id => router.push(`/admin/residents/${id}`)} />
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap', justifyContent:'flex-end' }}>
+          <QuickOnboardDialog />
+          <CreateResidentDialog onCreated={id => router.push(`/admin/residents/${id}`)} />
+        </div>
       </div>
 
       {/* Filters */}
@@ -209,6 +316,10 @@ export default function ResidentsPage() {
                             style={{ height:28, padding:'0 10px', borderRadius:8, border:`1px solid ${BORDER}`, background:'#fff', color:N, fontSize:11, fontWeight:600, display:'flex', alignItems:'center', textDecoration:'none' }}>
                             Editar
                           </Link>
+                          <button onClick={() => handleDelete(r.id, `${(r as any).first_name ?? ''} ${(r as any).last_name ?? ''}`.trim() || 'este residente')} disabled={del.isPending}
+                            style={{ height:28, padding:'0 10px', borderRadius:8, border:'1px solid rgba(255,59,48,.25)', background:'rgba(255,59,48,.08)', color:'#FF3B30', fontSize:11, fontWeight:600, display:'flex', alignItems:'center', cursor:'pointer' }}>
+                            Borrar
+                          </button>
                         </div>
                       </td>
                     </tr>

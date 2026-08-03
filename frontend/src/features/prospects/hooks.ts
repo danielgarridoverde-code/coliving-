@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { prospectsApi, type CompleteVisitInput, type ScheduleVisitInput } from './api';
+import { prospectsApi, type CompleteVisitInput, type ScheduleVisitInput, type MoveInOfferInput } from './api';
 export type { WaitlistEntry } from './api';
 
 export const prospectKeys = {
@@ -22,6 +22,48 @@ export function useSetProspectStatus(id: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: prospectKeys.detail(id) });
       qc.invalidateQueries({ queryKey: ['prospects'] });
+    },
+  });
+}
+
+export function useApproveWithOffer(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: MoveInOfferInput) => prospectsApi.approveWithOffer(id, input),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: prospectKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: ['prospects'] });
+    },
+  });
+}
+
+export function useOnboardingData(id: string, enabled = true) {
+  return useQuery({
+    queryKey: [...prospectKeys.detail(id), 'onboarding'],
+    queryFn: () => prospectsApi.getOnboarding(id),
+    enabled: !!id && enabled,
+  });
+}
+
+export function useApproveContract(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (contractHtml?: string) => prospectsApi.approveContract(id, contractHtml),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: prospectKeys.detail(id) });
+      qc.invalidateQueries({ queryKey: ['prospects'] });
+    },
+  });
+}
+
+export function useVerifyIdentity(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { verified: boolean; notes?: string }) =>
+      prospectsApi.verifyIdentity(id, args.verified, args.notes),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [...prospectKeys.detail(id), 'onboarding'] });
+      qc.invalidateQueries({ queryKey: prospectKeys.detail(id) });
     },
   });
 }

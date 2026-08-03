@@ -16,6 +16,13 @@ button, a, [role="button"] { cursor: pointer; touch-action: manipulation; -webki
 :root {
   color-scheme: light; /* paleta clara fija — evita force-dark del navegador */
 
+  /* ── FUENTE ÚNICA DE TODA LA APP (Apple System Font) ──
+     Orden: la San Francisco REAL de Apple primero (en iPhone/Mac = letra de
+     apple.com). Inter self-hosted como respaldo idéntico para no-Apple → nunca
+     cae en serif. Usar SIEMPRE var(--font-app); no hardcodear familias. */
+  --font-app: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+              var(--font-inter), system-ui, "Helvetica Neue", Arial, sans-serif;
+
   /* ── LoLô brand (immutable) ── */
   --navy:      #1F3A5F;
   --teal:      #5BAA9D;
@@ -100,9 +107,9 @@ html {
   max-width: 100vw;
   overflow-x: hidden;
 }
+html { font-family: var(--font-app); }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
-               "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-app);
   background: var(--apple-bg);
   color: var(--label-1);
   -webkit-font-smoothing: antialiased;
@@ -451,6 +458,152 @@ body {
   box-shadow: 0 0 0 3px rgba(0,113,227,.20), 0 1px 4px rgba(0,0,0,.06);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   NATIVE APP FEEL — v1 (2026-07-25)
+   Objetivo: que la app se sienta como app, no como página web.
+   (1) El cursor NO se pierde: sin I-beam de texto vagando, sin
+       selección accidental de texto — solo donde SÍ se escribe/copia.
+   (2) Sin rebote de scroll que "saca" del contexto.
+   Todo es capa visual; no cambia ningún dato ni comportamiento.
+   ══════════════════════════════════════════════════════════════ */
+
+/* Cursor de flecha por defecto en toda la app (como una app nativa) */
+html, body { cursor: default; }
+
+/* ── Desplazamiento SOLO vertical, suave y ordenado (como un app) ──
+   La pantalla NUNCA se mueve en horizontal; sin rebote (overscroll) que
+   saque del contexto. Los scrollers horizontales intencionales se reactivan
+   más abajo con touch-action: pan-x. */
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+  overscroll-behavior: none;           /* sin rubber-band en ningún eje */
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;      /* el dedo solo desplaza vertical (zoom accesible sí) */
+  -webkit-overflow-scrolling: touch;   /* inercia suave iOS */
+}
+
+/* Nada puede ser más ancho que la pantalla → cero deriva horizontal */
+img, svg, video, canvas, iframe, table, pre, blockquote { max-width: 100%; }
+
+/* Scrollers horizontales INTENCIONALES (filtros, kanban, tablas anchas):
+   conservan su gesto lateral sin contagiar el rebote a la página. */
+.lolo-filter-row, .pipeline-kanban, .lolo-table-wrap,
+.overflow-x-auto, .overflow-x-scroll, [data-hscroll] {
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+}
+
+/* Donde el usuario SÍ escribe → cursor de texto + selección permitida */
+input, textarea, [contenteditable="true"], [contenteditable=""] {
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Datos que el usuario puede querer copiar (montos, emails, IDs).
+   Marca un elemento con class="selectable" o data-selectable para permitir copia. */
+.selectable, [data-selectable] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  cursor: text;
+}
+
+/* ── FEEDBACK DE PRESIÓN GLOBAL (como app nativa) ──
+   TODO elemento tocable "responde" al presionarse con un micro-hundimiento
+   spring. Cubre botones crudos que no traen whileTap. Los motion.* con su
+   propio whileTap ganan (transform inline), así que no hay conflicto. */
+button, [role="button"], summary, label[for],
+.lolo-card, .tappable, a.lolo-tap {
+  transition: transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .18s ease, background .15s ease, opacity .15s ease;
+}
+button:active, [role="button"]:active, summary:active, label[for]:active,
+.tappable:active, a.lolo-tap:active {
+  transform: scale(0.96);
+  transition: transform .06s ease-out;
+}
+.lolo-card:active { transform: scale(0.985); transition: transform .06s ease-out; }
+button:disabled:active, [role="button"][aria-disabled="true"]:active { transform: none; }
+
+/* Elementos interactivos → siempre cursor de mano, nunca I-beam */
+button, a, [role="button"], label[for], summary,
+select, input[type="date"], input[type="time"],
+input[type="datetime-local"], input[type="month"],
+input[type="week"], input[type="checkbox"], input[type="radio"],
+input[type="range"], input[type="file"], input[type="submit"], input[type="button"] {
+  cursor: pointer;
+}
+input:disabled, button:disabled, select:disabled, textarea:disabled { cursor: not-allowed; }
+
+/* ══════════════════════════════════════════════════════════════
+   PICKERS DE FECHA / HORA — súper fáciles.
+   El picker NATIVO (rueda en iOS, calendario en desktop) es la UX
+   más simple que existe; aquí solo hacemos el campo grande, claro,
+   con ícono visible, y que abra el picker al tocar CUALQUIER parte.
+   ══════════════════════════════════════════════════════════════ */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
+  position: relative;
+  min-height: 48px;
+  -webkit-appearance: none;
+  appearance: none;
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 20px 20px;
+  padding-right: 44px;
+  font-family: inherit;
+  -webkit-user-select: none;   /* estos no se "escriben", se tocan */
+  user-select: none;
+}
+/* ícono de calendario (fecha) */
+input[type="date"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238FA0B0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+}
+/* ícono de reloj (hora) */
+input[type="time"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238FA0B0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpolyline points='12 7 12 12 15 14'/%3E%3C/svg%3E");
+}
+/* el indicador nativo cubre TODO el campo → tocar en cualquier lado abre el picker */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="week"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  margin: 0; padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* limpiar el spinner interno para que el texto quede bien alineado */
+input[type="date"]::-webkit-inner-spin-button,
+input[type="time"]::-webkit-inner-spin-button,
+input[type="datetime-local"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  display: none;
+}
+/* Selects: chevron consistente, alto cómodo, todo el campo tappable */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 48px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238FA0B0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 18px 18px;
+  padding-right: 40px;
+}
+
 /* ── SHIMMER SKELETON ─────────────────────────────────────────── */
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
@@ -617,11 +770,31 @@ body {
     padding: 9px 12px !important;
   }
 
-  /* Form inputs: full width */
-  .lolo-form-input, input, textarea, select {
+  /* Form inputs: full width.
+     EXCLUYE checkbox/radio/range/file/botones → esos NO deben estirarse al 100%
+     ni a 44px de alto (si no, el checkbox se vuelve gigante y aplasta su texto). */
+  .lolo-form-input,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="color"]),
+  textarea, select {
     width: 100% !important;
     max-width: 100% !important;
     height: 44px !important;
+  }
+  /* iOS hace ZOOM automático al enfocar un input con letra < 16px → la
+     pantalla "salta". Forzando 16px se elimina ese salto sin cambiar el diseño. */
+  .lolo-form-input,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="color"]),
+  textarea, select {
+    font-size: 16px !important;
+  }
+  textarea { height: auto !important; }
+  /* Checkbox / radio: tamaño fijo, nunca se estiran */
+  input[type="checkbox"], input[type="radio"] {
+    width: 18px !important;
+    height: 18px !important;
+    flex: 0 0 auto !important;
+    -webkit-appearance: auto;
+    appearance: auto;
   }
 
   /* Buttons: full width */

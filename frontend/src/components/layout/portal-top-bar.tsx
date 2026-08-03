@@ -30,11 +30,12 @@ export function PortalTopBar() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const el = document.querySelector('main');
-    if (!el) return;
-    const onScroll = () => setScrolled(el.scrollTop > 6);
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    // El contenedor que hace scroll es la ventana (main crece con el contenido),
+    // así que el separador de la barra debe reaccionar a window.scrollY.
+    const onScroll = () => setScrolled(window.scrollY > 6);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const isMainTab = MAIN_TABS.some(t => pathname === t);
@@ -44,27 +45,27 @@ export function PortalTopBar() {
     <header
       className="sticky top-0 z-40 flex h-[52px] items-center justify-between px-5 safe-top"
       style={{
-        background: isDashboard && !scrolled ? 'transparent' : 'rgba(255,255,255,.82)',
-        backdropFilter: isDashboard && !scrolled ? 'none' : 'saturate(180%) blur(20px)',
-        WebkitBackdropFilter: isDashboard && !scrolled ? 'none' : 'saturate(180%) blur(20px)',
-        borderBottom: isDashboard && !scrolled ? 'none' : '1px solid rgba(0,0,0,.08)',
-        transition: 'background .25s ease, backdrop-filter .25s ease, border-color .25s ease',
+        background: 'rgba(255,255,255,.82)',
+        backdropFilter: 'saturate(180%) blur(20px)',
+        WebkitBackdropFilter: 'saturate(180%) blur(20px)',
+        borderBottom: scrolled ? '1px solid rgba(0,0,0,.08)' : '1px solid transparent',
+        transition: 'border-color .25s ease',
       }}
     >
       {/* Left: logo on main tabs, back button on sub-pages */}
       {isMainTab ? (
         <div className="select-none">
-          <LoloLogoWink width={100} dark={isDashboard && !scrolled} bg={isDashboard && !scrolled ? 'transparent' : '#FFFFFF'} />
+          <LoloLogoWink width={100} dark={false} bg="transparent" />
         </div>
       ) : (
         <button
           onClick={() => router.back()}
           className="flex items-center gap-1.5 h-11 -ml-1 pr-2"
           style={{ color: ICON_COLORS.active, fontSize: '15px', fontWeight: 500, minWidth: 44 }}
-          aria-label="Volver"
+          aria-label={locale === 'en' ? 'Back' : 'Volver'}
         >
           <ChevronLeft size={20} strokeWidth={SW} color={ICON_COLORS.active} />
-          <span>Volver</span>
+          <span>{locale === 'en' ? 'Back' : 'Volver'}</span>
         </button>
       )}
 
@@ -77,7 +78,7 @@ export function PortalTopBar() {
         >
           <span style={{
             fontSize: '11px', fontWeight: 600,
-            color: isDashboard ? 'rgba(255,255,255,0.7)' : ICON_COLORS.secondary,
+            color: ICON_COLORS.secondary,
           }}>
             {locale === 'en' ? 'ES' : 'EN'}
           </span>
@@ -88,11 +89,11 @@ export function PortalTopBar() {
           aria-label="Notificaciones"
           className="relative flex items-center justify-center w-11 h-11 rounded-xl transition-colors"
         >
-          <Bell size={22} strokeWidth={SW} color={isDashboard ? 'rgba(255,255,255,0.85)' : ICON_COLORS.primary} fill="none" />
+          <Bell size={22} strokeWidth={SW} color={ICON_COLORS.primary} fill="none" />
           {unreadCount > 0 && (
             <span
-              className="absolute top-1.5 right-1.5 flex h-[16px] w-[16px] items-center justify-center rounded-full text-[9px] font-[700] text-white leading-none"
-              style={{ background: ICON_COLORS.warning, border: '1.5px solid white' }}
+              className="absolute top-1 right-1 flex items-center justify-center rounded-full text-white leading-none"
+              style={{ minWidth: 17, height: 17, padding: '0 4px', fontSize: 10, fontWeight: 700, background: '#FF3B30', border: '2px solid #fff', boxSizing: 'border-box' }}
             >
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
@@ -105,7 +106,7 @@ export function PortalTopBar() {
           aria-label="Cerrar sesión"
           title="Cerrar sesión"
         >
-          <LogOut size={20} strokeWidth={SW} color={isDashboard ? 'rgba(255,255,255,0.65)' : ICON_COLORS.warning} fill="none" />
+          <LogOut size={20} strokeWidth={SW} color={ICON_COLORS.secondary} fill="none" />
         </button>
       </div>
     </header>

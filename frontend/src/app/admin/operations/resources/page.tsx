@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Utensils, WashingMachine, CalendarDays, X, Star, Users, CheckCircle } from 'lucide-react';
 import { ListSkeleton, EmptyState } from '@/components/data/query-states';
-import { useResourceBookings, useCancelBooking } from '@/features/shared-resources/hooks';
+import { useResourceBookings, useCancelBooking, useCancelReservation } from '@/features/shared-resources/hooks';
 import { KITCHEN_BLOCKS, LAUNDRY_BLOCKS } from '@/features/shared-resources/api';
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
@@ -34,11 +34,12 @@ const MONTH_S    = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct',
 type ResourceTab = 'KITCHEN' | 'LAUNDRY';
 
 // ── Slot chip ─────────────────────────────────────────────────────────────────
-function BookedChip({ booking, accent, accentBga, onCancel }: {
+function BookedChip({ booking, accent, accentBga, onCancel, onNoShow }: {
   booking: { id:string; name:string; prime:boolean; room:string|null };
   accent: string;
   accentBga: string;
   onCancel: () => void;
+  onNoShow: () => void;
 }) {
   const bg   = booking.prime ? `${accentBga}0.13)` : `${accent}18`;
   const bdr  = booking.prime ? `${accent}55` : `${accent}35`;
@@ -60,13 +61,20 @@ function BookedChip({ booking, accent, accentBga, onCancel }: {
       {booking.room && (
         <p style={{fontSize:9.5,color:G3,margin:0,lineHeight:1.2}}>{booking.room}</p>
       )}
-      <button
-        onClick={onCancel}
-        style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:'rgba(255,59,48,.12)',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',padding:0}}
-        title="Cancelar turno"
-      >
-        <X size={8} color="#FF3B30" />
-      </button>
+      <div style={{position:'absolute',top:3,right:3,display:'flex',gap:3}}>
+        <button
+          onClick={onNoShow}
+          style={{width:15,height:15,borderRadius:'50%',background:'rgba(224,122,95,.18)',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',padding:0,fontSize:9,fontWeight:800,color:'#B8532F',lineHeight:1}}
+          title="Reportar NO-SHOW (reservó y no usó / no liberó)"
+        >⊘</button>
+        <button
+          onClick={onCancel}
+          style={{width:15,height:15,borderRadius:'50%',background:'rgba(255,59,48,.12)',border:'none',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',padding:0}}
+          title="Cancelar turno"
+        >
+          <X size={8} color="#FF3B30" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -90,6 +98,7 @@ function FreeSlot({ prime, accent }: { prime: boolean; accent: string }) {
 function WeeklyCalendar({ resourceType }: { resourceType: ResourceTab }) {
   const [weekBase, setWeekBase] = useState(() => getMondayOfWeek(new Date()));
   const cancelMut = useCancelBooking();
+  const noShowMut = useCancelReservation();
 
   const weekStartStr = toISO(weekBase);
   const days  = getWeekDays(weekBase);
@@ -237,7 +246,9 @@ function WeeklyCalendar({ resourceType }: { resourceType: ResourceTab }) {
                         verticalAlign:'middle',
                       }}>
                         {booking
-                          ? <BookedChip booking={booking} accent={accent} accentBga={accentBga} onCancel={() => cancelMut.mutate(booking.id)} />
+                          ? <BookedChip booking={booking} accent={accent} accentBga={accentBga}
+                              onCancel={() => cancelMut.mutate(booking.id)}
+                              onNoShow={() => { if (window.confirm(`¿Marcar NO-SHOW a ${booking.name}? (reservó y no usó/no liberó). Queda registrado y penaliza su reserva anticipada de buena hora.`)) noShowMut.mutate({ id: booking.id, reason: 'NO_SHOW' }); }} />
                           : <FreeSlot prime={block.prime ?? false} accent={accent} />
                         }
                       </td>
@@ -323,8 +334,7 @@ export default function AdminResourcesPage() {
       <div style={{display:'flex',flexWrap:'wrap',gap:12,marginTop:14,padding:'10px 14px',background:'rgba(0,0,0,.02)',borderRadius:10,border:`1px solid ${BORDER}`}}>
         <span style={{fontSize:11,fontWeight:600,color:G3,marginRight:4}}>Leyenda:</span>
         {[
-          { label:'Turno regular reservado', bg:'rgba(0,0,0,.05)', bdr:'rgba(0,0,0,.35)', dot:T },
-          { label:'Turno PRIME reservado',   bg:'rgba(224,122,95,.15)', bdr:'rgba(224,122,95,.35)', dot:OR },
+          { label:'Turno reservado',         bg:'rgba(0,0,0,.05)', bdr:'rgba(0,0,0,.35)', dot:T },
           { label:'Disponible',              bg:'transparent',           bdr:'rgba(0,0,0,.2)',    dot:'transparent', dashed:true },
         ].map((l,i) => (
           <div key={i} style={{display:'flex',alignItems:'center',gap:6}}>

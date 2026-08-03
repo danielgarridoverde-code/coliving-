@@ -7,44 +7,39 @@ import { formatDate } from '@/lib/utils';
 import { useCreateTicket, useTickets } from '@/features/operations/hooks';
 import { TICKET_CATEGORIES } from '@/features/operations/api';
 import { ApiError } from '@/lib/api-client';
-import { ListSkeleton, ErrorState } from '@/components/data/query-states';
+import { ErrorState } from '@/components/data/query-states';
 import type { Ticket as TicketType } from '@/types/domain';
 import { useI18n } from '@/lib/i18n';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  TRASH:           'Basura / Limpieza',
-  BATHROOM:        'Baño',
-  KITCHEN_DIRTY:   'Cocina sucia',
-  KITCHEN_OCCUPIED:'Cocina ocupada',
-  HOT:             'Calor / Ventilación',
-  COLD:            'Frío / Calefacción',
-  DAMAGE_ROOM:     'Daño en habitación',
-  DAMAGE_COMMON:   'Daño área común',
-  OTHER:           'Otro',
+// Colores por estado (la etiqueta se traduce con t(); ver portal.tickets.status.*)
+const STATUS_STYLE: Record<string, { bg: string; text: string }> = {
+  NEW:         { bg: '#EBF3FF', text: '#0071E3' },
+  IN_REVIEW:   { bg: '#FFF5E6', text: '#FF9500' },
+  ASSIGNED:    { bg: '#F2F0FF', text: '#5856D6' },
+  IN_PROGRESS: { bg: '#FFF5E6', text: '#FF9500' },
+  RESOLVED:    { bg: '#E8F8EC', text: '#1A7A35' },
+  CLOSED:      { bg: '#F2F2F7', text: '#5F7488' },
 };
 
-const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
-  NEW:         { label: 'Nuevo',       bg: '#EBF3FF', text: '#0071E3' },
-  IN_REVIEW:   { label: 'En revisión', bg: '#FFF5E6', text: '#FF9500' },
-  ASSIGNED:    { label: 'Asignado',    bg: '#F2F0FF', text: '#5856D6' },
-  IN_PROGRESS: { label: 'En proceso',  bg: '#FFF5E6', text: '#FF9500' },
-  RESOLVED:    { label: 'Resuelto',    bg: '#E8F8EC', text: '#1A7A35' },
-  CLOSED:      { label: 'Cerrado',     bg: '#F2F2F7', text: '#5F7488' },
+// Punto de prioridad (solo color; la etiqueta no se muestra en la fila).
+const PRIORITY_DOT: Record<string, string> = {
+  LOW: '#34C759', MEDIUM: '#FF9500', HIGH: '#FF3B30', CRITICAL: '#FF3B30',
 };
 
-const PRIORITY_CONFIG: Record<string, { label: string; dot: string }> = {
-  LOW:      { label: 'Baja',    dot: '#34C759' },
-  MEDIUM:   { label: 'Media',   dot: '#FF9500' },
-  HIGH:     { label: 'Alta',    dot: '#FF3B30' },
-  CRITICAL: { label: 'Crítica', dot: '#FF3B30' },
-};
+const FILTER_KEYS = ['all', 'open', 'resolved'] as const;
+type FilterTab = typeof FILTER_KEYS[number];
 
-const FILTER_TABS = ['Todos', 'Abiertos', 'Resueltos'] as const;
-type FilterTab = typeof FILTER_TABS[number];
+type TFn = (key: string, params?: Record<string, string | number>) => string;
+
+function catLabel(cat: string, t: TFn): string {
+  return (TICKET_CATEGORIES as readonly string[]).includes(cat) ? t(`portal.tickets.cat.${cat}`) : cat.replace(/_/g, ' ');
+}
 
 function TicketRow({ ticket, idx }: { ticket: TicketType; idx: number }) {
-  const status = STATUS_CONFIG[ticket.status] ?? STATUS_CONFIG.NEW;
-  const priority = PRIORITY_CONFIG[ticket.priority ?? 'MEDIUM'];
+  const { t } = useI18n();
+  const stKey = STATUS_STYLE[ticket.status] ? ticket.status : 'NEW';
+  const style = STATUS_STYLE[stKey];
+  const dot = PRIORITY_DOT[ticket.priority ?? 'MEDIUM'] ?? PRIORITY_DOT.MEDIUM;
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
@@ -52,14 +47,14 @@ function TicketRow({ ticket, idx }: { ticket: TicketType; idx: number }) {
       transition={{ type: 'spring', stiffness: 300, damping: 30, delay: idx * 0.04 }}
       className="flex items-start gap-3 px-5 py-3.5 ios-row-sep"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: status.bg }}>
-        <Ticket className="h-5 w-5" style={{ color: status.text }} />
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full" style={{ background: style.bg }}>
+        <Ticket className="h-5 w-5" style={{ color: style.text }} />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
-          <div className="h-2 w-2 rounded-full shrink-0" style={{ background: priority.dot }} />
+          <div className="h-2 w-2 rounded-full shrink-0" style={{ background: dot }} />
           <p style={{ fontSize: '15px', fontWeight: 600, color: '#1D1D1F' }}>
-            {CATEGORY_LABELS[ticket.category] ?? ticket.category.replace(/_/g, ' ')}
+            {catLabel(ticket.category, t)}
           </p>
         </div>
         <p style={{ fontSize: '13px', color: '#5F7488', marginTop: '1px' }}>
@@ -72,9 +67,9 @@ function TicketRow({ ticket, idx }: { ticket: TicketType; idx: number }) {
       </div>
       <span
         className="rounded-full px-2.5 py-0.5 shrink-0 mt-1"
-        style={{ fontSize: '12px', fontWeight: 700, background: status.bg, color: status.text }}
+        style={{ fontSize: '12px', fontWeight: 700, background: style.bg, color: style.text }}
       >
-        {status.label}
+        {t(`portal.tickets.status.${stKey}`)}
       </span>
     </motion.div>
   );
@@ -82,15 +77,15 @@ function TicketRow({ ticket, idx }: { ticket: TicketType; idx: number }) {
 
 export default function PortalTicketsPage() {
   const { t } = useI18n();
-  const [filterTab, setFilterTab] = useState<FilterTab>('Todos');
+  const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [showForm, setShowForm] = useState(false);
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [showCatPicker, setShowCatPicker] = useState(false);
 
   const statusFilter =
-    filterTab === 'Abiertos' ? 'NEW' :
-    filterTab === 'Resueltos' ? 'RESOLVED' : undefined;
+    filterTab === 'open' ? 'NEW' :
+    filterTab === 'resolved' ? 'RESOLVED' : undefined;
 
   const { data, isLoading, isError, error, refetch } = useTickets(statusFilter);
   const createTicket = useCreateTicket();
@@ -109,6 +104,11 @@ export default function PortalTicketsPage() {
   };
 
   const openCount = (data ?? []).filter(t => ['NEW','IN_REVIEW','ASSIGNED','IN_PROGRESS'].includes(t.status)).length;
+  const filterLabel: Record<FilterTab, string> = {
+    all: t('portal.tickets.filterAll'),
+    open: t('portal.tickets.filterOpen'),
+    resolved: t('portal.tickets.filterResolved'),
+  };
 
   return (
     <div className="ios-scroll pb-8">
@@ -121,10 +121,10 @@ export default function PortalTicketsPage() {
       >
         <div>
           <h1 style={{ fontSize: '28px', fontWeight: 700, letterSpacing: '-0.3px', color: '#1D1D1F' }}>
-            Mis tickets
+            {t('portal.tickets.title')}
           </h1>
           <p style={{ fontSize: '15px', color: '#5F7488', marginTop: '4px' }}>
-            Reporta problemas en tus espacios
+            {t('portal.tickets.subtitle')}
           </p>
         </div>
         <motion.button
@@ -134,7 +134,7 @@ export default function PortalTicketsPage() {
           style={{ background: '#0071E3', fontSize: '15px', fontWeight: 600, color: '#fff' }}
         >
           <Plus className="h-4 w-4" />
-          Nuevo
+          {t('portal.tickets.new')}
         </motion.button>
       </motion.div>
 
@@ -154,21 +154,22 @@ export default function PortalTicketsPage() {
               style={{ background: '#fff', border: '1px solid rgba(0,0,0,0.06)', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
             >
               <div className="flex items-center justify-between mb-4">
-                <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>Nuevo ticket</p>
-                <button onClick={() => setShowForm(false)}>
+                <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>{t('portal.tickets.newTicket')}</p>
+                <button onClick={() => setShowForm(false)} aria-label={t('portal.tickets.close')}
+                  style={{ width: 44, height: 44, margin: '-10px -12px -10px 0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <X className="h-5 w-5" style={{ color: '#8FA0B0' }} />
                 </button>
               </div>
 
               {/* Category picker */}
               <div className="mb-3">
-                <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>Tipo de problema *</p>
+                <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>{t('portal.tickets.problemType')}</p>
                 <button
                   onClick={() => setShowCatPicker(v => !v)}
                   className="w-full flex items-center justify-between rounded-[10px] border px-3 py-2.5"
                   style={{ fontSize: '15px', color: category ? '#1D1D1F' : '#8FA0B0', borderColor: 'rgba(0,0,0,0.12)' }}
                 >
-                  <span>{category ? CATEGORY_LABELS[category] : 'Selecciona…'}</span>
+                  <span>{category ? catLabel(category, t) : t('portal.tickets.selectPlaceholder')}</span>
                   <ChevronDown className="h-4 w-4" style={{ color: '#8FA0B0' }} />
                 </button>
 
@@ -192,7 +193,7 @@ export default function PortalTicketsPage() {
                             color: category === cat ? '#0071E3' : '#1D1D1F',
                           }}
                         >
-                          {CATEGORY_LABELS[cat]}
+                          {catLabel(cat, t)}
                         </button>
                       ))}
                     </motion.div>
@@ -201,10 +202,10 @@ export default function PortalTicketsPage() {
               </div>
 
               <div className="mb-4">
-                <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>Descripción (opcional)</p>
+                <p style={{ fontSize: '13px', fontWeight: 500, color: '#5F7488', marginBottom: '4px' }}>{t('portal.tickets.descriptionLabel')}</p>
                 <textarea
                   rows={3}
-                  placeholder="Agrega detalles que nos ayuden a resolverlo más rápido…"
+                  placeholder={t('portal.tickets.descriptionPlaceholder')}
                   value={description}
                   onChange={e => setDescription(e.target.value)}
                   className="w-full resize-none rounded-[10px] border px-3 py-2.5"
@@ -214,7 +215,7 @@ export default function PortalTicketsPage() {
 
               {createTicket.isError && (
                 <p className="mb-3" style={{ fontSize: '13px', color: '#FF3B30' }}>
-                  {createTicket.error instanceof ApiError ? createTicket.error.message : 'No se pudo enviar el ticket'}
+                  {createTicket.error instanceof ApiError ? createTicket.error.message : t('portal.tickets.submitError')}
                 </p>
               )}
 
@@ -224,7 +225,7 @@ export default function PortalTicketsPage() {
                 className="w-full rounded-[12px] py-3 text-white"
                 style={{ fontSize: '15px', fontWeight: 600, background: !category ? '#8FA0B0' : '#0071E3' }}
               >
-                {createTicket.isPending ? 'Enviando…' : 'Enviar ticket'}
+                {createTicket.isPending ? t('portal.tickets.submitting') : t('portal.tickets.submit')}
               </button>
             </div>
           </motion.div>
@@ -239,20 +240,20 @@ export default function PortalTicketsPage() {
         className="mx-5 mt-4 flex rounded-[12px] p-1"
         style={{ background: '#F8F6F2' }}
       >
-        {FILTER_TABS.map(t => (
+        {FILTER_KEYS.map(key => (
           <button
-            key={t}
-            onClick={() => setFilterTab(t)}
+            key={key}
+            onClick={() => setFilterTab(key)}
             className="flex-1 rounded-[10px] py-2"
             style={{
               fontSize: '14px', fontWeight: 600,
-              background: filterTab === t ? '#fff' : 'transparent',
-              color: filterTab === t ? '#1D1D1F' : '#5F7488',
-              boxShadow: filterTab === t ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+              background: filterTab === key ? '#fff' : 'transparent',
+              color: filterTab === key ? '#1D1D1F' : '#5F7488',
+              boxShadow: filterTab === key ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
               transition: 'all 0.15s ease',
             }}
           >
-            {t}{t === 'Abiertos' && openCount > 0 ? ` (${openCount})` : ''}
+            {filterLabel[key]}{key === 'open' && openCount > 0 ? ` (${openCount})` : ''}
           </button>
         ))}
       </motion.div>
@@ -272,9 +273,9 @@ export default function PortalTicketsPage() {
             <div className="flex h-16 w-16 items-center justify-center rounded-full" style={{ background: '#EBF3FF' }}>
               <Ticket className="h-8 w-8" style={{ color: '#0071E3' }} />
             </div>
-            <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>Sin tickets</p>
+            <p style={{ fontSize: '17px', fontWeight: 600, color: '#1D1D1F' }}>{t('portal.tickets.emptyTitle')}</p>
             <p style={{ fontSize: '15px', color: '#5F7488' }}>
-              Los tickets que envíes aparecerán aquí.
+              {t('portal.tickets.emptyDesc')}
             </p>
           </div>
         )}

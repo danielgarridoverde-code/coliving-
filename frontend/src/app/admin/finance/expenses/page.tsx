@@ -20,7 +20,7 @@ import {
   DialogFooter,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { useExpensesPaged, useCreateExpense } from '@/features/finance-ops/hooks';
+import { useExpensesPaged, useCreateExpense, useProviders } from '@/features/finance-ops/hooks';
 import { Pagination } from '@/components/ui/pagination';
 import { EXPENSE_CATEGORIES } from '@/features/finance-ops/api';
 import { useProperties, useRooms } from '@/features/properties/hooks';
@@ -46,6 +46,7 @@ function CreateExpenseDialog() {
   const [open, setOpen] = useState(false);
   const { data: properties } = useProperties();
   const createExpense = useCreateExpense();
+  const { data: providers } = useProviders();
   const {
     register,
     handleSubmit,
@@ -164,8 +165,22 @@ function CreateExpenseDialog() {
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="vendor">Vendor (optional)</Label>
-            <Input id="vendor" {...register('vendor')} />
+            <Label htmlFor="vendor">Proveedor</Label>
+            <Input
+              id="vendor"
+              list="providers-list"
+              placeholder="Elige uno guardado o escribe uno nuevo…"
+              autoComplete="off"
+              {...register('vendor')}
+            />
+            <datalist id="providers-list">
+              {(providers ?? []).map((p) => (
+                <option key={p.id} value={p.name} />
+              ))}
+            </datalist>
+            <p className="text-xs text-muted-foreground">
+              El proveedor que escribas queda guardado para la próxima vez.
+            </p>
           </div>
           {createExpense.isError && (
             <p className="text-sm text-destructive">

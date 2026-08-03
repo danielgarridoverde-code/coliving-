@@ -22,8 +22,8 @@ function formatSlot(dt: string) {
   return d.toLocaleString('es-ES', {
     timeZone: 'America/Chicago',
     weekday: 'long', month: 'long', day: 'numeric',
-    hour: '2-digit', minute: '2-digit', hour12: true,
-  });
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h12',
+  }) + ' · hora Central (CT)';
 }
 
 /* ─── Confetti ────────────────────────────────────────────────────────────── */
@@ -81,13 +81,15 @@ function StepBar({ current, labels }: { current: number; labels: string[] }) {
           }} />
         ))}
       </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      <div style={{ display: 'flex', gap: 5 }}>
         {labels.map((l, i) => (
           <span key={i} style={{
-            fontSize: 10.5, fontWeight: i === current ? 600 : 400,
+            flex: 1, textAlign: 'center', minWidth: 0,
+            fontSize: 10, fontWeight: i === current ? 600 : 400,
             color: i === current ? TEAL : 'rgba(0,0,0,.3)',
             transition: 'color .25s',
-            textTransform: 'uppercase', letterSpacing: '.05em',
+            textTransform: 'uppercase', letterSpacing: '.02em',
+            whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
             {l}
           </span>

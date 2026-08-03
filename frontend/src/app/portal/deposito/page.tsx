@@ -128,7 +128,7 @@ export default function PortalDepositoPage() {
             {totalDeductions > 0 && (
               <div>
                 <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Deducciones</p>
-                <p style={{ fontSize: '20px', fontWeight: 700, color: '#FF6B6B' }}>{formatMoney(totalDeductions)}</p>
+                <p style={{ fontSize: '20px', fontWeight: 700, color: '#FF3B30' }}>{formatMoney(totalDeductions)}</p>
               </div>
             )}
             {refundAmount > 0 && (
@@ -140,7 +140,7 @@ export default function PortalDepositoPage() {
             {balanceDue > 0 && (
               <div>
                 <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: '0.3px' }}>Saldo pendiente</p>
-                <p style={{ fontSize: '20px', fontWeight: 700, color: '#FF6B6B' }}>{formatMoney(balanceDue)}</p>
+                <p style={{ fontSize: '20px', fontWeight: 700, color: '#FF3B30' }}>{formatMoney(balanceDue)}</p>
               </div>
             )}
           </div>

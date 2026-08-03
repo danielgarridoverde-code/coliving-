@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { StatusBadge } from '@/components/data/status-badge';
+import { MoveOutDialog } from '@/features/finance-ops/move-out-dialog';
 import { DetailSkeleton, ErrorState, EmptyState, ListSkeleton } from '@/components/data/query-states';
 import { formatMoney, formatDate } from '@/lib/utils';
 import {
@@ -248,6 +249,18 @@ export default function ResidentProfilePage() {
               style={{ height:34, padding:'0 14px', borderRadius:999, background:'rgba(61,170,110,.2)', border:'1px solid rgba(61,170,110,.35)', color:'#7BEDB5', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
               Reactivar
             </motion.button>
+          )}
+          {statusActive && (contracts.find(c => ['ACTIVE','SIGNED','SENT'].includes(c.status)) ?? contracts[0]) && (
+            <MoveOutDialog
+              contractId={(contracts.find(c => ['ACTIVE','SIGNED','SENT'].includes(c.status)) ?? contracts[0]).id}
+              residentName={name}
+              trigger={
+                <motion.button whileTap={{ scale:0.93 }} transition={SPRING}
+                  style={{ height:34, padding:'0 14px', borderRadius:999, background:'rgba(255,149,0,.2)', border:'1px solid rgba(255,149,0,.35)', color:'#FFCB8A', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+                  <LogOut size={12} color="#FFCB8A" strokeWidth={2} /> Salida
+                </motion.button>
+              }
+            />
           )}
         </div>
       </motion.div>

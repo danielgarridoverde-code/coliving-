@@ -102,7 +102,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ['"Poppins"', 'Inter', 'system-ui', '-apple-system', '"SF Pro Display"', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+        sans: ['var(--font-app)'],
       },
       borderRadius: {
         lg: 'var(--radius)',

@@ -58,7 +58,8 @@ function BookingSheet({
       <div className="mx-auto mb-4 h-1 w-10 rounded-full" style={{ background: '#E5E5EA' }} />
       <div className="flex items-center justify-between mb-5">
         <p style={{ fontSize: '20px', fontWeight: 700, color: '#1D1D1F' }}>Reservar {amenity.name}</p>
-        <button onClick={onClose}>
+        <button onClick={onClose} aria-label="Cerrar"
+          style={{ width: 44, height: 44, margin: '-10px -12px -10px 0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <X className="h-5 w-5" style={{ color: '#8FA0B0' }} />
         </button>
       </div>

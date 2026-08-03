@@ -4,7 +4,7 @@ export const metadata = { title: 'Política de Privacidad — LoLô Co-Living' }
 
 export default function PrivacyPolicyPage() {
   return (
-    <main style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif', maxWidth: 720, margin: '0 auto', padding: '48px 24px 80px', color: '#1C1C1E' }}>
+    <main style={{ fontFamily: 'var(--font-app)', maxWidth: 720, margin: '0 auto', padding: '48px 24px 80px', color: '#1C1C1E' }}>
       <Link href="/" style={{ fontSize: 14, color: '#0071E3', textDecoration: 'none', display: 'inline-block', marginBottom: 32 }}>← Inicio</Link>
 
       <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: -0.4, marginBottom: 8 }}>Política de Privacidad</h1>

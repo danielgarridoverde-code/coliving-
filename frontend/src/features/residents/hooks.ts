@@ -29,6 +29,14 @@ export function useCreateResident() {
   });
 }
 
+export function useQuickOnboard() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: import('./api').QuickOnboardInput) => residentsApi.quickOnboard(dto),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['prospects'] }),
+  });
+}
+
 export function useResidents(status?: string, propertyId?: string) {
   return useQuery({
     queryKey: residentKeys.all(status, propertyId),
@@ -41,6 +49,30 @@ export function useResidentsPaged(status: string | undefined, limit: number, off
   return useQuery({
     queryKey: ['residents', 'paged', status, limit, offset] as const,
     queryFn: () => residentsApi.list(status, limit, offset),
+  });
+}
+
+export function useArchivedResidents(enabled = true) {
+  return useQuery({
+    queryKey: ['residents', 'archived'] as const,
+    queryFn: () => residentsApi.listArchived(),
+    enabled,
+  });
+}
+
+export function useDeleteResident() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (residentId: string) => residentsApi.remove(residentId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['residents'] }); },
+  });
+}
+
+export function useRestoreResident() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (residentId: string) => residentsApi.restore(residentId),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['residents'] }); },
   });
 }
 

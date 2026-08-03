@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { StatusBadge } from '@/components/data/status-badge';
+import { DownloadReceiptButton } from '@/components/receipts/download-receipt-button';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
 import {
   Dialog,
@@ -192,6 +193,9 @@ function PaymentCard({ payment }: { payment: Payment }) {
         {(payment as any).receipt_sent_at && (
           <p className="text-center text-xs text-green-600">Comprobante enviado {formatDate((payment as any).receipt_sent_at)}</p>
         )}
+        <div className="flex justify-center pt-1">
+          <DownloadReceiptButton endpoint={`/payments/${payment.id}/receipt-data`} label="Descargar recibo" />
+        </div>
       </CardContent>
     </Card>
     </motion.div>

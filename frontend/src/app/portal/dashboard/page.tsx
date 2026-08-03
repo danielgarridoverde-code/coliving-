@@ -13,6 +13,8 @@ import { useOwnProfile, useResidentVisits } from '@/features/residents/hooks';
 import { useMyDeposit } from '@/features/finance-ops/hooks';
 import { useWarnings, useStrikeCount } from '@/features/compliance/hooks';
 import { useRespondToRenewal, useSignContract } from '@/features/contracts/hooks';
+import { useResourceBookings } from '@/features/shared-resources/hooks';
+import { KITCHEN_BLOCKS, LAUNDRY_BLOCKS } from '@/features/shared-resources/api';
 import type { RenewalProcess, Contract } from '@/types/domain';
 import { useI18n } from '@/lib/i18n';
 
@@ -24,7 +26,7 @@ const T = {
   text2:      '#5A6A7A',
   text3:      '#8FA0B0',
   teal:       '#0071E3',
-  tealBg:     '#EBF5F3',
+  tealBg:     '#EBF3FF',
   green:      '#3DAA6E',
   greenBg:    '#E6F7EE',
   red:        '#FF3B30',
@@ -184,7 +186,7 @@ function SignContractBanner({ contract, signerName, onSigned }: {
       transition={{ type: 'spring', stiffness: 300, damping: 30 }}
       style={{
         background: T.tealBg,
-        border: `1px solid rgba(91,170,157,0.25)`,
+        border: `1px solid rgba(0,113,227,0.25)`,
         borderRadius: '16px',
         padding: '14px 16px',
         marginBottom: '16px',
@@ -195,8 +197,8 @@ function SignContractBanner({ contract, signerName, onSigned }: {
         <div style={{
           flexShrink: 0,
           width: '36px', height: '36px',
-          background: 'rgba(91,170,157,0.15)',
-          border: '1px solid rgba(91,170,157,0.3)',
+          background: 'rgba(0,113,227,0.15)',
+          border: '1px solid rgba(0,113,227,0.3)',
           borderRadius: '10px',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
@@ -272,29 +274,98 @@ function AreaCard({ icon, iconBg, label }: { icon: React.ReactNode; iconBg: stri
       style={{
         background: 'white',
         border: `1px solid ${T.cardBorder}`,
-        borderRadius: '18px',
-        padding: '18px 16px 16px',
+        borderRadius: '16px',
+        padding: '14px',
         boxShadow: T.cardShadow,
-        display: 'flex', flexDirection: 'column', gap: '12px',
+        display: 'flex', alignItems: 'center', gap: '12px',
       }}
     >
       <div style={{
-        width: '46px', height: '46px',
+        width: '40px', height: '40px', flexShrink: 0,
         background: iconBg,
-        borderRadius: '13px',
+        borderRadius: '11px',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         {icon}
       </div>
-      <div>
+      <div style={{ minWidth: 0 }}>
         <p style={{ fontSize: '15px', fontWeight: 600, color: T.navy, margin: 0 }}>{label}</p>
-        <p style={{ fontSize: '12px', color: T.text3, marginTop: '2px' }}>Reservar</p>
+        <p style={{ fontSize: '12px', color: T.text3, marginTop: '1px' }}>Reservar</p>
       </div>
     </motion.div>
   );
 }
 
 // ── Quick Action Pill ─────────────────────────────────────────────────────────
+
+// ── Próximos turnos de cocina/lavandería (resumen en el inicio) ───────────────
+function weekStartISO(d: Date): string {
+  const c = new Date(d); c.setHours(0, 0, 0, 0); c.setDate(c.getDate() - c.getDay());
+  return `${c.getFullYear()}-${String(c.getMonth() + 1).padStart(2, '0')}-${String(c.getDate()).padStart(2, '0')}`;
+}
+function isoDateLabel(iso: string): string {
+  const [y, mo, d] = iso.slice(0, 10).split('-').map(Number);
+  return new Date(y, mo - 1, d, 12).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function blockLabel(blockId: string | null, kind: 'KITCHEN' | 'LAUNDRY', startIso: string): string {
+  const blocks = kind === 'KITCHEN' ? KITCHEN_BLOCKS : LAUNDRY_BLOCKS;
+  const blk = blocks.find(b => b.id === blockId);
+  if (blk) return blk.shortLabel;
+  const [hh, mm] = startIso.slice(11, 16).split(':').map(Number);
+  const ap = hh >= 12 ? 'PM' : 'AM'; const h12 = hh === 0 ? 12 : hh > 12 ? hh - 12 : hh;
+  return `${h12}:${String(mm).padStart(2, '0')} ${ap}`;
+}
+
+function UpcomingTurns({ residentId }: { residentId: string }) {
+  const ws = weekStartISO(new Date());
+  const kitchen = useResourceBookings('KITCHEN', ws);
+  const laundry = useResourceBookings('LAUNDRY', ws);
+  const now = Date.now();
+  const mine = [
+    ...(kitchen.data ?? []).map(b => ({ ...b, kind: 'KITCHEN' as const, label: 'Cocina' })),
+    ...(laundry.data ?? []).map(b => ({ ...b, kind: 'LAUNDRY' as const, label: 'Lavandería' })),
+  ]
+    .filter(b => b.resident_id === residentId && new Date(b.end_time).getTime() > now)
+    .sort((a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime())
+    .slice(0, 4);
+
+  if (mine.length === 0) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.14 }}
+      style={{ marginTop: 28 }}
+    >
+      <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: T.text3, margin: '0 0 12px' }}>
+        Tus próximos turnos
+      </p>
+      <Link href="/portal/resources" style={{ textDecoration: 'none' }}>
+        <div style={{ background: '#fff', border: `1px solid ${T.cardBorder}`, borderRadius: 16, boxShadow: T.cardShadow, overflow: 'hidden' }}>
+          {mine.map((b, i) => (
+            <div key={b.id} style={{
+              display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px',
+              borderTop: i > 0 ? '1px solid rgba(0,0,0,.05)' : 'none',
+            }}>
+              <div style={{ width: 38, height: 38, borderRadius: 11, background: '#EBF3FF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                {b.kind === 'KITCHEN'
+                  ? <UtensilsCrossed size={19} color={T.teal} strokeWidth={1.9} />
+                  : <WashingMachine size={19} color={T.teal} strokeWidth={1.9} />}
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontSize: 15, fontWeight: 600, color: T.navy, margin: 0 }}>{b.label}</p>
+                <p style={{ fontSize: 13, color: T.text2, margin: '1px 0 0', textTransform: 'capitalize' }}>
+                  {isoDateLabel(b.start_time)} · {blockLabel(b.block_id, b.kind, b.start_time)}
+                </p>
+              </div>
+              <ChevronRight size={18} color={T.text3} strokeWidth={2} style={{ flexShrink: 0 }} />
+            </div>
+          ))}
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
 
 function QuickPill({ label, href, iconBg, iconColor, icon }: {
   label: string; href: string; iconBg: string; iconColor: string; icon: React.ReactNode;
@@ -409,8 +480,8 @@ export default function PortalDashboardPage() {
         style={{
           background: '#1D1D1F',
           marginTop: '-56px',
-          paddingTop: '80px',
-          paddingBottom: '76px',
+          paddingTop: '70px',
+          paddingBottom: '58px',
           paddingLeft: '20px',
           paddingRight: '20px',
         }}
@@ -421,13 +492,13 @@ export default function PortalDashboardPage() {
             <p style={{ fontSize: '13px', fontWeight: 400, color: 'rgba(255,255,255,0.6)', marginBottom: '4px' }}>
               {timeGreeting(t)}
             </p>
-            <h1 style={{ fontSize: '30px', fontWeight: 700, color: 'white', letterSpacing: '-0.4px', lineHeight: '36px', margin: 0 }}>
+            <h1 style={{ fontSize: '26px', fontWeight: 700, color: 'white', letterSpacing: '-0.4px', lineHeight: '30px', margin: 0 }}>
               {firstName}
             </h1>
             {(resident.property_name || resident.room_name) && (
               <p style={{ fontSize: '13px', color: 'rgba(255,255,255,0.55)', marginTop: '4px' }}>
                 {resident.property_name ?? ''}
-                {resident.room_name ? ` · Hab. ${resident.room_name}` : ''}
+                {resident.room_name ? ` · ${t('portal.dashboard.roomPrefix')} ${resident.room_name}` : ''}
               </p>
             )}
           </div>
@@ -437,7 +508,7 @@ export default function PortalDashboardPage() {
             <div style={{
               width: '52px', height: '52px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, #0071E3 0%, #3D8B7F 100%)',
+              background: 'linear-gradient(135deg, #0A84FF 0%, #0071E3 100%)',
               border: '2.5px solid rgba(255,255,255,0.35)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: '18px', fontWeight: 700, color: 'white',
@@ -471,7 +542,7 @@ export default function PortalDashboardPage() {
           >
             <Star size={12} color="white" fill="white" strokeWidth={0} />
             <span style={{ fontSize: '12px', fontWeight: 600, color: 'white' }}>
-              Buena conducta · {conductMonths} mes{conductMonths !== 1 ? 'es' : ''}
+              {t('portal.dashboard.goodConduct')} · {conductMonths} {conductMonths !== 1 ? t('portal.dashboard.monthsUnit') : t('portal.dashboard.monthUnit')}
             </span>
           </motion.div>
         )}
@@ -482,7 +553,7 @@ export default function PortalDashboardPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.1 }}
-            style={{ marginTop: '20px' }}
+            style={{ marginTop: '14px' }}
           >
             <Link href="/portal/contrato" style={{ display: 'block', textDecoration: 'none' }}>
               <motion.div
@@ -491,31 +562,27 @@ export default function PortalDashboardPage() {
                 style={{
                   background: 'rgba(255,255,255,0.11)',
                   border: '1px solid rgba(255,255,255,0.18)',
-                  borderRadius: '20px',
-                  padding: '16px 18px',
+                  borderRadius: '16px',
+                  padding: '12px 14px',
+                  display: 'flex', alignItems: 'center', gap: '12px',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
                   <p style={{
                     fontSize: '10px', fontWeight: 700,
                     letterSpacing: '0.07em', textTransform: 'uppercase',
-                    color: 'rgba(255,255,255,0.6)', margin: 0,
+                    color: 'rgba(255,255,255,0.55)', margin: '0 0 2px',
                   }}>
-                    Contrato vigente
+                    {t('portal.dashboard.contractCurrent')}
                   </p>
-                  <ChevronRight size={14} color="rgba(255,255,255,0.45)" strokeWidth={2} />
+                  <p style={{ fontSize: '16px', fontWeight: 700, color: 'white', margin: 0, letterSpacing: '-0.2px' }}>
+                    {isExpired ? t('portal.dashboard.contractExpired') : t('portal.dashboard.expiresInDays', { n: daysLeft, unit: daysLeft !== 1 ? t('portal.dashboard.daysUnit') : t('portal.dashboard.dayUnit') })}
+                    <span style={{ fontSize: '12px', fontWeight: 400, color: 'rgba(255,255,255,0.5)' }}>
+                      {isExpired ? '' : ` · ${t('portal.dashboard.noticeBefore', { date: noticeDeadline })}`}
+                    </span>
+                  </p>
                 </div>
-                <p style={{
-                  fontSize: '22px', fontWeight: 700, color: 'white',
-                  marginTop: '6px', letterSpacing: '-0.3px',
-                }}>
-                  {isExpired ? 'Contrato vencido' : `Vence en ${daysLeft} día${daysLeft !== 1 ? 's' : ''}`}
-                </p>
-                <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.55)', marginTop: '3px' }}>
-                  {isExpired
-                    ? `Venció el ${formatDate(activeContract.end_date)}`
-                    : `Avisa antes del ${noticeDeadline}`}
-                </p>
+                <ChevronRight size={16} color="rgba(255,255,255,0.4)" strokeWidth={2} style={{ flexShrink: 0 }} />
               </motion.div>
             </Link>
           </motion.div>
@@ -531,21 +598,21 @@ export default function PortalDashboardPage() {
           >
             <Link href="/portal/contrato" style={{ display: 'block', textDecoration: 'none' }}>
               <div style={{
-                background: 'rgba(91,170,157,0.2)',
-                border: '1px solid rgba(91,170,157,0.35)',
-                borderRadius: '20px', padding: '16px 18px',
+                background: 'rgba(0,113,227,0.22)',
+                border: '1px solid rgba(0,113,227,0.42)',
+                borderRadius: '16px', padding: '16px 18px',
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <p style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)', margin: 0 }}>
-                    Acción requerida
+                    {t('portal.dashboard.actionRequired')}
                   </p>
                   <ChevronRight size={14} color="rgba(255,255,255,0.45)" strokeWidth={2} />
                 </div>
                 <p style={{ fontSize: '20px', fontWeight: 700, color: 'white', marginTop: '6px' }}>
-                  Firma tu contrato
+                  {t('portal.dashboard.signContractTitle')}
                 </p>
                 <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.6)', marginTop: '3px' }}>
-                  Tu contrato está listo. Toca para firmar digitalmente.
+                  {t('portal.dashboard.signContractTap')}
                 </p>
               </div>
             </Link>
@@ -594,25 +661,25 @@ export default function PortalDashboardPage() {
                     fontSize: '10px', fontWeight: 700, letterSpacing: '0.07em',
                     textTransform: 'uppercase', color: T.text3, margin: '0 0 6px',
                   }}>
-                    Próxima renta · {nextPaymentMonthLabel}
+                    {t('portal.dashboard.nextRent')} · {nextPaymentMonthLabel}
                   </p>
                   <p style={{
-                    fontSize: '38px', fontWeight: 700, letterSpacing: '-0.8px',
+                    fontSize: '30px', fontWeight: 700, letterSpacing: '-0.6px',
                     color: isOverduePayment ? T.red : T.navy,
-                    lineHeight: '42px', margin: 0,
+                    lineHeight: '34px', margin: 0,
                   }}>
                     {formatMoney(nextObligation.amount_due)}
                   </p>
                   <p style={{ fontSize: '13px', color: T.text2, marginTop: '4px' }}>
-                    Vence el {formatDate(nextObligation.due_date)}
+                    {t('portal.dashboard.dueOnDate', { date: formatDate(nextObligation.due_date) })}
                     {paymentDaysLeft !== null && paymentDaysLeft >= 0 && (
                       <span style={{ color: isOverduePayment ? T.red : T.text3 }}>
                         {' · '}
-                        {paymentDaysLeft === 0 ? 'hoy' : `en ${paymentDaysLeft} día${paymentDaysLeft !== 1 ? 's' : ''}`}
+                        {paymentDaysLeft === 0 ? t('portal.dashboard.today') : t('portal.dashboard.inDays', { n: paymentDaysLeft, unit: paymentDaysLeft !== 1 ? t('portal.dashboard.daysUnit') : t('portal.dashboard.dayUnit') })}
                       </span>
                     )}
                     {isOverduePayment && (
-                      <span style={{ color: T.red, fontWeight: 600 }}> · Atrasado</span>
+                      <span style={{ color: T.red, fontWeight: 600 }}> · {t('portal.dashboard.overdue')}</span>
                     )}
                   </p>
                 </div>
@@ -637,12 +704,12 @@ export default function PortalDashboardPage() {
             transition={{ type: 'spring', stiffness: 300, damping: 30, delay: 0.08 }}
           >
             <p style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: T.text3, margin: '0 0 6px' }}>
-              Estado de pagos
+              {t('portal.dashboard.paymentStatus')}
             </p>
             <p style={{ fontSize: '20px', fontWeight: 600, color: T.green }}>
-              Al día
+              {t('portal.dashboard.upToDate')}
             </p>
-            <p style={{ fontSize: '13px', color: T.text2, marginTop: '2px' }}>Sin pagos pendientes</p>
+            <p style={{ fontSize: '13px', color: T.text2, marginTop: '2px' }}>{t('portal.dashboard.noPendingPaymentsPlain')}</p>
             {monthChips.length > 0 && (
               <div style={{ display: 'flex', gap: '8px', marginTop: '14px', flexWrap: 'wrap' }}>
                 {monthChips.map(ob => <MonthChip key={ob.id} ob={ob} />)}
@@ -650,6 +717,9 @@ export default function PortalDashboardPage() {
             )}
           </motion.div>
         )}
+
+        {/* ── TUS PRÓXIMOS TURNOS (alto y visible) ── */}
+        <UpcomingTurns residentId={residentId} />
 
         {/* Compliance alert */}
         {(warningCount > 0 || strikeCount > 0) && (
@@ -721,7 +791,7 @@ export default function PortalDashboardPage() {
               whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 400, damping: 20 }}
               style={{
-                background: T.navy,
+                background: T.teal,
                 borderRadius: '16px',
                 padding: '14px 18px',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -730,15 +800,15 @@ export default function PortalDashboardPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '13px' }}>
                 <div style={{
                   width: '38px', height: '38px', borderRadius: '11px',
-                  background: 'rgba(255,255,255,0.12)',
+                  background: 'rgba(255,255,255,0.18)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   <Users2 size={18} color="white" strokeWidth={1.75} />
                 </div>
                 <div>
-                  <p style={{ fontSize: '15px', fontWeight: 600, color: 'white', margin: 0 }}>Agendar visita</p>
+                  <p style={{ fontSize: '15px', fontWeight: 600, color: 'white', margin: 0 }}>{t('portal.dashboard.scheduleVisit')}</p>
                   <p style={{ fontSize: '12px', color: 'rgba(255,255,255,0.55)', margin: '2px 0 0' }}>
-                    Registra y autoriza entradas
+                    {t('portal.dashboard.scheduleVisitSub')}
                   </p>
                 </div>
               </div>
@@ -758,21 +828,21 @@ export default function PortalDashboardPage() {
             fontSize: '11px', fontWeight: 700, letterSpacing: '0.07em',
             textTransform: 'uppercase', color: T.text3, margin: '0 0 12px',
           }}>
-            Mis áreas
+            {t('portal.dashboard.myAreas')}
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <Link href="/portal/resources" style={{ textDecoration: 'none' }}>
               <AreaCard
                 icon={<UtensilsCrossed size={22} color={T.teal} strokeWidth={1.75} />}
                 iconBg={T.tealBg}
-                label="Cocina"
+                label={t('portal.dashboard.kitchen')}
               />
             </Link>
             <Link href="/portal/resources" style={{ textDecoration: 'none' }}>
               <AreaCard
-                icon={<WashingMachine size={22} color="#5B7AA9" strokeWidth={1.75} />}
-                iconBg="rgba(91,122,169,0.1)"
-                label="Lavandería"
+                icon={<WashingMachine size={22} color={T.teal} strokeWidth={1.75} />}
+                iconBg={T.tealBg}
+                label={t('portal.dashboard.laundry')}
               />
             </Link>
           </div>
@@ -789,15 +859,15 @@ export default function PortalDashboardPage() {
             fontSize: '11px', fontWeight: 700, letterSpacing: '0.07em',
             textTransform: 'uppercase', color: T.text3, margin: '0 0 12px',
           }}>
-            Acceso rápido
+            {t('portal.dashboard.quickAccess')}
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-            <QuickPill label="Pagos"     href="/portal/payments"  iconBg={T.greenBg}              iconColor={T.green} icon={<CreditCard   size={18} strokeWidth={1.75} />} />
-            <QuickPill label="Tickets"   href="/portal/tickets"   iconBg={T.redBg}                iconColor={T.red}   icon={<Ticket       size={18} strokeWidth={1.75} />} />
-            <QuickPill label="Contrato"  href="/portal/contrato"  iconBg={T.tealBg}               iconColor={T.teal}  icon={<PenLine      size={18} strokeWidth={1.75} />} />
-            <QuickPill label="Depósito"  href="/portal/deposito"  iconBg={T.terraBg}              iconColor={T.terra} icon={<PiggyBank    size={18} strokeWidth={1.75} />} />
-            <QuickPill label="Normas"    href="/portal/normas"    iconBg="rgba(0,0,0,0.04)"    iconColor={T.navy}  icon={<LayoutGrid   size={18} strokeWidth={1.75} />} />
-            <QuickPill label="Perfil"    href="/portal/profile"   iconBg="rgba(0,0,0,0.04)"    iconColor={T.navy}  icon={<User         size={18} strokeWidth={1.75} />} />
+            <QuickPill label={t('portal.dashboard.qPayments')} href="/portal/payments"  iconBg="#EBF3FF" iconColor={T.teal} icon={<CreditCard   size={18} strokeWidth={1.75} />} />
+            <QuickPill label={t('portal.dashboard.qTickets')}  href="/portal/tickets"   iconBg="#EBF3FF" iconColor={T.teal} icon={<Ticket       size={18} strokeWidth={1.75} />} />
+            <QuickPill label={t('portal.dashboard.qContract')} href="/portal/contrato"  iconBg="#EBF3FF" iconColor={T.teal} icon={<PenLine      size={18} strokeWidth={1.75} />} />
+            <QuickPill label={t('portal.dashboard.qDeposit')}  href="/portal/deposito"  iconBg="#EBF3FF" iconColor={T.teal} icon={<PiggyBank    size={18} strokeWidth={1.75} />} />
+            <QuickPill label={t('portal.dashboard.qRules')}    href="/portal/normas"    iconBg="#EBF3FF" iconColor={T.teal} icon={<LayoutGrid   size={18} strokeWidth={1.75} />} />
+            <QuickPill label={t('portal.dashboard.qProfile')}  href="/portal/profile"   iconBg="#EBF3FF" iconColor={T.teal} icon={<User         size={18} strokeWidth={1.75} />} />
           </div>
         </motion.div>
 

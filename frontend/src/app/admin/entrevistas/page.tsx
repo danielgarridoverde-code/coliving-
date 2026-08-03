@@ -91,7 +91,7 @@ function slotFullLabel(iso: string) {
   const d = new Date(iso);
   const day  = new Intl.DateTimeFormat('es-MX', { timeZone: PROPERTY_TZ, weekday: 'long', day: 'numeric', month: 'short' }).format(d);
   const time = new Intl.DateTimeFormat('es-MX', { timeZone: PROPERTY_TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(d);
-  return `${day.charAt(0).toUpperCase() + day.slice(1)} · ${time}`;
+  return `${day.charAt(0).toUpperCase() + day.slice(1)} · ${time} · hora Central (CT)`;
 }
 
 // ── Booked visit detail modal (person's ficha + cancel) ─────────────────────

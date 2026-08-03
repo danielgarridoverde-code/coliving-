@@ -1,6 +1,20 @@
 import { apiClient } from '@/lib/api-client';
 import type { Deposit, Expense, Payment, PaymentObligation } from '@/types/domain';
 
+export interface MoveOutPreview {
+  contract_id: string;
+  resident_name: string;
+  room_name: string | null;
+  exit_date: string;
+  monthly_rent: number;
+  days_in_month: number;
+  days_occupied: number;
+  prorated_rent: number;
+  deposit_id: string | null;
+  deposit_amount: number;
+  deposit_status: string | null;
+}
+
 export const OBLIGATION_STATUSES = ['PENDING', 'PARTIAL', 'PAID', 'OVERDUE', 'CANCELLED'] as const;
 export const DEPOSIT_STATUSES = ['PENDING', 'PARTIAL', 'COMPLETE', 'RETAINED', 'PARTIAL_RETURN', 'FULL_RETURN'] as const;
 export const PAYMENT_METHODS = ['CASH', 'ZELLE', 'TRANSFER', 'CARD', 'OTHER'] as const;
@@ -66,6 +80,13 @@ export interface CreateExpenseInput {
   vendor?: string;
 }
 
+export interface Provider {
+  id: string;
+  name: string;
+  phone?: string | null;
+  notes?: string | null;
+}
+
 export const financeOpsApi = {
   createObligation: (dto: { contract_id: string; due_date: string; amount_due: number; description?: string }) =>
     apiClient.post<PaymentObligation>('/payment-obligations', dto),
@@ -101,6 +122,11 @@ export const financeOpsApi = {
   },
   createExpense: (input: CreateExpenseInput) => apiClient.post<Expense>('/expenses', input),
 
+  // Proveedores (reusables en Gastos)
+  listProviders: () => apiClient.get<Provider[]>('/providers'),
+  createProvider: (input: { name: string; phone?: string; notes?: string }) =>
+    apiClient.post<Provider>('/providers', input),
+
   listDeposits: (status?: string, limit = 50, offset = 0) => {
     const params = new URLSearchParams();
     if (status) params.set('status', status);
@@ -109,8 +135,25 @@ export const financeOpsApi = {
     return apiClient.get<{ data: Deposit[]; total: number }>(`/deposits?${params}`);
   },
   getDeposit: (contractId: string) => apiClient.get<Deposit>(`/contracts/${contractId}/deposit`),
-  settleDeposit: (contractId: string, returnedAmount: number) =>
-    apiClient.patch<Deposit>(`/contracts/${contractId}/deposit/settle`, { returned_amount: returnedAmount }),
+  createDeposit: (input: { contract_id: string; amount: number }) =>
+    apiClient.post<Deposit>('/deposits', input),
+  settleDeposit: (
+    contractId: string,
+    body: { returned_amount?: number; deduction_items?: { description: string; amount: number }[]; notes?: string },
+  ) => apiClient.patch<Deposit>(`/contracts/${contractId}/deposit/settle`, body),
+  refundDeposit: (depositId: string, mode: 'FULL' | 'PARTIAL' | 'RETAIN', notes?: string) =>
+    apiClient.post<Deposit>(`/deposits/${depositId}/refund`, { mode, notes }),
+
+  revertDeposit: (depositId: string) =>
+    apiClient.post<Deposit>(`/deposits/${depositId}/revert`, {}),
+
+  updateDepositAmount: (depositId: string, amount: number) =>
+    apiClient.patch<Deposit>(`/deposits/${depositId}/amount`, { amount }),
+
+  moveOutPreview: (contractId: string, exitDate: string) =>
+    apiClient.get<MoveOutPreview>(`/contracts/${contractId}/move-out-preview?exit_date=${exitDate}`),
+  moveOut: (contractId: string, body: { exit_date: string; charge_source: 'DEPOSIT' | 'RESIDENT' | 'NONE'; extra_deductions?: { description: string; amount: number }[]; notes?: string }) =>
+    apiClient.post(`/contracts/${contractId}/move-out`, body),
 
   getMyDeposit: () =>
     apiClient.get<{ deposit: Deposit & { deduction_total: number; refund_amount: number; balance_due: number; first_name: string; last_name: string; email: string; property_name: string; room_name: string; statement_sent_at: string | null; resident_acknowledged_at: string | null; resident_acknowledgment_name: string | null }; deductions: Array<{ id: string; description: string; category: string; amount: number; created_at: string; created_by_name: string | null }> } | null>('/deposits/me'),

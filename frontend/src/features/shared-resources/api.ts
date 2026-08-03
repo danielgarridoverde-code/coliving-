@@ -30,14 +30,15 @@ function makeBlock(id: string, sH: number, sM: number, eH: number, eM: number, p
 }
 
 export const KITCHEN_BLOCKS: Block[] = [
-  makeBlock('k0', 10, 30, 12,  0, false),
-  makeBlock('k1', 12,  0, 13, 30, false),
-  makeBlock('k2', 13, 30, 15,  0, false),
-  makeBlock('k3', 15,  0, 16, 30, false),
-  makeBlock('k4', 16, 30, 18,  0, true ),
-  makeBlock('k5', 18,  0, 19, 30, true ),
-  makeBlock('k6', 19, 30, 21,  0, true ),
-  makeBlock('k7', 21,  0, 22, 30, true ),
+  makeBlock('k0', 10,  0, 11, 30, false),
+  makeBlock('k1', 11, 30, 13,  0, false),
+  makeBlock('k2', 13,  0, 14, 30, false),
+  makeBlock('k3', 14, 30, 16,  0, false),
+  makeBlock('k4', 16,  0, 17, 30, false),
+  makeBlock('k5', 17, 30, 19,  0, false),
+  makeBlock('k6', 19,  0, 20, 30, false),
+  makeBlock('k7', 20, 30, 22,  0, false),
+  // Cocina cierra 10:30 PM · último turno 8:30–10:00 PM · desayuno libre 6–10 AM
 ];
 
 export const LAUNDRY_BLOCKS: Block[] = [
@@ -49,7 +50,8 @@ export const LAUNDRY_BLOCKS: Block[] = [
 ];
 
 export const LAUNDRY_WEEKLY_CAP = 2;
-export const KITCHEN_FREE_UNTIL = '10:30 AM';  // breakfast free before this
+export const KITCHEN_FREE_UNTIL = '10:00 AM';  // desayuno libre 6:00–10:00, sin reservar
+export const KITCHEN_MAX_UPCOMING = 2;         // anti-acaparamiento: máx turnos futuros a la vez
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -116,4 +118,23 @@ export const sharedResourcesApi = {
     apiClient.get<ResourceAccess>(`/residents/${residentId}/resource-access`),
   updateResourceAccess: (residentId: string, allowedResources: string[]) =>
     apiClient.patch<ResourceAccess>(`/residents/${residentId}/resource-access`, { allowed_resources: allowedResources }),
+
+  // ── Notificaciones de turnos (admin) ──
+  getNotificationSettings: () =>
+    apiClient.get<NotificationSetting[]>('/resource-notification-settings'),
+  updateNotificationSettings: (type: string, body: Partial<Omit<NotificationSetting, 'resource_type'>>) =>
+    apiClient.patch<NotificationSetting>(`/resource-notification-settings/${type}`, body),
+  cleaningDone: (type: string, notes?: string) =>
+    apiClient.post<{ ok: boolean }>(`/resources/${type}/cleaning-done`, { notes }),
+  suggestTurns: (resourceType: 'KITCHEN' | 'LAUNDRY', date: string) =>
+    apiClient.get<{ blocks: Array<{ block_id: string; label: string; prime: boolean; start: string; end: string }> }>(`/resource-bookings/suggestions?resource_type=${resourceType}&date=${date}`),
 };
+
+export interface NotificationSetting {
+  resource_type: string;
+  notify_enabled: boolean;
+  minutes_before_start: number;
+  minutes_before_end: number;
+  notify_on_book: boolean;
+  notify_on_release: boolean;
+}

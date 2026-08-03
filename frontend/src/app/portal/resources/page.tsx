@@ -126,16 +126,17 @@ const TABS: TabConfig[] = [
   {
     type: 'KITCHEN',
     label: 'Cocina',
-    desc: 'Bloques de 1.5 h · 10:30 AM – 10:30 PM',
-    color: OR,
-    bgLight: '#FDF0EC',
+    desc: 'Abierta 6 AM – 10:30 PM · turnos de 1.5 h desde las 10 AM',
+    color: T,
+    bgLight: '#EBF3FF',
     blocks: KITCHEN_BLOCKS,
     rules: [
-      'Desayuno libre: 6:00–10:30 AM (sin reserva)',
-      'Bloques de 1.5 h desde las 10:30 AM',
-      'Máx. 2 bloques PRIME por semana (tarde/noche)',
-      'No dejar comida sin supervisión',
-      'Limpiar la cocina al terminar',
+      'Reserva cualquier horario libre — es tuyo',
+      'Desayuno libre de 6 a 10 AM, sin reservar',
+      '1 turno de cena por día, para que todos alcancen',
+      'La mejor hora (6–8 PM) se reparte parejo: le toca primero a quien menos la ha tenido',
+      'Si no lo usarás, libéralo con un toque',
+      'Deja la cocina limpia al terminar',
     ],
   },
   {
@@ -143,10 +144,11 @@ const TABS: TabConfig[] = [
     label: 'Lavandería',
     desc: 'Bloques de 2.5 h · 8:00 AM – 8:30 PM',
     color: T,
-    bgLight: '#EBF5F3',
+    bgLight: '#EBF3FF',
     blocks: LAUNDRY_BLOCKS,
     rules: [
       `Máximo ${LAUNDRY_WEEKLY_CAP} cargas por semana`,
+      'La mejor hora (tarde/noche) se reparte parejo: le toca primero a quien menos la ha tenido',
       'Retirar la ropa al finalizar el bloque',
       'Sin detergente con cloro',
       'Reportar averías al administrador',
@@ -267,6 +269,7 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
   const [pendingBlock, setPendingBlock] = useState<{ id: string; next: string | null } | null>(null);
   const [success, setSuccess]   = useState(false);
   const [bookError, setBookError] = useState('');
+  const [showRules, setShowRules] = useState(false);
 
   const selectedDay = days[dayIdx];
   const ws = weekStart(selectedDay);
@@ -328,21 +331,13 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
   return (
     <div style={{ paddingBottom: 8 }}>
 
-      {/* Kitchen free breakfast banner */}
+      {/* Kitchen free breakfast — hint sutil de una línea */}
       {cfg.type === 'KITCHEN' && (
-        <div style={{
-          background: '#E8F8EC', borderRadius: 14, padding: '12px 16px',
-          marginBottom: 16, display: 'flex', gap: 10, alignItems: 'flex-start',
-        }}>
-          <Coffee size={18} color={GN} strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} />
-          <div>
-            <p style={{ fontSize: 13, fontWeight: 700, color: GN, margin: 0 }}>
-              Desayuno libre: 6:00 – 10:30 AM
-            </p>
-            <p style={{ fontSize: 13, color: '#4A9A60', margin: '2px 0 0' }}>
-              No necesitas reservar. Los bloques de tarde/noche comienzan a las 10:30 AM.
-            </p>
-          </div>
+        <div style={{ display: 'flex', gap: 7, alignItems: 'center', marginBottom: 16, padding: '0 2px' }}>
+          <Coffee size={15} color={GN} strokeWidth={2} style={{ flexShrink: 0 }} />
+          <p style={{ fontSize: 12.5, color: G2, margin: 0 }}>
+            Desayuno libre de <strong style={{ color: GN }}>6 a 10 AM</strong>, sin reservar
+          </p>
         </div>
       )}
 
@@ -354,9 +349,9 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
           display: 'flex', gap: 10, alignItems: 'center',
         }}>
           {hitCap
-            ? <AlertCircle size={18} color="#E53E3E" strokeWidth={2} />
+            ? <AlertCircle size={18} color="#FF3B30" strokeWidth={2} />
             : <Info size={18} color={T} strokeWidth={2} />}
-          <p style={{ fontSize: 13, fontWeight: 600, color: hitCap ? '#E53E3E' : T, margin: 0 }}>
+          <p style={{ fontSize: 13, fontWeight: 600, color: hitCap ? '#FF3B30' : T, margin: 0 }}>
             {hitCap
               ? `Alcanzaste el límite de ${LAUNDRY_WEEKLY_CAP} cargas esta semana`
               : `${myWeekLoads} de ${LAUNDRY_WEEKLY_CAP} cargas usadas esta semana`}
@@ -379,47 +374,66 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
         )}
       </AnimatePresence>
 
-      {/* Rules */}
-      <div style={{ background: cfg.bgLight, borderRadius: 12, padding: '12px 14px', marginBottom: 16 }}>
-        <p style={{ fontSize: 11, fontWeight: 700, color: cfg.color, letterSpacing: '.07em', textTransform: 'uppercase', margin: '0 0 8px' }}>
-          Reglas de uso
-        </p>
-        {cfg.rules.map((r, i) => (
-          <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: i < cfg.rules.length - 1 ? 5 : 0 }}>
-            <span style={{ color: cfg.color, flexShrink: 0, marginTop: 1, fontSize: 13 }}>•</span>
-            <p style={{ fontSize: 13, color: G2, margin: 0 }}>{r}</p>
+      {/* Tus turnos — arriba y prominente para que el residente los vea siempre */}
+      {myBookings.length > 0 && (
+        <div style={{
+          background: cfg.bgLight, borderRadius: 16, padding: '14px 16px', marginBottom: 16,
+          border: `1px solid ${cfg.color}22`,
+        }}>
+          <p style={{ fontSize: 11, fontWeight: 700, color: cfg.color, letterSpacing: '.07em', textTransform: 'uppercase', margin: '0 0 10px' }}>
+            Tus turnos esta semana · {myBookings.length}
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {myBookings.map(b => (
+              <div key={b.id} style={{
+                background: '#fff', borderRadius: 12, padding: '12px 14px',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                boxShadow: '0 1px 3px rgba(0,0,0,.05)',
+              }}>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 15, fontWeight: 600, color: N, margin: 0, textTransform: 'capitalize' }}>
+                    {formatISODate(b.start_time)}
+                  </p>
+                  <p style={{ fontSize: 13, color: G3, margin: '2px 0 0' }}>
+                    {bookingTimeLabel(b.block_id, b.start_time, b.end_time, cfg.blocks)}
+                  </p>
+                </div>
+                <button
+                  onClick={() => cancelMut.mutate(b.id)}
+                  aria-label="Liberar turno"
+                  style={{ width: 44, height: 44, flexShrink: 0, borderRadius: '50%', background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <span style={{ width: 32, height: 32, borderRadius: '50%', background: '#FDECEA', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <X size={14} color="#FF3B30" />
+                  </span>
+                </button>
+              </div>
+            ))}
           </div>
+        </div>
+      )}
+
+      {/* 1 turno / 2 turnos — segmentado limpio, sin etiqueta gritona */}
+      <div style={{ display: 'flex', gap: 6, background: 'rgba(0,0,0,.05)', borderRadius: 12, padding: 4, marginBottom: 18 }}>
+        {[false, true].map(ext => (
+          <button
+            key={String(ext)}
+            onClick={() => setExtended(ext)}
+            style={{
+              flex: 1, height: 38, borderRadius: 9, border: 'none',
+              background: extended === ext ? '#fff' : 'transparent',
+              color: extended === ext ? cfg.color : G3,
+              fontSize: 14, fontWeight: extended === ext ? 700 : 500, cursor: 'pointer',
+              boxShadow: extended === ext ? '0 1px 4px rgba(0,0,0,.10)' : 'none',
+              transition: 'all .15s',
+            }}
+          >
+            {ext ? '2 turnos' : '1 turno'}
+          </button>
         ))}
       </div>
 
-      {/* 1 turno / 2 turnos toggle */}
-      <div style={{ marginBottom: 16 }}>
-        <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 8 }}>
-          Duración
-        </p>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {[false, true].map(ext => (
-            <button
-              key={String(ext)}
-              onClick={() => setExtended(ext)}
-              style={{
-                flex: 1, height: 44, borderRadius: 12,
-                border: `2px solid ${extended === ext ? cfg.color : 'rgba(0,0,0,.12)'}`,
-                background: extended === ext ? cfg.bgLight : '#fff',
-                color: extended === ext ? cfg.color : G3,
-                fontSize: 15, fontWeight: 700, cursor: 'pointer',
-              }}
-            >
-              {ext ? '2 turnos consecutivos' : '1 turno'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Day selector */}
-      <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 8 }}>
-        Elegir día
-      </p>
+      {/* Day selector — sin etiqueta, los chips se explican solos */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}>
         {days.map((d, i) => (
           <button key={i} onClick={() => setDayIdx(i)} style={{
@@ -439,8 +453,8 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
       </div>
 
       {/* Blocks */}
-      <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 10 }}>
-        Turnos disponibles
+      <p style={{ fontSize: 15, fontWeight: 600, color: N, marginBottom: 10 }}>
+        Elige un horario
       </p>
       {bookingsQ.isLoading
         ? <div style={{ height: 200, borderRadius: 16, background: 'rgba(0,0,0,.06)', animation: 'pulse 1.5s ease infinite' }} />
@@ -458,37 +472,38 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
           />
         )}
 
-      {/* My bookings this week */}
-      {myBookings.length > 0 && (
-        <div style={{ marginTop: 20 }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: G3, letterSpacing: '.07em', textTransform: 'uppercase', marginBottom: 10 }}>
-            Mis turnos esta semana
-          </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {myBookings.map(b => (
-              <div key={b.id} style={{
-                background: '#F2F2F7', borderRadius: 12, padding: '12px 14px',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              }}>
-                <div>
-                  <p style={{ fontSize: 15, fontWeight: 600, color: N, margin: 0 }}>
-                    {formatISODate(b.start_time)}
-                  </p>
-                  <p style={{ fontSize: 13, color: G3, margin: '2px 0 0' }}>
-                    {bookingTimeLabel(b.block_id, b.start_time, b.end_time, cfg.blocks)}
-                  </p>
-                </div>
-                <button
-                  onClick={() => cancelMut.mutate(b.id)}
-                  style={{ width: 32, height: 32, borderRadius: '50%', background: '#FDECEA', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <X size={14} color="#FF3B30" />
-                </button>
+      {/* Reglas — colapsables, al final, sin ruido */}
+      <div style={{ marginTop: 20 }}>
+        <button
+          onClick={() => setShowRules(v => !v)}
+          style={{
+            display: 'flex', alignItems: 'center', gap: 6, width: '100%',
+            background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px 2px',
+            fontSize: 13, fontWeight: 600, color: G3,
+          }}
+        >
+          <Info size={15} color={G3} strokeWidth={2} />
+          Cómo funciona
+          <ChevronRight size={15} color={G3} style={{ marginLeft: 'auto', transform: showRules ? 'rotate(90deg)' : 'none', transition: 'transform .2s' }} />
+        </button>
+        <AnimatePresence>
+          {showRules && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
+              style={{ overflow: 'hidden' }}
+            >
+              <div style={{ padding: '10px 2px 0' }}>
+                {cfg.rules.map((r, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginBottom: i < cfg.rules.length - 1 ? 7 : 0 }}>
+                    <span style={{ color: cfg.color, flexShrink: 0, marginTop: 1, fontSize: 13 }}>•</span>
+                    <p style={{ fontSize: 13, color: G2, margin: 0, lineHeight: 1.45 }}>{r}</p>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Confirm bottom sheet */}
       <AnimatePresence>
@@ -521,7 +536,6 @@ function ResourcePanel({ cfg, myId }: { cfg: TabConfig; myId: string }) {
                   {pendingBlock.next
                     ? `2 turnos consecutivos · ${cfg.type === 'KITCHEN' ? '3 horas' : '5 horas'}`
                     : `1 turno · ${cfg.type === 'KITCHEN' ? '1.5 horas' : '2.5 horas'}`}
-                  {pendingBlockObj.prime ? ' · Bloque PRIME' : ''}
                 </p>
               </div>
               {bookError && (
@@ -571,11 +585,11 @@ export default function PortalResourcesPage() {
     <div style={{ paddingBottom: 80 }}>
       {/* Header */}
       <div style={{ padding: '28px 20px 16px' }}>
-        <h1 style={{ fontSize: 18, fontWeight: 700, color: N, letterSpacing: '-.4px', margin: 0 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, color: N, letterSpacing: '-0.3px', margin: 0 }}>
           Áreas comunes
         </h1>
         <p style={{ fontSize: 15, color: G3, marginTop: 4, marginBottom: 0 }}>
-          Reserva tu turno con el sistema de equidad
+          Reserva tu turno de cocina o lavandería
         </p>
       </div>
 

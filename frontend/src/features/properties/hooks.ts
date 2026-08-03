@@ -54,6 +54,18 @@ export function useRooms(propertyId?: string, status?: string) {
   });
 }
 
+/**
+ * Habitaciones disponibles de TODA la empresa (sin exigir propiedad).
+ * Existe porque useRooms está deshabilitado sin propertyId, lo que dejaba
+ * vacíos los selectores de "asignar habitación" cuando no había propiedad.
+ */
+export function useAvailableRooms() {
+  return useQuery({
+    queryKey: [...propertyKeys.rooms(undefined), 'AVAILABLE', 'company'],
+    queryFn: () => propertiesApi.listRooms(undefined, 'AVAILABLE'),
+  });
+}
+
 export function useAllRooms() {
   const { data: properties = [], isLoading: propsLoading } = useProperties();
   const queries = useQueries({

@@ -69,11 +69,24 @@ export interface CreateResidentInput {
   phone?: string;
   username?: string;
   birthday?: string;
+  /** Si se envía, el residente queda ACTIVO y colocado en esta habitación. */
+  room_id?: string;
+  move_in_date?: string;
+}
+
+export interface QuickOnboardInput {
+  first_name: string; last_name: string; email: string; phone?: string;
+  legal_name?: string; legal_address?: string; id_type?: string; id_number?: string;
+  room_id?: string; rent?: number; payment_day?: number; deposit?: number;
+  duration_unit?: string; duration_qty?: number; start_date?: string; notes?: string;
 }
 
 export const residentsApi = {
   create: (dto: CreateResidentInput) =>
     apiClient.post<{ user: { id: string; email?: string }; resident: Resident }>('/residents', dto),
+  /** Residente que ya vive aquí: admin llena info → contrato → email de activación. */
+  quickOnboard: (dto: QuickOnboardInput) =>
+    apiClient.post<{ id: string; onboarding_token: string; email: string }>('/residents/quick-onboard', dto),
   list: (status?: string, limit = 200, offset = 0, propertyId?: string) => {
     const params = new URLSearchParams();
     if (status) params.set('status', status);
@@ -114,6 +127,11 @@ export const residentsApi = {
     apiClient.patch<Resident>(`/residents/${residentId}/deactivate`, { reason }),
   reactivate: (residentId: string) =>
     apiClient.patch<Resident>(`/residents/${residentId}/reactivate`, {}),
+  remove: (residentId: string) =>
+    apiClient.delete<Resident>(`/residents/${residentId}`),
+  restore: (residentId: string) =>
+    apiClient.patch<Resident>(`/residents/${residentId}/restore`, {}),
+  listArchived: () => apiClient.get<Resident[]>(`/residents?archived=true`),
   changeRoom: (residentId: string, roomId: string) =>
     apiClient.patch<Resident>(`/residents/${residentId}/room`, { room_id: roomId }),
 

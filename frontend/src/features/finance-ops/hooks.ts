@@ -87,7 +87,26 @@ export function useCreateExpense() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateExpenseInput) => financeOpsApi.createExpense(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['expenses'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['expenses'] });
+      qc.invalidateQueries({ queryKey: ['providers'] }); // un proveedor nuevo escrito ya queda registrado
+    },
+  });
+}
+
+// ── Proveedores (reusables en Gastos) ─────────────────────────────────────────
+export function useProviders() {
+  return useQuery({
+    queryKey: ['providers'],
+    queryFn: () => financeOpsApi.listProviders(),
+  });
+}
+
+export function useCreateProvider() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { name: string; phone?: string; notes?: string }) => financeOpsApi.createProvider(input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['providers'] }),
   });
 }
 
@@ -167,11 +186,87 @@ export function useAcknowledgeDeposit(depositId: string) {
   });
 }
 
+export function useCreateDeposit() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { contract_id: string; amount: number }) => financeOpsApi.createDeposit(input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['deposits'] }),
+  });
+}
+
+export function useRefundDeposit(depositId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ mode, notes }: { mode: 'FULL' | 'PARTIAL' | 'RETAIN'; notes?: string }) =>
+      financeOpsApi.refundDeposit(depositId, mode, notes),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['deposits'] });
+      qc.invalidateQueries({ queryKey: ['deposit-statement', depositId] });
+    },
+  });
+}
+
+export function useRevertDeposit() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (depositId: string) => financeOpsApi.revertDeposit(depositId),
+    onSuccess: (_d, depositId) => {
+      qc.invalidateQueries({ queryKey: ['deposits'] });
+      qc.invalidateQueries({ queryKey: ['deposit-statement', depositId] });
+    },
+  });
+}
+
+export function useUpdateDepositAmount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ depositId, amount }: { depositId: string; amount: number }) =>
+      financeOpsApi.updateDepositAmount(depositId, amount),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['deposits'] }),
+  });
+}
+
+export function useMoveOutPreview(contractId: string, exitDate: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['move-out-preview', contractId, exitDate],
+    queryFn: () => financeOpsApi.moveOutPreview(contractId, exitDate),
+    enabled: enabled && !!contractId && !!exitDate,
+  });
+}
+
+export function useMoveOut() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ contractId, ...body }: { contractId: string; exit_date: string; charge_source: 'DEPOSIT' | 'RESIDENT' | 'NONE'; extra_deductions?: { description: string; amount: number }[]; notes?: string }) =>
+      financeOpsApi.moveOut(contractId, body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['residents'] });
+      qc.invalidateQueries({ queryKey: ['contracts'] });
+      qc.invalidateQueries({ queryKey: ['deposits'] });
+      qc.invalidateQueries({ queryKey: ['rooms'] });
+    },
+  });
+}
+
 export function useSettleDeposit() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ contractId, returnedAmount }: { contractId: string; returnedAmount: number }) =>
-      financeOpsApi.settleDeposit(contractId, returnedAmount),
+    mutationFn: ({
+      contractId,
+      returnedAmount,
+      deductionItems,
+      notes,
+    }: {
+      contractId: string;
+      returnedAmount?: number;
+      deductionItems?: { description: string; amount: number }[];
+      notes?: string;
+    }) =>
+      financeOpsApi.settleDeposit(contractId, {
+        returned_amount: returnedAmount,
+        deduction_items: deductionItems,
+        notes,
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['deposits'] }),
   });
 }

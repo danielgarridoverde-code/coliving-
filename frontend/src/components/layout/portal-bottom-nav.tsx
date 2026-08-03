@@ -12,7 +12,7 @@ import { ICON_COLORS } from '@/components/brand/app-icon';
 // message → MessageCircle | person.circle → UserCircle
 
 const SW_NORMAL  = 1.75;  // SF Regular — estado inactivo
-const SW_ACTIVE  = 2.25;  // SF Medium  — estado activo (solo cambia grosor, no fill)
+const SW_ACTIVE  = 2.0;   // SF Medium  — estado activo (2.25 se reserva a la acción principal)
 
 export function PortalBottomNav() {
   const pathname = usePathname();
@@ -51,18 +51,10 @@ export function PortalBottomNav() {
               style={{ minHeight: 44 }}
             >
               <motion.div
-                whileTap={{ scale: 0.80 }}
+                whileTap={{ scale: 0.92 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 25 }}
                 className="flex flex-col items-center gap-[3px]"
               >
-                {active && (
-                  <motion.div
-                    layoutId="portal-nav-pill"
-                    className="absolute top-0 w-7 h-[2.5px] rounded-full"
-                    style={{ background: ICON_COLORS.active }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                  />
-                )}
                 <Icon
                   size={24}
                   strokeWidth={sw}

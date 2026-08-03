@@ -100,3 +100,28 @@ export function useUpdateResidentResourceAccess() {
     },
   });
 }
+
+// ── Notificaciones de turnos (admin) ──────────────────────────────────────────
+
+export function useNotificationSettings() {
+  return useQuery({
+    queryKey: ['resource-notification-settings'],
+    queryFn: () => sharedResourcesApi.getNotificationSettings(),
+  });
+}
+
+export function useUpdateNotificationSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ type, body }: { type: string; body: Record<string, unknown> }) =>
+      sharedResourcesApi.updateNotificationSettings(type, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['resource-notification-settings'] }),
+  });
+}
+
+export function useCleaningDone() {
+  return useMutation({
+    mutationFn: ({ type, notes }: { type: string; notes?: string }) =>
+      sharedResourcesApi.cleaningDone(type, notes),
+  });
+}

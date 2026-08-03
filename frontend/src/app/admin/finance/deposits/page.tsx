@@ -4,8 +4,22 @@ import { useState } from 'react';
 import { HandCoins, Plus, Trash2, Send, CheckCircle, ChevronDown, ChevronRight, AlertCircle, X } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { StatusBadge } from '@/components/data/status-badge';
+import { DownloadReceiptButton } from '@/components/receipts/download-receipt-button';
 import { ListSkeleton, ErrorState, EmptyState } from '@/components/data/query-states';
-import { useDepositsPaged, useDepositStatement, useAddDeduction, useRemoveDeduction, useSendStatement, useAcknowledgeDeposit } from '@/features/finance-ops/hooks';
+import { useDepositsPaged, useDepositStatement, useAddDeduction, useRemoveDeduction, useSendStatement, useAcknowledgeDeposit, useCreateDeposit, useDeposits, useRefundDeposit, useRevertDeposit, useUpdateDepositAmount } from '@/features/finance-ops/hooks';
+import { useContracts } from '@/features/contracts/hooks';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Pagination } from '@/components/ui/pagination';
 import { formatMoney, formatDate } from '@/lib/utils';
 import type { Deposit } from '@/types/domain';
@@ -29,11 +43,19 @@ function DepositDetail({ deposit }: { deposit: Deposit }) {
   const [newDed, setNewDed] = useState({ description: '', category: 'REPAIR', amount: '' });
   const [ackName, setAckName] = useState('');
 
+  const [showRefund, setShowRefund] = useState(false);
+
   const stmt = useDepositStatement(deposit.id);
   const addDed = useAddDeduction(deposit.id);
   const removeDed = useRemoveDeduction(deposit.id);
   const sendStmt = useSendStatement(deposit.id);
   const acknowledge = useAcknowledgeDeposit(deposit.id);
+  const refund = useRefundDeposit(deposit.id);
+  const revert = useRevertDeposit();
+  const updateAmt = useUpdateDepositAmount();
+  const [editAmt, setEditAmt] = useState<string | null>(null);
+
+  const editable = !['RETAINED', 'PARTIAL_RETURN', 'FULL_RETURN', 'ACKNOWLEDGED', 'SETTLED'].includes(deposit.status);
 
   const d = stmt.data?.deposit;
   const deductions = stmt.data?.deductions ?? [];
@@ -67,6 +89,33 @@ function DepositDetail({ deposit }: { deposit: Deposit }) {
         {open && (
           <div className="mt-4 space-y-4">
             {stmt.isLoading && <div className="text-xs text-muted-foreground">Cargando detalles...</div>}
+
+            {/* Editar monto del depósito (solo si no está liquidado) */}
+            {editable && (
+              <div style={{ background:'#F5F5F7', borderRadius:12, padding:'10px 12px' }}>
+                {editAmt === null ? (
+                  <div className="flex items-center justify-between">
+                    <span style={{ fontSize:13, color:'#5F7488' }}>Monto del depósito: <strong style={{ color:'#1D1D1F' }}>{formatMoney(deposit.amount)}</strong></span>
+                    <button onClick={() => setEditAmt(String(deposit.amount))} style={{ fontSize:12, fontWeight:700, color:'#0071E3', background:'none', border:'none', cursor:'pointer' }}>Editar</button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <input type="number" step="0.01" value={editAmt} onChange={e => setEditAmt(e.target.value)}
+                      style={{ flex:1, height:38, borderRadius:10, border:'1px solid rgba(0,0,0,.15)', padding:'0 10px', fontSize:14 }} autoFocus />
+                    <button onClick={() => { const a = Number(editAmt); if (a >= 0) updateAmt.mutate({ depositId: deposit.id, amount: a }, { onSuccess: () => setEditAmt(null) }); }}
+                      disabled={updateAmt.isPending}
+                      style={{ height:38, padding:'0 14px', borderRadius:10, background:'#0071E3', color:'#fff', border:'none', fontSize:13, fontWeight:600, cursor:'pointer' }}>
+                      {updateAmt.isPending ? '…' : 'Guardar'}
+                    </button>
+                    <button onClick={() => setEditAmt(null)} style={{ height:38, padding:'0 10px', borderRadius:10, background:'transparent', border:'1px solid rgba(0,0,0,.12)', color:'#5F7488', fontSize:13, cursor:'pointer' }}>Cancelar</button>
+                  </div>
+                )}
+                {updateAmt.isError && <p style={{ fontSize:12, color:'#FF3B30', marginTop:6 }}>No se pudo actualizar (¿ya está liquidado?).</p>}
+              </div>
+            )}
+            <div className="flex justify-end">
+              <DownloadReceiptButton endpoint={`/deposits/${deposit.id}/receipt-data`} label={isFinal ? 'Recibo de reembolso' : 'Recibo de depósito'} />
+            </div>
 
             {/* Summary row */}
             {d && (
@@ -180,6 +229,88 @@ function DepositDetail({ deposit }: { deposit: Deposit }) {
               </div>
             )}
 
+            {/* Devolver depósito — resolución en 1 paso */}
+            {!isFinal && (() => {
+              const dedTotal = Number(d?.deduction_total ?? 0);
+              const willReturn = Math.max(0, Number(deposit.amount) - dedTotal);
+              return (
+                <div className="rounded-xl border p-3 space-y-3" style={{ borderColor: 'rgba(0,0,0,.1)', background: 'rgba(0,113,227,.04)' }}>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm font-semibold" style={{ color: '#1D1D1F' }}>Devolver depósito</p>
+                    {!showRefund && (
+                      <button
+                        onClick={() => setShowRefund(true)}
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                        style={{ background: '#0071E3' }}
+                      >
+                        Resolver
+                      </button>
+                    )}
+                  </div>
+
+                  {showRefund && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        Depósito {formatMoney(deposit.amount)}
+                        {dedTotal > 0 && <> · retenciones itemizadas {formatMoney(dedTotal)}</>}
+                      </p>
+
+                      {/* Opción parcial: solo si ya hay retenciones cargadas */}
+                      {dedTotal > 0 && (
+                        <button
+                          disabled={refund.isPending}
+                          onClick={() => refund.mutate({ mode: 'PARTIAL' }, { onSuccess: () => setShowRefund(false) })}
+                          className="w-full rounded-lg border px-3 py-2 text-left text-sm disabled:opacity-50"
+                          style={{ borderColor: 'rgba(0,0,0,.12)' }}
+                        >
+                          <span className="font-semibold">Cubrir reparaciones (parcial)</span>
+                          <span className="block text-xs text-muted-foreground">
+                            Retiene {formatMoney(dedTotal)} · devuelve {formatMoney(willReturn)} al residente
+                          </span>
+                        </button>
+                      )}
+
+                      <button
+                        disabled={refund.isPending}
+                        onClick={() => refund.mutate({ mode: 'FULL' }, { onSuccess: () => setShowRefund(false) })}
+                        className="w-full rounded-lg border px-3 py-2 text-left text-sm disabled:opacity-50"
+                        style={{ borderColor: 'rgba(52,199,89,.4)', background: 'rgba(52,199,89,.06)' }}
+                      >
+                        <span className="font-semibold" style={{ color: '#1A7A35' }}>Devolver 100%</span>
+                        <span className="block text-xs text-muted-foreground">
+                          Sin retenciones · devuelve {formatMoney(deposit.amount)}
+                          {dedTotal > 0 && <> (elimina las retenciones cargadas)</>}
+                        </span>
+                      </button>
+
+                      <button
+                        disabled={refund.isPending}
+                        onClick={() => refund.mutate({ mode: 'RETAIN' }, { onSuccess: () => setShowRefund(false) })}
+                        className="w-full rounded-lg border px-3 py-2 text-left text-sm disabled:opacity-50"
+                        style={{ borderColor: 'rgba(255,59,48,.35)', background: 'rgba(255,59,48,.05)' }}
+                      >
+                        <span className="font-semibold" style={{ color: '#C4271E' }}>Retener 100%</span>
+                        <span className="block text-xs text-muted-foreground">
+                          El coliving se queda el depósito completo · devuelve $0
+                        </span>
+                      </button>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        <button onClick={() => setShowRefund(false)} className="flex-1 rounded-lg border py-1.5 text-xs" style={{ borderColor: 'rgba(0,0,0,.12)' }}>
+                          Cancelar
+                        </button>
+                        {refund.isPending && <span className="text-xs text-muted-foreground">Procesando…</span>}
+                      </div>
+                      {refund.isError && <p className="text-xs text-destructive">No se pudo resolver. Intenta de nuevo.</p>}
+                      <p className="text-[11px] text-muted-foreground pt-1">
+                        Al resolver se genera el recibo de reembolso descargable con el detalle de lo retenido y lo devuelto.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {/* Actions */}
             <div className="flex flex-wrap gap-2 pt-1">
               {!['SETTLED', 'ACKNOWLEDGED', 'RETAINED', 'PARTIAL_RETURN', 'FULL_RETURN'].includes(deposit.status) && (
@@ -258,11 +389,178 @@ function DepositDetail({ deposit }: { deposit: Deposit }) {
                   </div>
                 )
               )}
+
+              {/* Deshacer liquidación — vuelve el depósito a RETENIDO */}
+              {['SETTLED', 'ACKNOWLEDGED', 'RETAINED', 'PARTIAL_RETURN', 'FULL_RETURN'].includes(deposit.status) && (
+                <div className="w-full pt-2 mt-1" style={{ borderTop: '1px solid rgba(0,0,0,.06)' }}>
+                  <button
+                    onClick={() => {
+                      if (window.confirm('¿Deshacer la liquidación de este depósito? Volverá a estado RETENIDO y se borrarán las deducciones registradas. Podrás volver a liquidarlo cuando quieras.')) {
+                        revert.mutate(deposit.id);
+                      }
+                    }}
+                    disabled={revert.isPending}
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+                      width: '100%', height: 40, borderRadius: 12, marginTop: 8,
+                      background: 'transparent', border: '1.5px solid rgba(0,0,0,.12)',
+                      color: '#5F7488', fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                    }}
+                  >
+                    {revert.isPending ? 'Deshaciendo…' : '↩ Deshacer liquidación'}
+                  </button>
+                  {revert.isError && (
+                    <p style={{ fontSize: 12, color: '#FF3B30', marginTop: 6, textAlign: 'center' }}>
+                      No se pudo deshacer. Intenta de nuevo.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+const CONTRACT_STATUS_LABEL: Record<string, string> = {
+  ACTIVE: 'Activo',
+  SIGNED: 'Firmado',
+  SENT: 'Enviado',
+  FINISHED: 'Finalizado',
+  DRAFT: 'Borrador',
+};
+
+// Estados que representan una estancia vigente/comprometida (excluye contratos viejos FINISHED y borradores).
+const LIVE_CONTRACT_STATUSES = ['ACTIVE', 'SIGNED', 'SENT'];
+
+function RegisterDepositDialog() {
+  const [open, setOpen] = useState(false);
+  const [contractId, setContractId] = useState('');
+  const [amount, setAmount] = useState('');
+  const [discountPct, setDiscountPct] = useState('');
+  const { data: contracts } = useContracts({}); // todos, filtramos abajo
+  const { data: existingDeposits } = useDeposits();
+  const createDeposit = useCreateDeposit();
+
+  const baseAmount = Number(amount) || 0;
+  const pct = Math.min(100, Math.max(0, Number(discountPct) || 0));
+  const finalAmount = Math.round(baseAmount * (1 - pct / 100) * 100) / 100;
+
+  // Contratos vigentes (ACTIVE/SIGNED/SENT) que todavía NO tienen depósito.
+  const depositContractIds = new Set((existingDeposits ?? []).map((d: Deposit) => d.contract_id));
+  const available = (contracts ?? [])
+    .filter((c) => LIVE_CONTRACT_STATUSES.includes(c.status))
+    .filter((c) => !depositContractIds.has(c.id));
+
+  // Al elegir contrato, precargamos el monto de depósito que ya tiene el contrato (si lo trae).
+  const onPickContract = (id: string) => {
+    setContractId(id);
+    const c = (contracts ?? []).find((x) => x.id === id);
+    const preset = c ? Number(c.deposit_amount) : 0;
+    if (preset > 0) setAmount(String(preset));
+  };
+
+  const submit = () => {
+    if (!contractId || !amount) return;
+    createDeposit.mutate(
+      { contract_id: contractId, amount: finalAmount },
+      {
+        onSuccess: () => {
+          setContractId('');
+          setAmount('');
+          setDiscountPct('');
+          setOpen(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button size="sm">
+          <Plus className="mr-2 h-4 w-4" />
+          Registrar depósito
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Registrar depósito de garantía</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Para residentes que ya están rentando y todavía no tienen su depósito cargado. Los nuevos
+            contratos generan el depósito automáticamente al activarse.
+          </p>
+          <div className="space-y-2">
+            <Label>Contrato / Residente</Label>
+            <Select value={contractId} onValueChange={onPickContract}>
+              <SelectTrigger>
+                <SelectValue placeholder="Seleccionar contrato" />
+              </SelectTrigger>
+              <SelectContent>
+                {available.length === 0 ? (
+                  <div className="px-3 py-2 text-sm text-muted-foreground">
+                    No hay contratos vigentes pendientes de depósito.
+                  </div>
+                ) : (
+                  available.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {[c.first_name, c.last_name].filter(Boolean).join(' ') || c.resident_id}
+                      {c.room_name ? ` · ${c.room_name}` : ''} — {c.contract_number} ({CONTRACT_STATUS_LABEL[c.status] ?? c.status})
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label htmlFor="deposit-amount">Monto base</Label>
+              <Input
+                id="deposit-amount"
+                type="number"
+                step="0.01"
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="deposit-discount">Descuento %</Label>
+              <Input
+                id="deposit-discount"
+                type="number"
+                step="1"
+                min="0"
+                max="100"
+                placeholder="0"
+                value={discountPct}
+                onChange={(e) => setDiscountPct(e.target.value)}
+              />
+            </div>
+          </div>
+          {pct > 0 && baseAmount > 0 && (
+            <div className="rounded-lg p-3 text-sm" style={{ background: '#EBF3FF' }}>
+              <div className="flex items-center justify-between">
+                <span style={{ color: '#5F7488' }}>Base {formatMoney(baseAmount)} − {pct}% descuento</span>
+                <span className="font-bold" style={{ color: '#0071E3' }}>Total a cobrar: {formatMoney(finalAmount)}</span>
+              </div>
+            </div>
+          )}
+          {createDeposit.isError && (
+            <p className="text-sm text-destructive">No se pudo registrar el depósito. Intenta de nuevo.</p>
+          )}
+        </div>
+        <DialogFooter>
+          <Button onClick={submit} disabled={!contractId || !amount || createDeposit.isPending}>
+            {createDeposit.isPending ? 'Registrando…' : 'Registrar depósito'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -285,6 +583,7 @@ export default function DepositsPage() {
       <PageHeader
         title="Depósitos de Garantía"
         description="Gestión completa: deducciones por reparaciones, estado de cuenta y firma digital"
+        actions={<RegisterDepositDialog />}
       />
 
       {/* Status filter pills */}
@@ -303,7 +602,7 @@ export default function DepositsPage() {
       {isLoading && <ListSkeleton />}
       {isError && <ErrorState error={error} onRetry={() => refetch()} />}
       {!isLoading && !isError && data.length === 0 && (
-        <EmptyState title="Sin depósitos" description="Los depósitos se crean automáticamente al firmar un contrato." />
+        <EmptyState title="Sin depósitos" description="Los nuevos contratos generan el depósito automáticamente. Para un residente que ya renta, usa “Registrar depósito”." />
       )}
 
       {!isLoading && !isError && data.length > 0 && (

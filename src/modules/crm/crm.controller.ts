@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import { CrmService } from './crm.service';
 import { CreateProspectDto } from './dto/create-prospect.dto';
 import { ScheduleVisitDto, CompleteVisitDto } from './dto/schedule-visit.dto';
@@ -54,6 +54,64 @@ export class CrmController {
     @Body('reason') reason?: string,
   ) {
     return this.crm.setProspectStatus(id, status, reason);
+  }
+
+  /** Approve + attach the move-in offer and pre-selected slots, then email onboarding link. */
+  @Post('prospects/:id/approve-offer')
+  approveWithOffer(
+    @Param('id') id: string,
+    @Body() dto: {
+      room_id?: string | null; rent?: number | null; payment_day?: number | null;
+      deposit?: number | null; deposit_method?: string | null; notes?: string | null;
+      move_in_slots?: string[];
+    },
+  ) {
+    return this.crm.approveWithOffer(id, dto);
+  }
+
+  /** Full prospect + offer + chosen move-in (used to prefill the resident conversion). */
+  @Get('prospects/:id/onboarding')
+  onboardingData(@Param('id') id: string) {
+    return this.crm.getOnboardingData(id);
+  }
+
+  /** Admin confirma que revisó el documento de identidad (candado para poder aprobar). */
+  @Post('prospects/:id/verify-identity')
+  verifyIdentity(
+    @Param('id') id: string,
+    @Body() body: { verified?: boolean; notes?: string },
+  ) {
+    return this.crm.verifyIdentity(id, body.verified ?? true, body.notes);
+  }
+
+  /** Admin reviews & approves the generated contract (optional manual edits) → resident can sign. */
+  @Post('prospects/:id/approve-contract')
+  approveContract(@Param('id') id: string, @Body('contract_html') contractHtml?: string) {
+    return this.crm.approveContract(id, contractHtml);
+  }
+
+  /** Registro rápido de un residente que YA vive aquí: admin llena info → contrato → email de activación. */
+  @Post('residents/quick-onboard')
+  quickOnboardResident(
+    @Body() body: {
+      first_name: string; last_name: string; email: string; phone?: string;
+      legal_name?: string; legal_address?: string; id_type?: string; id_number?: string;
+      room_id?: string; rent?: number; payment_day?: number; deposit?: number;
+      duration_unit?: string; duration_qty?: number; start_date?: string; notes?: string;
+    },
+  ) {
+    return this.crm.quickOnboardResident(body);
+  }
+
+  /** Editable contract template (per company). */
+  @Get('contract-template')
+  getTemplate() {
+    return this.crm.getTemplate();
+  }
+
+  @Put('contract-template')
+  updateTemplate(@Body('body') body: string) {
+    return this.crm.updateTemplate(body);
   }
 
   // ── Visits ──────────────────────────────────────────────────────────

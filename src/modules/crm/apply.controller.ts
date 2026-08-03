@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Ip, Param, Post, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/auth/roles.decorator';
@@ -15,7 +15,11 @@ import {
   reschedulePage,
   wrapEmail,
   confirmUrl,
+  stripHtml,
+  sendAdminContractReviewEmail,
+  sendOtpEmail,
 } from './flow-emails';
+import { generateContract, DEFAULT_CONTRACT_TEMPLATE } from './contract';
 
 /** Application flow scenario per the decision matrix. */
 type FlowScenario = 'A' | 'A2' | 'B' | 'C' | 'D';
@@ -108,6 +112,8 @@ async function sendAdminEmail(prospect: Record<string, unknown>, scored: ScoreRe
         to: [adminTo],
         subject: `Nueva aplicación: ${prospect.first_name} ${prospect.last_name} — Score ${scored.score}/100`,
         html,
+        text: stripHtml(html),
+        reply_to: 'info@lolocoliving.com',
       }),
     });
     if (resp.ok) {
@@ -168,8 +174,8 @@ function formatSlotDate(datetimeStr: string): string {
   const tz = 'America/Chicago';
   const weekday = new Intl.DateTimeFormat('es-ES', { timeZone: tz, weekday: 'long' }).format(date);
   const day = new Intl.DateTimeFormat('es-ES', { timeZone: tz, day: 'numeric', month: 'long' }).format(date);
-  const time = new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true }).format(date);
-  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${day} · ${time}`;
+  const time = new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h12' }).format(date);
+  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${day} · ${time} · hora Central (CT)`;
 }
 
 async function sendApplicantEmail(
@@ -868,6 +874,248 @@ export class ApplyController {
         params,
       );
       return rows;
+    });
+  }
+
+  // ── Onboarding (public, token-based) ────────────────────────────────
+
+  /** Public: fetch the offer + contract state for the onboarding page. */
+  @Public()
+  @Get('onboarding/offer')
+  async onboardingOffer(@Query('token') token: string) {
+    if (!token) return { error: 'invalid' };
+    return this.sys.withSystemClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT p.*, r.name AS room_name FROM prospects p
+           LEFT JOIN rooms r ON r.id = p.offer_room_id
+          WHERE p.onboarding_token=$1 AND p.deleted_at IS NULL`,
+        [token],
+      );
+      if (!rows.length) return { error: 'not_found' };
+      const p = rows[0];
+      const { rows: slots } = await client.query(
+        `SELECT id, slot_datetime FROM move_in_slots
+          WHERE prospect_id=$1 AND status IN ('AVAILABLE','CHOSEN') ORDER BY slot_datetime ASC`,
+        [p.id],
+      );
+      return {
+        firstName: p.first_name, lastName: p.last_name, email: p.email, phone: p.phone, status: p.status,
+        offer: {
+          roomName: p.room_name, roomLetter: p.offer_room_letter,
+          rent: p.offer_rent, paymentDay: p.offer_payment_day, paymentWindow: p.offer_payment_window,
+          deposit: p.offer_deposit, depositReserva: p.offer_deposit_reserva, depositSaldo: p.offer_deposit_saldo,
+          durationUnit: p.offer_duration_unit, durationQty: p.offer_duration_qty,
+          startDate: p.offer_start_date, endDate: p.offer_end_date,
+          areas: p.offer_areas, notes: p.offer_notes,
+        },
+        slots,
+        alreadySubmitted: !!p.onboarding_submitted_at,
+        contractStatus: p.contract_status,          // null | PENDING_REVIEW | APPROVED | SIGNED
+        contractHtml: p.contract_status === 'APPROVED' || p.contract_status === 'SIGNED' ? p.contract_html : null,
+        emailMasked: p.email ? p.email.replace(/(.).*(@.*)/, '$1***$2') : null,
+        chosenMoveIn: p.move_in_datetime,
+      };
+    });
+  }
+
+  /** Public STEP A: resident submits personal data + document → contract generated → admin review. */
+  @Public()
+  @Post('onboarding/submit')
+  async onboardingSubmit(
+    @Query('token') token: string,
+    @Body() dto: {
+      pin?: string; dob?: string; phone?: string;
+      legal_name?: string; legal_address?: string; id_type?: string; id_number?: string;
+      id_iss_date?: string; id_exp_date?: string;
+      vehicle?: string; plate?: string; vehicle_color?: string;
+      photo_url?: string; id_document_url?: string;
+      emergency_name?: string; emergency_phone?: string;
+      move_in_slot_id?: string;
+    },
+  ) {
+    if (!token) return { ok: false, error: 'invalid' };
+
+    // Validaciones de formato: cortan la aceptación silenciosa de datos vacíos o
+    // basura. No verifican identidad real (eso es el candado manual del admin),
+    // pero obligan a que los campos mínimos vengan completos y con sentido.
+    const invalidFields: string[] = [];
+    const clean = (v?: string) => (v ?? '').trim();
+    if (clean(dto.legal_name).length < 3) invalidFields.push('legal_name');
+    if (clean(dto.legal_address).length < 8) invalidFields.push('legal_address');
+    if (clean(dto.id_number).replace(/[\s-]/g, '').length < 5) invalidFields.push('id_number');
+    if (!clean(dto.id_document_url)) invalidFields.push('id_document_url');
+    // El documento subido debe ser una imagen o PDF (no un enlace cualquiera).
+    if (clean(dto.id_document_url) && !/\.(jpe?g|png|heic|webp|pdf)(\?|$)/i.test(clean(dto.id_document_url)) && !clean(dto.id_document_url).startsWith('data:image/') && !clean(dto.id_document_url).startsWith('data:application/pdf')) {
+      invalidFields.push('id_document_format');
+    }
+    if (invalidFields.length) {
+      return { ok: false, error: 'validation', fields: invalidFields };
+    }
+
+    return this.sys.withSystemClient(async (client) => {
+      const { rows: pr } = await client.query(
+        `SELECT id, company_id FROM prospects WHERE onboarding_token=$1 AND deleted_at IS NULL`, [token]);
+      if (!pr.length) return { ok: false, error: 'not_found' };
+      const pid = pr[0].id, companyId = pr[0].company_id;
+
+      let moveInDatetime: string | null = null;
+      if (dto.move_in_slot_id) {
+        const { rows: s } = await client.query(
+          `SELECT slot_datetime FROM move_in_slots WHERE id=$1 AND prospect_id=$2`, [dto.move_in_slot_id, pid]);
+        if (s.length) {
+          moveInDatetime = s[0].slot_datetime;
+          await client.query(`UPDATE move_in_slots SET status='AVAILABLE' WHERE prospect_id=$1`, [pid]);
+          await client.query(`UPDATE move_in_slots SET status='CHOSEN' WHERE id=$1`, [dto.move_in_slot_id]);
+        }
+      }
+
+      const { rows: updated } = await client.query(
+        `UPDATE prospects SET
+           onboarding_pin=COALESCE($2,onboarding_pin), dob=COALESCE($3,dob), phone=COALESCE($4,phone),
+           legal_name=COALESCE($5,legal_name), legal_address=COALESCE($6,legal_address),
+           id_type=COALESCE($7,id_type), id_number=COALESCE($8,id_number),
+           id_iss_date=COALESCE($9,id_iss_date), id_exp_date=COALESCE($10,id_exp_date),
+           vehicle=COALESCE($11,vehicle), plate=COALESCE($12,plate), vehicle_color=COALESCE($13,vehicle_color),
+           photo_url=COALESCE($14,photo_url), id_document_url=COALESCE($15,id_document_url),
+           emergency_name=COALESCE($16,emergency_name), emergency_phone=COALESCE($17,emergency_phone),
+           move_in_slot_id=COALESCE($18,move_in_slot_id), move_in_datetime=COALESCE($19,move_in_datetime),
+           onboarding_submitted_at=now(), contract_status='PENDING_REVIEW'
+         WHERE id=$1
+         RETURNING *`,
+        [pid, dto.pin ?? null, dto.dob ?? null, dto.phone ?? null,
+         dto.legal_name ?? null, dto.legal_address ?? null, dto.id_type ?? null, dto.id_number ?? null,
+         dto.id_iss_date ?? null, dto.id_exp_date ?? null,
+         dto.vehicle ?? null, dto.plate ?? null, dto.vehicle_color ?? null,
+         dto.photo_url ?? null, dto.id_document_url ?? null,
+         dto.emergency_name ?? null, dto.emergency_phone ?? null,
+         dto.move_in_slot_id ?? null, moveInDatetime],
+      );
+      const p = updated[0];
+
+      // Generate the contract from the company's template + this prospect's data.
+      const { rows: tpl } = await client.query(`SELECT body FROM contract_templates WHERE company_id=$1`, [companyId]);
+      const template = tpl[0]?.body || DEFAULT_CONTRACT_TEMPLATE;
+      let roomName: string | undefined;
+      if (p.offer_room_id) {
+        const { rows: rr } = await client.query(`SELECT name FROM rooms WHERE id=$1`, [p.offer_room_id]);
+        roomName = rr[0]?.name;
+      }
+      const html = generateContract(p, template, roomName);
+      await client.query(`UPDATE prospects SET contract_html=$2 WHERE id=$1`, [pid, html]);
+
+      sendAdminContractReviewEmail(`${p.first_name ?? ''} ${p.last_name ?? ''}`.trim()).catch(() => {});
+      return { ok: true, status: 'PENDING_REVIEW' };
+    });
+  }
+
+  /** Public: request an email OTP to sign (only when the contract was approved). */
+  @Public()
+  @Post('onboarding/request-otp')
+  async onboardingRequestOtp(@Query('token') token: string) {
+    if (!token) return { ok: false, error: 'invalid' };
+    return this.sys.withSystemClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT id, email, first_name, contract_status FROM prospects WHERE onboarding_token=$1 AND deleted_at IS NULL`, [token]);
+      if (!rows.length) return { ok: false, error: 'not_found' };
+      const p = rows[0];
+      if (p.contract_status !== 'APPROVED') return { ok: false, error: 'not_ready' };
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      await client.query(
+        `UPDATE prospects SET onboarding_otp=$2, onboarding_otp_expires=now()+interval '10 minutes' WHERE id=$1`,
+        [p.id, code]);
+      if (p.email) sendOtpEmail(p.email, p.first_name ?? '', code).catch(() => {});
+      return { ok: true };
+    });
+  }
+
+  /** Public STEP B: verify OTP + sign → auto-create resident. */
+  @Public()
+  @Post('onboarding/sign')
+  async onboardingSign(
+    @Query('token') token: string,
+    @Ip() ip: string,
+    @Body() dto: { code?: string; signature?: string; pin?: string },
+  ) {
+    if (!token) return { ok: false, error: 'invalid' };
+    return this.sys.withSystemClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT * FROM prospects WHERE onboarding_token=$1 AND deleted_at IS NULL`, [token]);
+      if (!rows.length) return { ok: false, error: 'not_found' };
+      const p = rows[0];
+      if (p.contract_status === 'SIGNED') return { ok: true, status: 'SIGNED' };
+      if (p.contract_status !== 'APPROVED') return { ok: false, error: 'not_ready' };
+      if (!dto.code || dto.code !== p.onboarding_otp) return { ok: false, error: 'bad_code' };
+      if (!p.onboarding_otp_expires || new Date(p.onboarding_otp_expires) < new Date()) return { ok: false, error: 'expired' };
+      if (!dto.signature || dto.signature.trim().toLowerCase() !== (p.legal_name ?? '').trim().toLowerCase())
+        return { ok: false, error: 'bad_signature' };
+
+      // Si el residente eligió su PIN al firmar (flujo de residente actual), úsalo.
+      if (dto.pin && /^\d{4,6}$/.test(dto.pin)) {
+        p.onboarding_pin = dto.pin;
+        await client.query(`UPDATE prospects SET onboarding_pin=$2 WHERE id=$1`, [p.id, dto.pin]);
+      }
+
+      // Mark signed.
+      await client.query(
+        `UPDATE prospects SET contract_status='SIGNED', contract_signature=$2, contract_signed_at=now(), contract_signed_ip=$3, onboarding_otp=NULL WHERE id=$1`,
+        [p.id, dto.signature, ip ?? null]);
+
+      // Auto-crea (o reactiva) al residente. IDEMPOTENTE: tolera un usuario y/o
+      // un residente ya existente con ese email — si ya hay residente lo reactiva
+      // y lo coloca en la habitación en vez de intentar duplicarlo (lo que antes
+      // fallaba por la restricción única y dejaba SIGNED sin residente).
+      let residentId: string | null = null;
+      let residentError: string | null = null;
+      try {
+        const { rows: existing } = await client.query(`SELECT id FROM users WHERE lower(email)=lower($1) AND company_id=$2`, [p.email, p.company_id]);
+        let userId: string;
+        if (existing.length) {
+          userId = existing[0].id;
+          // Reingreso: refrescar el PIN elegido en onboarding + dejar la cuenta
+          // ACTIVE y como RESIDENT para que el login (email+PIN) funcione.
+          await client.query(
+            `UPDATE users
+                SET status='ACTIVE', role='RESIDENT', deleted_at=NULL,
+                    pin_hash = CASE WHEN $2::text IS NOT NULL AND $2 <> '' THEN crypt($2, gen_salt('bf')) ELSE pin_hash END,
+                    phone = COALESCE($3, phone), first_name = COALESCE($4, first_name), last_name = COALESCE($5, last_name)
+              WHERE id=$1`,
+            [userId, p.onboarding_pin ?? null, p.phone ?? null, p.first_name ?? null, p.last_name ?? null]);
+        } else {
+          const { rows: u } = await client.query(
+            `INSERT INTO users (company_id, username, email, phone, first_name, last_name, role, pin_hash)
+             VALUES ($1,$2,$3,$4,$5,$6,'RESIDENT', crypt($7, gen_salt('bf'))) RETURNING id`,
+            [p.company_id, p.email, p.email, p.phone, p.first_name, p.last_name, p.onboarding_pin ?? '000000']);
+          userId = u[0].id;
+        }
+
+        const { rows: existRes } = await client.query(`SELECT id FROM residents WHERE user_id=$1`, [userId]);
+        if (existRes.length) {
+          // Ya tenía ficha de residente (p. ej. reingreso): reactivar + colocar.
+          await client.query(
+            `UPDATE residents
+                SET status='ACTIVE', deleted_at=NULL,
+                    birthday=COALESCE($2,birthday),
+                    room_id=$3, move_in_date=$4
+              WHERE id=$1`,
+            [existRes[0].id, p.dob ?? null, p.offer_room_id ?? null, p.move_in_datetime ?? null]);
+          residentId = existRes[0].id;
+        } else {
+          const { rows: rres } = await client.query(
+            `INSERT INTO residents (company_id, user_id, status, birthday, room_id, move_in_date)
+             VALUES ($1,$2,'ACTIVE',$3,$4,$5) RETURNING id`,
+            [p.company_id, userId, p.dob ?? null, p.offer_room_id ?? null, p.move_in_datetime ?? null]);
+          residentId = rres[0].id;
+        }
+
+        // Si el residente entra con habitación, márcala OCCUPIED para no re-ofertarla.
+        if (p.offer_room_id) {
+          await client.query(`UPDATE rooms SET status='OCCUPIED' WHERE id=$1`, [p.offer_room_id]);
+        }
+      } catch (err) {
+        residentError = (err as Error).message;
+        console.error(`[onboarding-sign] resident auto-create failed for ${p.email}: ${residentError}`);
+      }
+      return { ok: true, status: 'SIGNED', residentCreated: !!residentId, residentError };
     });
   }
 }

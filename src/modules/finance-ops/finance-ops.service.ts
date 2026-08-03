@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
@@ -116,9 +116,11 @@ export class FinanceOpsService {
       const contract = contractRows[0];
       if (!contract) throw new NotFoundException('Contract not found');
 
+      // El admin registra un pago que YA recibió → queda CONFIRMED de una vez
+      // (para que le llegue el recibo al residente igual que al confirmar un auto-reporte).
       const { rows: paymentRows } = await client.query(
-        `INSERT INTO payments (company_id, obligation_id, contract_id, resident_id, amount, payment_date, method, recorded_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        `INSERT INTO payments (company_id, obligation_id, contract_id, resident_id, amount, payment_date, method, recorded_by, status, confirmed_at, confirmed_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'CONFIRMED',now(),$8) RETURNING *`,
         [this.tenant.companyId, dto.obligation_id ?? null, dto.contract_id, dto.resident_id, dto.amount, dto.payment_date, dto.method, this.tenant.userId],
       );
       const payment = paymentRows[0];
@@ -163,6 +165,47 @@ export class FinanceOpsService {
         context,
         { income_id: incomeRows[0].id, type: 'RENT', amount: dto.amount, income_date: dto.payment_date },
       );
+
+      // ── Recibo al RESIDENTE (best-effort) — mismo comprobante que al confirmar
+      // un auto-reporte. Si el correo falla NO revierte el pago.
+      try {
+        const { rows: rcpt } = await client.query(
+          `SELECT u.id AS user_id, u.email, u.first_name, u.last_name,
+                  c.contract_number, rm.name AS room_name, pr.name AS property_name,
+                  po.due_date
+             FROM contracts c
+             JOIN residents res ON res.id = c.resident_id
+             JOIN users u ON u.id = res.user_id
+             LEFT JOIN rooms rm ON rm.id = c.room_id
+             LEFT JOIN properties pr ON pr.id = c.property_id
+             LEFT JOIN payment_obligations po ON po.id = $2
+            WHERE c.id = $1`,
+          [dto.contract_id, dto.obligation_id ?? null],
+        );
+        const r = rcpt[0];
+        if (r?.email) {
+          const methodLabels: Record<string, string> = { CASH: 'Efectivo', ZELLE: 'Zelle', TRANSFER: 'Transferencia', CARD: 'Tarjeta', OTHER: 'Otro' };
+          const fmt = (d: string) => new Date(d).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
+          const amountFmt = `$${Number(dto.amount).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+          await this.email.send({
+            to: r.email,
+            subject: `✅ Recibo de pago ${amountFmt} — LoLô Co-Living`,
+            html: this.email.receiptHtml({
+              firstName: r.first_name ?? '', lastName: r.last_name ?? '',
+              room: r.room_name ?? '', property: r.property_name ?? 'LoLô Co-Living',
+              contractNumber: r.contract_number ?? '', amount: amountFmt,
+              method: methodLabels[dto.method] ?? dto.method,
+              paymentDate: fmt(dto.payment_date), confirmedAt: fmt(new Date().toISOString()),
+              receiptNumber: `REC-${String(payment.id).slice(0, 8).toUpperCase()}`,
+              period: r.due_date ? fmt(r.due_date) : fmt(dto.payment_date),
+            }),
+          });
+          await client.query(`UPDATE payments SET receipt_sent_at=now() WHERE id=$1`, [payment.id]);
+          this.notify.send({ companyId: this.tenant.companyId, userId: r.user_id, title: '✅ Pago registrado', message: `Registramos tu pago de ${amountFmt}. Revisa tu recibo en el portal.`, type: 'PAYMENT_CONFIRMED', email: r.email });
+        }
+      } catch (err) {
+        console.error(`[recordPayment] recibo al residente falló (pago ${payment.id} igual quedó registrado):`, err instanceof Error ? err.message : err);
+      }
 
       return payment;
     });
@@ -214,21 +257,28 @@ export class FinanceOpsService {
       const amountFmt = `$${Number(o.amount_due).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
       const adminUrl = `https://lolocoliving.com/admin/finance/payments`;
 
+      // El email es "best effort": si falla NO debe revertir el pago ni dar 500.
+      // (Antes estaba sin try/catch dentro de la transacción → un fallo de email
+      //  reventaba el registro del pago.)
       for (const admin of admins) {
-        await this.email.send({
-          to: admin.email,
-          subject: `💰 ${o.first_name} ${o.last_name} reportó un pago de ${amountFmt}`,
-          html: this.email.paymentReportedHtml({
-            firstName: o.first_name ?? 'Residente',
-            lastName: o.last_name ?? '',
-            room: o.room_name ?? o.room_id ?? '',
-            amount: amountFmt,
-            method: methodLabels[dto.method] ?? dto.method,
-            reference: dto.reference ?? '',
-            adminUrl,
-            paymentId: payment.id,
-          }),
-        });
+        try {
+          await this.email.send({
+            to: admin.email,
+            subject: `💰 ${o.first_name} ${o.last_name} reportó un pago de ${amountFmt}`,
+            html: this.email.paymentReportedHtml({
+              firstName: o.first_name ?? 'Residente',
+              lastName: o.last_name ?? '',
+              room: o.room_name ?? o.room_id ?? '',
+              amount: amountFmt,
+              method: methodLabels[dto.method] ?? dto.method,
+              reference: dto.reference ?? '',
+              adminUrl,
+              paymentId: payment.id,
+            }),
+          });
+        } catch (err) {
+          console.error(`[selfReportPayment] email a ${admin.email} falló (pago ${payment.id} igual quedó guardado):`, err instanceof Error ? err.message : err);
+        }
       }
 
       return { payment_id: payment.id, status: 'PENDING_CONFIRMATION', amount: o.amount_due };
@@ -282,6 +332,151 @@ export class FinanceOpsService {
     });
   }
 
+  /** Structured JSON for the downloadable rent receipt PDF. */
+  async getPaymentReceiptData(paymentId: string) {
+    return this.db.withTenantReadClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT pay.*, c.contract_number, c.room_id,
+                u.first_name, u.last_name, u.email, res.user_id,
+                rm.name AS room_name, pr.name AS property_name, po.due_date
+           FROM payments pay
+           JOIN contracts c ON c.id = pay.contract_id
+           JOIN residents res ON res.id = pay.resident_id
+           JOIN users u ON u.id = res.user_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN properties pr ON pr.id = c.property_id
+           LEFT JOIN payment_obligations po ON po.id = pay.obligation_id
+          WHERE pay.id = $1`,
+        [paymentId],
+      );
+      if (!rows[0]) throw new NotFoundException('Payment not found');
+      const p = rows[0];
+      if (this.tenant.role === 'RESIDENT' && p.user_id !== this.tenant.userId) throw new ForbiddenException();
+      return {
+        type: 'RENT' as const,
+        receiptNumber: `REC-${String(p.id).slice(0, 8).toUpperCase()}`,
+        residentName: `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim(),
+        email: p.email ?? '',
+        room: p.room_name ?? '', property: p.property_name ?? 'LoLô Co-Living',
+        contractNumber: p.contract_number ?? '',
+        amount: Number(p.amount), method: p.method,
+        paymentDate: p.payment_date, confirmedAt: p.confirmed_at ?? p.payment_date,
+        dueDate: p.due_date, status: p.status,
+      };
+    });
+  }
+
+  /** Structured JSON for the deposit / move-out refund receipt PDF. */
+  async getDepositReceiptData(depositId: string) {
+    return this.db.withTenantReadClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT d.*, u.first_name, u.last_name, u.email, res.user_id,
+                rm.name AS room_name, pr.name AS property_name, c.contract_number
+           FROM deposits d
+           JOIN residents res ON res.id = d.resident_id
+           JOIN users u ON u.id = res.user_id
+           JOIN contracts c ON c.id = d.contract_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN properties pr ON pr.id = c.property_id
+          WHERE d.id = $1`,
+        [depositId],
+      );
+      if (!rows[0]) throw new NotFoundException('Deposit not found');
+      const d = rows[0];
+      if (this.tenant.role === 'RESIDENT' && d.user_id !== this.tenant.userId) throw new ForbiddenException();
+
+      // Itemized retentions live in deposit_deductions (the existing statement system).
+      const { rows: ded } = await client.query(
+        `SELECT description, category, amount FROM deposit_deductions WHERE deposit_id=$1 ORDER BY created_at ASC`,
+        [d.id],
+      );
+      const items = ded.map(x => ({ description: x.description || x.category || 'Retención', amount: Number(x.amount) }));
+      const deductionTotal = items.reduce((sum, i) => sum + i.amount, 0);
+      const returned = Math.max(0, Number(d.amount) - deductionTotal);
+      const settled = items.length > 0 || ['SETTLED', 'FULL_RETURN', 'PARTIAL_RETURN', 'RETAINED', 'ACKNOWLEDGED'].includes(d.status);
+      return {
+        type: settled ? ('REFUND' as const) : ('DEPOSIT' as const),
+        receiptNumber: `DEP-${String(d.id).slice(0, 8).toUpperCase()}`,
+        residentName: `${d.first_name ?? ''} ${d.last_name ?? ''}`.trim(),
+        email: d.email ?? '',
+        room: d.room_name ?? '', property: d.property_name ?? 'LoLô Co-Living',
+        contractNumber: d.contract_number ?? '',
+        depositTotal: Number(d.amount),
+        deductionItems: items,
+        deductionTotal,
+        returnedAmount: returned,
+        status: d.status,
+        settledAt: d.statement_sent_at ?? d.resident_acknowledged_at,
+        notes: d.notes ?? '',
+      };
+    });
+  }
+
+  /** Manually register a deposit for an existing contract (for residents already renting). */
+  async createDeposit(dto: { contract_id: string; amount: number }) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows: c } = await client.query(`SELECT resident_id FROM contracts WHERE id=$1 AND company_id=$2`, [dto.contract_id, this.tenant.companyId]);
+      if (!c[0]) throw new NotFoundException('Contract not found');
+      const { rows } = await client.query(
+        `INSERT INTO deposits (company_id, contract_id, resident_id, amount, status)
+         VALUES ($1,$2,$3,$4,'PENDING')
+         ON CONFLICT (contract_id) DO UPDATE SET amount=EXCLUDED.amount
+         RETURNING *`,
+        [this.tenant.companyId, dto.contract_id, c[0].resident_id, dto.amount],
+      );
+      const deposit = rows[0];
+
+      // Comprobante de recepción: notificación in-app + correo (best-effort, no rompe la operación).
+      const { rows: infoRows } = await client.query(
+        `SELECT u.id AS user_id, u.first_name, u.last_name, u.email,
+                rm.name AS room_name, pr.name AS property_name, ct.contract_number
+           FROM deposits d
+           JOIN residents res ON res.id = d.resident_id
+           JOIN users u ON u.id = res.user_id
+           JOIN contracts ct ON ct.id = d.contract_id
+           LEFT JOIN rooms rm ON rm.id = ct.room_id
+           LEFT JOIN properties pr ON pr.id = ct.property_id
+          WHERE d.id = $1`,
+        [deposit.id],
+      );
+      const info = infoRows[0];
+      if (info) {
+        const money = (n: number) => `$${Number(n).toFixed(2)}`;
+        this.notify
+          .send({
+            companyId: this.tenant.companyId,
+            userId: info.user_id,
+            title: 'Depósito de garantía recibido',
+            message: `Confirmamos la recepción de tu depósito de garantía por ${money(Number(deposit.amount))}.`,
+            type: 'DEPOSIT_RECEIVED',
+          })
+          .catch(() => undefined);
+
+        if (info.email) {
+          const html = this.email.depositReceivedHtml({
+            firstName: info.first_name ?? '',
+            lastName: info.last_name ?? '',
+            room: info.room_name ?? '',
+            property: info.property_name ?? 'LoLô Co-Living',
+            contractNumber: info.contract_number ?? '',
+            receiptNumber: `DEP-${String(deposit.id).slice(0, 8).toUpperCase()}`,
+            date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+            amount: money(Number(deposit.amount)),
+          });
+          this.email
+            .send({
+              to: info.email,
+              subject: 'Recibo de tu depósito de garantía — LoLô Co-Living',
+              html,
+            })
+            .catch(() => undefined);
+        }
+      }
+
+      return { ...deposit, email_sent_to: info?.email ?? null };
+    });
+  }
+
   // ---------------------------------------------------------------------
   // Expenses
   // ---------------------------------------------------------------------
@@ -295,6 +490,16 @@ export class FinanceOpsService {
       );
       const expense = rows[0];
 
+      // Registrar el proveedor para reusarlo después (solo escribirlo una vez).
+      const vendorName = (dto.vendor ?? '').trim();
+      if (vendorName) {
+        await client.query(
+          `INSERT INTO providers (company_id, name) VALUES ($1,$2)
+           ON CONFLICT (company_id, lower(name)) DO NOTHING`,
+          [this.tenant.companyId, vendorName],
+        );
+      }
+
       await this.bus.publish(
         DomainEvent.EXPENSE_RECORDED,
         this.tenant.companyId,
@@ -304,6 +509,36 @@ export class FinanceOpsService {
       );
 
       return expense;
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Providers (proveedores) — lista reusable para Gastos
+  // ---------------------------------------------------------------------
+
+  async listProviders() {
+    return this.db.withTenantReadClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT id, name, phone, notes FROM providers WHERE company_id=$1 ORDER BY lower(name)`,
+        [this.tenant.companyId],
+      );
+      return rows;
+    });
+  }
+
+  async createProvider(dto: { name: string; phone?: string; notes?: string }) {
+    const name = (dto.name ?? '').trim();
+    if (!name) throw new BadRequestException('El nombre del proveedor es obligatorio');
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `INSERT INTO providers (company_id, name, phone, notes) VALUES ($1,$2,$3,$4)
+         ON CONFLICT (company_id, lower(name)) DO UPDATE SET
+           phone = COALESCE(EXCLUDED.phone, providers.phone),
+           notes = COALESCE(EXCLUDED.notes, providers.notes)
+         RETURNING id, name, phone, notes`,
+        [this.tenant.companyId, name, dto.phone ?? null, dto.notes ?? null],
+      );
+      return rows[0];
     });
   }
 
@@ -378,18 +613,33 @@ export class FinanceOpsService {
    * Manual settlement endpoint (admin can also rely on the automatic
    * settlement performed by DepositSettlementListener on CheckOutCompleted).
    */
-  async settleDeposit(contractId: string, returnedAmount: number) {
+  async settleDeposit(
+    contractId: string,
+    dto: number | { returned_amount?: number; deduction_items?: { description: string; amount: number }[]; notes?: string },
+  ) {
+    // Back-compat: a bare number means "returned amount, no itemization".
+    const opts = typeof dto === 'number' ? { returned_amount: dto } : dto;
+    const items = (opts.deduction_items ?? []).filter(i => i && Number(i.amount) > 0);
+    const deductionTotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+
     return this.db.withTenantClient(async (client) => {
+      const { rows: depRows } = await client.query(`SELECT amount FROM deposits WHERE contract_id=$1`, [contractId]);
+      if (!depRows[0]) throw new NotFoundException('Deposit not found');
+      const total = Number(depRows[0].amount);
+      // If items were given, the refund is total - deductions; otherwise use the explicit returned amount.
+      const returnedAmount = items.length ? Math.max(0, total - deductionTotal) : Number(opts.returned_amount ?? 0);
+
       const { rows } = await client.query(
         `UPDATE deposits
-            SET returned_amount=$2,
+            SET returned_amount=$2, refund_amount=$2,
+                deduction_items=$3, deduction_total=$4, notes=COALESCE($5, notes),
+                settled_at=now(), settled_by=$6,
                 status = CASE WHEN $2 >= amount THEN 'FULL_RETURN'
                                WHEN $2 > 0 THEN 'PARTIAL_RETURN'
                                ELSE 'RETAINED' END
           WHERE contract_id=$1 RETURNING *`,
-        [contractId, returnedAmount],
+        [contractId, returnedAmount, JSON.stringify(items), deductionTotal, opts.notes ?? null, this.tenant.userId ?? null],
       );
-      if (!rows[0]) throw new NotFoundException('Deposit not found');
       const deposit = rows[0];
 
       await this.bus.publish(
@@ -401,6 +651,341 @@ export class FinanceOpsService {
       );
 
       return deposit;
+    });
+  }
+
+  /**
+   * One-click refund resolution for a deposit. Works ON TOP OF the existing
+   * deposit_deductions system (which drives the refund receipt), so it never
+   * diverges from what the receipt shows:
+   *   - FULL:    return everything → clears retentions, returned = amount.
+   *   - PARTIAL: honor the retentions already itemized → returned = amount − retentions.
+   *   - RETAIN:  keep everything → single full-amount retention line, returned = 0.
+   * Final status is derived (FULL_RETURN / PARTIAL_RETURN / RETAINED).
+   */
+  async refundDeposit(depositId: string, opts: { mode: 'FULL' | 'PARTIAL' | 'RETAIN'; notes?: string }) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows: depRows } = await client.query(
+        `SELECT id, contract_id, resident_id, amount FROM deposits WHERE id=$1`,
+        [depositId],
+      );
+      if (!depRows[0]) throw new NotFoundException('Deposit not found');
+      const dep = depRows[0];
+      const total = Number(dep.amount);
+
+      if (opts.mode === 'FULL') {
+        // Devolver 100%: sin retenciones.
+        await client.query(`DELETE FROM deposit_deductions WHERE deposit_id=$1`, [depositId]);
+      } else if (opts.mode === 'RETAIN') {
+        // Retener 100%: una sola línea de retención que cubre el monto completo.
+        await client.query(`DELETE FROM deposit_deductions WHERE deposit_id=$1`, [depositId]);
+        await client.query(
+          `INSERT INTO deposit_deductions (company_id, deposit_id, description, category, amount, created_by)
+           VALUES ($1,$2,$3,'OTHER',$4,$5)`,
+          [this.tenant.companyId, depositId, 'Retención total del depósito', total, this.tenant.userId ?? null],
+        );
+      }
+      // PARTIAL: se respetan las deducciones ya itemizadas por el admin.
+
+      const { rows: sumRows } = await client.query(
+        `SELECT COALESCE(SUM(amount),0) AS s FROM deposit_deductions WHERE deposit_id=$1`,
+        [depositId],
+      );
+      const deductionTotal = Number(sumRows[0].s);
+      const returned = Math.max(0, total - deductionTotal);
+      const status = returned >= total ? 'FULL_RETURN' : returned > 0 ? 'PARTIAL_RETURN' : 'RETAINED';
+
+      const { rows } = await client.query(
+        `UPDATE deposits
+            SET returned_amount=$2, refund_amount=$2, deduction_total=$3,
+                notes=COALESCE($4, notes), settled_at=now(), settled_by=$5, status=$6
+          WHERE id=$1 RETURNING *`,
+        [depositId, returned, deductionTotal, opts.notes ?? null, this.tenant.userId ?? null, status],
+      );
+      const deposit = rows[0];
+
+      // Datos para el recibo por correo (residente + habitación + retenciones itemizadas).
+      const { rows: infoRows } = await client.query(
+        `SELECT u.id AS user_id, u.first_name, u.last_name, u.email,
+                rm.name AS room_name, pr.name AS property_name, c.contract_number
+           FROM deposits d
+           JOIN residents res ON res.id = d.resident_id
+           JOIN users u ON u.id = res.user_id
+           JOIN contracts c ON c.id = d.contract_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN properties pr ON pr.id = c.property_id
+          WHERE d.id = $1`,
+        [depositId],
+      );
+      const { rows: dedItems } = await client.query(
+        `SELECT description, category, amount FROM deposit_deductions WHERE deposit_id=$1 ORDER BY created_at ASC`,
+        [depositId],
+      );
+
+      // Notificación in-app + recibo por email (Resend). El email es best-effort: no rompe la operación.
+      const money = (n: number) => `$${Number(n).toFixed(2)}`;
+      const info = infoRows[0];
+      if (info) {
+        const summary =
+          `Depósito ${money(total)} · Retenido ${money(deductionTotal)} · Devuelto ${money(returned)}.`;
+        this.notify
+          .send({
+            companyId: this.tenant.companyId,
+            userId: info.user_id,
+            title: 'Recibo de devolución de depósito',
+            message: summary,
+            type: 'DEPOSIT_REFUND',
+          })
+          .catch(() => undefined);
+
+        if (info.email) {
+          const html = this.email.depositRefundHtml({
+            firstName: info.first_name ?? '',
+            lastName: info.last_name ?? '',
+            room: info.room_name ?? '',
+            property: info.property_name ?? 'LoLô Co-Living',
+            contractNumber: info.contract_number ?? '',
+            receiptNumber: `DEP-${String(depositId).slice(0, 8).toUpperCase()}`,
+            date: new Date().toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' }),
+            depositTotal: money(total),
+            deductions: dedItems.map((x: { description?: string; category?: string; amount: number }) => ({
+              description: x.description || x.category || 'Retención',
+              amount: money(Number(x.amount)),
+            })),
+            deductionTotal: money(deductionTotal),
+            returnedAmount: money(returned),
+            mode: opts.mode,
+          });
+          this.email
+            .send({
+              to: info.email,
+              subject:
+                opts.mode === 'RETAIN'
+                  ? 'Resolución de tu depósito de garantía — LoLô Co-Living'
+                  : 'Recibo de devolución de tu depósito — LoLô Co-Living',
+              html,
+            })
+            .catch(() => undefined);
+        }
+      }
+
+      await this.bus.publish(
+        DomainEvent.DEPOSIT_SETTLED,
+        this.tenant.companyId,
+        this.actor(),
+        { contract_id: dep.contract_id, resident_id: dep.resident_id },
+        { deposit_id: depositId, returned_amount: returned, status },
+      );
+
+      return { ...deposit, email_sent_to: info?.email ?? null };
+    });
+  }
+
+  /**
+   * DESHACER una liquidación de depósito: lo devuelve a RETENIDO (status PENDING),
+   * borra las deducciones/retenciones itemizadas y limpia los campos de liquidación.
+   * (refund_amount/balance_due son columnas generadas → se recalculan solas.)
+   */
+  async revertDeposit(depositId: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT id, contract_id, resident_id, status FROM deposits WHERE id=$1 AND company_id=$2`,
+        [depositId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Depósito no encontrado');
+      const dep = rows[0];
+      if (dep.status === 'PENDING') {
+        throw new BadRequestException('Este depósito no está liquidado; no hay nada que deshacer.');
+      }
+
+      await client.query(`DELETE FROM deposit_deductions WHERE deposit_id=$1`, [depositId]);
+      const { rows: updated } = await client.query(
+        `UPDATE deposits
+            SET status='PENDING', returned_amount=0, deduction_total=0, deduction_items='[]'::jsonb,
+                settled_at=NULL, settled_by=NULL, statement_sent_at=NULL,
+                resident_acknowledged_at=NULL, resident_acknowledgment_name=NULL, notes=NULL
+          WHERE id=$1 RETURNING *`,
+        [depositId],
+      );
+
+      await this.bus.publish(
+        DomainEvent.DEPOSIT_SETTLED,
+        this.tenant.companyId,
+        this.actor(),
+        { contract_id: dep.contract_id, resident_id: dep.resident_id },
+        { deposit_id: depositId, reverted: true, status: 'PENDING' },
+      );
+
+      return updated[0];
+    });
+  }
+
+  /** Editar el monto de un depósito existente (solo si NO está liquidado). */
+  async updateDepositAmount(depositId: string, amount: number) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT status FROM deposits WHERE id=$1 AND company_id=$2`,
+        [depositId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Depósito no encontrado');
+      if (['FULL_RETURN', 'PARTIAL_RETURN', 'RETAINED', 'SETTLED', 'ACKNOWLEDGED'].includes(rows[0].status)) {
+        throw new BadRequestException('No se puede editar el monto de un depósito ya liquidado. Deshaz la liquidación primero.');
+      }
+      if (!(Number(amount) >= 0)) throw new BadRequestException('Monto inválido');
+      const { rows: up } = await client.query(
+        `UPDATE deposits SET amount=$2 WHERE id=$1 RETURNING *`,
+        [depositId, Number(amount)],
+      );
+      return up[0];
+    });
+  }
+
+  /**
+   * Vista previa del prorrateo de salida (no escribe nada). Calcula con DÍAS
+   * REALES del mes de salida: prorrateo = renta ÷ díasDelMes × díasOcupados,
+   * donde díasOcupados = día del mes de la fecha de salida (del 1 al día N).
+   */
+  async moveOutPreview(contractId: string, exitDate: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT c.id, c.monthly_rent, c.room_id, c.resident_id, c.start_date, c.end_date,
+                rm.name AS room_name, u.first_name, u.last_name,
+                d.id AS deposit_id, d.amount AS deposit_amount, d.status AS deposit_status
+           FROM contracts c
+           JOIN residents r ON r.id = c.resident_id
+           JOIN users u ON u.id = r.user_id
+           LEFT JOIN rooms rm ON rm.id = c.room_id
+           LEFT JOIN deposits d ON d.contract_id = c.id
+          WHERE c.id=$1 AND c.company_id=$2`,
+        [contractId, this.tenant.companyId],
+      );
+      if (!rows[0]) throw new NotFoundException('Contrato no encontrado');
+      const c = rows[0];
+      const [y, m, day] = exitDate.slice(0, 10).split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const daysOccupied = Math.min(day, daysInMonth);
+      const monthlyRent = Number(c.monthly_rent);
+      const prorated = Math.round((monthlyRent / daysInMonth) * daysOccupied * 100) / 100;
+      return {
+        contract_id: c.id,
+        resident_name: [c.first_name, c.last_name].filter(Boolean).join(' '),
+        room_name: c.room_name,
+        exit_date: exitDate.slice(0, 10),
+        monthly_rent: monthlyRent,
+        days_in_month: daysInMonth,
+        days_occupied: daysOccupied,
+        prorated_rent: prorated,
+        deposit_id: c.deposit_id,
+        deposit_amount: c.deposit_amount != null ? Number(c.deposit_amount) : 0,
+        deposit_status: c.deposit_status ?? null,
+      };
+    });
+  }
+
+  /**
+   * Ejecuta la SALIDA de un residente (salida anticipada):
+   *  - Prorratea la renta del mes con días reales.
+   *  - El cobro prorrateado va al DEPÓSITO (deducción) o lo PAGA el residente (obligación), o NONE.
+   *  - Agrega deducciones adicionales al depósito (daños, limpieza…).
+   *  - Liquida el depósito (devuelve = depósito − deducciones) y deja el desglose.
+   *  - Finaliza el contrato, libera la habitación y marca move_out_date.
+   */
+  async moveOut(
+    contractId: string,
+    dto: {
+      exit_date: string;
+      charge_source: 'DEPOSIT' | 'RESIDENT' | 'NONE';
+      extra_deductions?: { description: string; amount: number }[];
+      notes?: string;
+    },
+  ) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows: cRows } = await client.query(
+        `SELECT c.id, c.monthly_rent, c.room_id, c.resident_id, c.status,
+                d.id AS deposit_id, d.amount AS deposit_amount
+           FROM contracts c
+           LEFT JOIN deposits d ON d.contract_id = c.id
+          WHERE c.id=$1 AND c.company_id=$2`,
+        [contractId, this.tenant.companyId],
+      );
+      if (!cRows[0]) throw new NotFoundException('Contrato no encontrado');
+      const c = cRows[0];
+      const exit = dto.exit_date.slice(0, 10);
+      const [y, m, day] = exit.split('-').map(Number);
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const daysOccupied = Math.min(day, daysInMonth);
+      const monthlyRent = Number(c.monthly_rent);
+      const prorated = Math.round((monthlyRent / daysInMonth) * daysOccupied * 100) / 100;
+      const extras = (dto.extra_deductions ?? []).filter((x) => x.description?.trim() && Number(x.amount) > 0);
+
+      const uid = this.tenant.userId ?? null;
+      let depositRefund: number | null = null;
+      let depositDeductionTotal = 0;
+      let residentCharge = 0;
+
+      // 1) Deducciones al depósito (si hay depósito).
+      if (c.deposit_id) {
+        if (dto.charge_source === 'DEPOSIT' && prorated > 0) {
+          await client.query(
+            `INSERT INTO deposit_deductions (company_id, deposit_id, description, category, amount, created_by)
+             VALUES ($1,$2,$3,'OTHER',$4,$5)`,
+            [this.tenant.companyId, c.deposit_id, `Renta prorrateada · ${daysOccupied} días`, prorated, uid],
+          );
+        }
+        for (const e of extras) {
+          await client.query(
+            `INSERT INTO deposit_deductions (company_id, deposit_id, description, category, amount, created_by)
+             VALUES ($1,$2,$3,'OTHER',$4,$5)`,
+            [this.tenant.companyId, c.deposit_id, e.description.trim(), Number(e.amount), uid],
+          );
+        }
+        const { rows: sumRows } = await client.query(
+          `SELECT COALESCE(SUM(amount),0) AS s FROM deposit_deductions WHERE deposit_id=$1`,
+          [c.deposit_id],
+        );
+        depositDeductionTotal = Number(sumRows[0].s);
+        const depTotal = Number(c.deposit_amount);
+        const returned = Math.max(0, depTotal - depositDeductionTotal);
+        const status = returned >= depTotal ? 'FULL_RETURN' : returned > 0 ? 'PARTIAL_RETURN' : 'RETAINED';
+        await client.query(
+          `UPDATE deposits SET returned_amount=$2, deduction_total=$3, settled_at=now(), settled_by=$4, status=$5,
+                  notes=COALESCE($6, notes) WHERE id=$1`,
+          [c.deposit_id, returned, depositDeductionTotal, uid, status, dto.notes ?? null],
+        );
+        depositRefund = returned;
+      }
+
+      // 2) Si el residente paga el prorrateo → obligación de pago.
+      if (dto.charge_source === 'RESIDENT' && prorated > 0) {
+        residentCharge = prorated;
+        await client.query(
+          `INSERT INTO payment_obligations (company_id, contract_id, due_date, amount_due, status, description)
+           VALUES ($1,$2,$3,$4,'PENDING',$5)`,
+          [this.tenant.companyId, contractId, exit, prorated, `Renta prorrateada de salida · ${daysOccupied} días`],
+        );
+      }
+
+      // 3) Finalizar contrato + liberar habitación + fecha de salida del residente.
+      await client.query(`UPDATE contracts SET status='FINISHED', end_date=$2 WHERE id=$1`, [contractId, exit]);
+      if (c.room_id) {
+        await client.query(`UPDATE rooms SET status='AVAILABLE' WHERE id=$1`, [c.room_id]);
+      }
+      await client.query(
+        `UPDATE residents SET move_out_date=$2, status='EGRESSED' WHERE id=$1`,
+        [c.resident_id, exit],
+      );
+
+      return {
+        contract_id: contractId,
+        exit_date: exit,
+        days_occupied: daysOccupied,
+        days_in_month: daysInMonth,
+        prorated_rent: prorated,
+        charge_source: dto.charge_source,
+        resident_charge: residentCharge,
+        deposit_deduction_total: depositDeductionTotal,
+        deposit_refund: depositRefund,
+      };
     });
   }
 
@@ -426,6 +1011,23 @@ export class FinanceOpsService {
       );
       if (!payRows[0]) throw new NotFoundException('Payment not found');
       const payment = payRows[0];
+
+      // Al confirmar, la OBLIGACIÓN debe quedar pagada. Antes no se actualizaba →
+      // el residente seguía viendo la renta como pendiente aunque ya la pagó y el
+      // admin la confirmó. Recalcular desde la suma de pagos CONFIRMED es
+      // idempotente (no doble-cuenta si se re-confirma).
+      if (payment.obligation_id) {
+        await client.query(
+          `UPDATE payment_obligations po
+              SET amount_paid = COALESCE((SELECT SUM(amount) FROM payments WHERE obligation_id=po.id AND status='CONFIRMED'),0),
+                  status = CASE
+                    WHEN COALESCE((SELECT SUM(amount) FROM payments WHERE obligation_id=po.id AND status='CONFIRMED'),0) >= po.amount_due THEN 'PAID'
+                    WHEN COALESCE((SELECT SUM(amount) FROM payments WHERE obligation_id=po.id AND status='CONFIRMED'),0) > 0 THEN 'PARTIAL'
+                    ELSE po.status END
+            WHERE po.id = $1`,
+          [payment.obligation_id],
+        );
+      }
 
       const { rows: resident } = await client.query(
         `SELECT u.id AS user_id, u.email, u.first_name, u.last_name,
@@ -460,24 +1062,31 @@ export class FinanceOpsService {
         if (email) {
           const methodLabels: Record<string, string> = { CASH: 'Efectivo', ZELLE: 'Zelle', TRANSFER: 'Transferencia', CARD: 'Tarjeta', OTHER: 'Otro' };
           const fmt = (d: string) => new Date(d).toLocaleDateString('es-MX', { year: 'numeric', month: 'long', day: 'numeric' });
-          await this.email.send({
-            to: email,
-            subject: `✅ Recibo de pago ${amountFmt} — LoLô Co-Living`,
-            html: this.email.receiptHtml({
-              firstName: first_name ?? '',
-              lastName: last_name ?? '',
-              room: room_name ?? '',
-              property: property_name ?? 'LoLô Co-Living',
-              contractNumber: contract_number ?? '',
-              amount: amountFmt,
-              method: methodLabels[payment.method] ?? payment.method,
-              paymentDate: fmt(payment.payment_date),
-              confirmedAt: fmt(new Date().toISOString()),
-              receiptNumber: `REC-${String(payment.id).slice(0, 8).toUpperCase()}`,
-              period: due_date ? fmt(due_date) : fmt(payment.payment_date),
-            }),
-          });
-          this.notify.send({ companyId: this.tenant.companyId, userId: user_id, title, message, type: 'PAYMENT_CONFIRMED', email });
+          // Best-effort: si el correo/notif falla NO debe revertir la confirmación
+          // del pago (antes estaba sin try/catch dentro de la transacción → un fallo
+          // de email daba 500 y el admin no podía confirmar).
+          try {
+            await this.email.send({
+              to: email,
+              subject: `✅ Recibo de pago ${amountFmt} — LoLô Co-Living`,
+              html: this.email.receiptHtml({
+                firstName: first_name ?? '',
+                lastName: last_name ?? '',
+                room: room_name ?? '',
+                property: property_name ?? 'LoLô Co-Living',
+                contractNumber: contract_number ?? '',
+                amount: amountFmt,
+                method: methodLabels[payment.method] ?? payment.method,
+                paymentDate: fmt(payment.payment_date),
+                confirmedAt: fmt(new Date().toISOString()),
+                receiptNumber: `REC-${String(payment.id).slice(0, 8).toUpperCase()}`,
+                period: due_date ? fmt(due_date) : fmt(payment.payment_date),
+              }),
+            });
+            this.notify.send({ companyId: this.tenant.companyId, userId: user_id, title, message, type: 'PAYMENT_CONFIRMED', email });
+          } catch (err) {
+            console.error(`[confirmPayment] recibo/notif al residente falló (pago ${paymentId} igual quedó CONFIRMED):`, err instanceof Error ? err.message : err);
+          }
         }
       }
 

@@ -238,6 +238,78 @@ export class EmailService {
 </html>`;
   }
 
+  depositReceivedHtml(opts: {
+    firstName: string; lastName: string; room: string; property: string; contractNumber: string;
+    receiptNumber: string; date: string; amount: string;
+  }): string {
+    return wrap(`
+      <h1 style="font-size:21px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">Recibimos tu depósito de garantía</h1>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 20px;">Hola <b style="color:#1D1D1F;">${opts.firstName}</b>, confirmamos la recepción de tu depósito de garantía. Este es tu comprobante oficial; guárdalo.</p>
+      ${card(`
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;">Residente</td><td style="padding:8px 0;font-size:14px;font-weight:700;color:#1D1D1F;text-align:right;">${opts.firstName} ${opts.lastName}</td></tr>
+        ${row('Propiedad', opts.property)}
+        ${row('Habitación', opts.room || '—')}
+        ${row('Contrato', `<span style="font-size:12px;color:#6E6E73;">${opts.contractNumber}</span>`)}
+        ${row('No. recibo', `<span style="font-size:12px;color:#6E6E73;">${opts.receiptNumber}</span>`)}
+        ${row('Fecha de recepción', opts.date)}
+      `)}
+      <div style="background:#EBF3FF;border-radius:12px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+        <span style="font-size:15px;font-weight:600;color:#1D1D1F;">Depósito recibido</span>
+        <span style="font-size:26px;font-weight:800;color:#0071E3;letter-spacing:-0.5px;">${opts.amount}</span>
+      </div>
+      <div style="background:#F5F5F7;border-radius:10px;padding:14px 18px;margin-top:16px;">
+        <p style="font-size:13px;color:#6E6E73;margin:0;line-height:1.55;">Tu depósito queda en custodia como garantía durante tu estancia. Al finalizar tu contrato se te devuelve, descontando únicamente reparaciones o pendientes debidamente documentados. Recibirás un recibo de devolución con el detalle.</p>
+      </div>
+      ${successBadge('Depósito en custodia — LoLô Co-Living')}
+    `);
+  }
+
+  depositRefundHtml(opts: {
+    firstName: string; lastName: string; room: string; property: string; contractNumber: string;
+    receiptNumber: string; date: string;
+    depositTotal: string; deductions: { description: string; amount: string }[]; deductionTotal: string;
+    returnedAmount: string; mode: 'FULL' | 'PARTIAL' | 'RETAIN';
+  }): string {
+    const dedRows = opts.deductions.length
+      ? opts.deductions.map(d =>
+          `<tr><td style="padding:7px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">${d.description}</td><td style="padding:7px 0;font-size:14px;font-weight:600;color:#C4271E;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">− ${d.amount}</td></tr>`,
+        ).join('')
+      : `<tr><td style="padding:7px 0;font-size:13px;color:#AEAEB2;" colspan="2">Sin retenciones — devolución completa.</td></tr>`;
+
+    const headline = opts.mode === 'RETAIN'
+      ? 'Resolución de tu depósito de garantía'
+      : 'Devolución de tu depósito de garantía';
+    const intro = opts.mode === 'RETAIN'
+      ? `Hola <b style="color:#1D1D1F;">${opts.firstName}</b>, te compartimos la resolución de tu depósito de garantía. En este caso el depósito fue retenido en su totalidad según el detalle siguiente.`
+      : `Hola <b style="color:#1D1D1F;">${opts.firstName}</b>, te compartimos el recibo de la devolución de tu depósito de garantía con el detalle de lo retenido y lo devuelto.`;
+
+    const returnedColor = Number(opts.returnedAmount.replace(/[^0-9.-]/g, '')) > 0 ? '#1A7A35' : '#6E6E73';
+
+    return wrap(`
+      <h1 style="font-size:21px;font-weight:700;color:#1D1D1F;margin:0 0 4px;letter-spacing:-0.3px;">${headline}</h1>
+      <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 20px;">${intro}</p>
+      ${card(`
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;">Residente</td><td style="padding:8px 0;font-size:14px;font-weight:700;color:#1D1D1F;text-align:right;">${opts.firstName} ${opts.lastName}</td></tr>
+        ${row('Propiedad', opts.property)}
+        ${row('Habitación', opts.room || '—')}
+        ${row('Contrato', `<span style="font-size:12px;color:#6E6E73;">${opts.contractNumber}</span>`)}
+        ${row('No. recibo', `<span style="font-size:12px;color:#6E6E73;">${opts.receiptNumber}</span>`)}
+        ${row('Fecha', opts.date)}
+      `)}
+      ${card(`
+        <tr><td style="padding:8px 0;font-size:11px;font-weight:700;color:#AEAEB2;text-transform:uppercase;letter-spacing:0.07em;" colspan="2">Detalle</td></tr>
+        <tr><td style="padding:8px 0;font-size:13px;color:#6E6E73;border-top:1px solid rgba(0,0,0,0.06);">Depósito original</td><td style="padding:8px 0;font-size:14px;font-weight:700;color:#1D1D1F;text-align:right;border-top:1px solid rgba(0,0,0,0.06);">${opts.depositTotal}</td></tr>
+        ${dedRows}
+        ${row('Total retenido', `<span style="color:#C4271E;font-weight:700;">${opts.deductionTotal}</span>`)}
+      `)}
+      <div style="background:${returnedColor === '#1A7A35' ? '#E8F8EC' : '#F5F5F7'};border-radius:12px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+        <span style="font-size:15px;font-weight:600;color:#1D1D1F;">Monto devuelto</span>
+        <span style="font-size:26px;font-weight:800;color:${returnedColor};letter-spacing:-0.5px;">${opts.returnedAmount}</span>
+      </div>
+      <p style="font-size:12px;color:#AEAEB2;text-align:center;margin:18px 0 0;line-height:1.5;">Este es el recibo oficial de resolución de tu depósito emitido por LoLô Co-Living. Guárdalo como comprobante.</p>
+    `);
+  }
+
   bookingConfirmHtml(opts: { firstName: string; resource: string; date: string; block: string }): string {
     return wrap(`
       <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;letter-spacing:-0.3px;">Reserva confirmada</h1>

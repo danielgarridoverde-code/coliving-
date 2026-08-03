@@ -21,4 +21,11 @@ export class CreateResidentDto {
 
   @IsOptional() @IsString()
   birthday?: string;
+
+  /** Si se envía, el residente queda ACTIVO y colocado en esta habitación. */
+  @IsOptional() @IsString()
+  room_id?: string;
+
+  @IsOptional() @IsString()
+  move_in_date?: string;
 }

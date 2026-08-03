@@ -34,6 +34,7 @@ import { EvaluationsModule } from './modules/evaluations/evaluations.module';
 import { AcquisitionsModule } from './modules/acquisitions/acquisitions.module';
 import { NotifyModule } from './common/notify/notify.module';
 import { EmailModule } from './common/email/email.module';
+import { HealthController } from './health.controller';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { EmailModule } from './common/email/email.module';
     EvaluationsModule,
     AcquisitionsModule,
   ],
+  controllers: [HealthController],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
@@ -94,6 +96,10 @@ export class AppModule implements NestModule {
         { path: 'api/v1/visit-bookings/cancel', method: RequestMethod.GET },
         { path: 'api/v1/visit-bookings/confirm', method: RequestMethod.GET },
         { path: 'api/v1/visit-bookings/reschedule', method: RequestMethod.GET },
+        { path: 'api/v1/onboarding/offer', method: RequestMethod.GET },
+        { path: 'api/v1/onboarding/submit', method: RequestMethod.POST },
+        { path: 'api/v1/onboarding/request-otp', method: RequestMethod.POST },
+        { path: 'api/v1/onboarding/sign', method: RequestMethod.POST },
       )
       .forRoutes('api/v1');
   }

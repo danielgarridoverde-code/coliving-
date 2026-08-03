@@ -63,4 +63,42 @@ export class SharedResourcesController {
   updateResourceAccess(@Param('id') id: string, @Body('allowed_resources') allowedResources: string[]) {
     return this.sharedResources.updateResidentResourceAccess(id, allowedResources);
   }
+
+  /** Sugerir turnos libres del día para un recurso (residente o admin). */
+  @Get('resource-bookings/suggestions')
+  suggestTurns(
+    @Query('resource_type') resourceType: 'KITCHEN' | 'LAUNDRY',
+    @Query('date') date: string,
+  ) {
+    return this.sharedResources.suggestTurns(resourceType, date);
+  }
+
+  // ── Módulo de notificaciones (solo admin) ─────────────────────────────────
+
+  /** Admin: config de notificaciones de todas las áreas. */
+  @Roles('ADMIN', 'OWNER')
+  @Get('resource-notification-settings')
+  getNotificationSettings() {
+    return this.sharedResources.getNotificationSettings();
+  }
+
+  /** Admin: editar la config de un área (enabled, minutos antes/después, book/release). */
+  @Roles('ADMIN', 'OWNER')
+  @Patch('resource-notification-settings/:type')
+  updateNotificationSettings(
+    @Param('type') type: string,
+    @Body() body: {
+      notify_enabled?: boolean; minutes_before_start?: number; minutes_before_end?: number;
+      notify_on_book?: boolean; notify_on_release?: boolean;
+    },
+  ) {
+    return this.sharedResources.updateNotificationSettings(type, body);
+  }
+
+  /** Admin: marcar limpieza hecha → notifica a todos los residentes. */
+  @Roles('ADMIN', 'OWNER')
+  @Post('resources/:type/cleaning-done')
+  cleaningDone(@Param('type') type: string, @Body('notes') notes?: string) {
+    return this.sharedResources.markCleaningDone(type, notes);
+  }
 }

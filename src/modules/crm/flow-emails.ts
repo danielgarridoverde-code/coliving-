@@ -6,6 +6,19 @@
 
 const FONT = `-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif`;
 
+/** Plain-text alternative from HTML. A missing text/plain part is a strong spam signal. */
+export function stripHtml(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, '$2 ($1)')
+    .replace(/<\/(p|div|tr|h1|h2|h3|li)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&middot;/g, '·')
+    .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n')
+    .split('\n').map(l => l.trim()).join('\n').trim();
+}
+
 export interface FlowSlot {
   id: string;
   slot_datetime: string;
@@ -19,8 +32,8 @@ export function formatSlotDate(datetimeStr: string): string {
   const tz = 'America/Chicago';
   const weekday = new Intl.DateTimeFormat('es-ES', { timeZone: tz, weekday: 'long' }).format(date);
   const day = new Intl.DateTimeFormat('es-ES', { timeZone: tz, day: 'numeric', month: 'long' }).format(date);
-  const time = new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: true }).format(date);
-  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${day} · ${time}`;
+  const time = new Intl.DateTimeFormat('es-ES', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h12' }).format(date);
+  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${day} · ${time} · hora Central (CT)`;
 }
 
 const HEADER = `
@@ -45,6 +58,79 @@ export function wrapEmail(content: string): string {
 /** Public API base for one-click links in emails. */
 export function apiBase(): string {
   return process.env.PUBLIC_API_URL ?? 'https://coliving-production.up.railway.app';
+}
+
+/** Public frontend base for prospect-facing pages (onboarding, etc.). */
+export function appBase(): string {
+  return process.env.PUBLIC_APP_URL ?? 'https://lolocoliving.com';
+}
+
+/** Onboarding URL for an approved prospect (token link in the approval email). */
+export function onboardingUrl(token: string): string {
+  return `${appBase()}/onboarding?token=${token}`;
+}
+
+/**
+ * Approval email: tells the prospect their application was approved and links
+ * them to the self-service onboarding page (create profile + pick move-in).
+ */
+export async function sendApprovalEmail(
+  to: string,
+  firstName: string,
+  token: string,
+  summary: { roomName?: string; rent?: number | null; paymentDay?: number | null; deposit?: number | null },
+): Promise<void> {
+  const url = onboardingUrl(token);
+  const money = (n?: number | null) => (n == null ? null : `$${Number(n).toLocaleString('en-US')}`);
+  const rows: string[] = [];
+  if (summary.roomName) rows.push(`<tr><td style="padding:6px 0;color:#6E6E73;font-size:14px;">Habitación</td><td style="padding:6px 0;text-align:right;font-weight:600;color:#1D1D1F;font-size:14px;">${summary.roomName}</td></tr>`);
+  if (money(summary.rent)) rows.push(`<tr><td style="padding:6px 0;color:#6E6E73;font-size:14px;">Renta</td><td style="padding:6px 0;text-align:right;font-weight:600;color:#1D1D1F;font-size:14px;">${money(summary.rent)}/mes</td></tr>`);
+  if (summary.paymentDay) rows.push(`<tr><td style="padding:6px 0;color:#6E6E73;font-size:14px;">Día de pago</td><td style="padding:6px 0;text-align:right;font-weight:600;color:#1D1D1F;font-size:14px;">día ${summary.paymentDay} de cada mes</td></tr>`);
+  if (money(summary.deposit)) rows.push(`<tr><td style="padding:6px 0;color:#6E6E73;font-size:14px;">Depósito</td><td style="padding:6px 0;text-align:right;font-weight:600;color:#1D1D1F;font-size:14px;">${money(summary.deposit)} · al mudarse (efectivo o transferencia)</td></tr>`);
+
+  const html = wrapEmail(`
+    <h1 style="font-size:22px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">¡Felicidades, ${firstName}! 🎉</h1>
+    <p style="font-size:15px;color:#1D1D1F;line-height:1.6;margin:0 0 16px;">Tu solicitud fue <strong>aprobada</strong>. Estás a un paso de mudarte a LoLô Co-Living.</p>
+    ${rows.length ? `<table style="width:100%;border-collapse:collapse;margin:0 0 20px;border-top:1px solid rgba(0,0,0,0.06);border-bottom:1px solid rgba(0,0,0,0.06);">${rows.join('')}</table>` : ''}
+    <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 20px;">Para terminar, <strong style="color:#1D1D1F;">completa tu perfil y elige la fecha y hora de tu mudanza</strong> (hora Central):</p>
+    <p style="text-align:center;margin:0 0 8px;"><a href="${url}" style="display:inline-block;background:#0071E3;color:#fff;padding:14px 32px;border-radius:980px;font-size:15px;font-weight:600;text-decoration:none;">Completar mi ingreso →</a></p>
+    <p style="font-size:12px;color:#AEAEB2;margin:20px 0 0;text-align:center;">Si el botón no funciona, copia este enlace: ${url}</p>
+    <p style="font-size:12px;color:#AEAEB2;margin:16px 0 0;">LoLô Co-Living · Smyrna, TN · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
+  `);
+  await sendFlowEmail(to, '¡Aprobado! Completa tu ingreso a LoLô Co-Living', html);
+}
+
+/** Resident: their contract passed admin review and is ready to sign. */
+export async function sendContractReadyEmail(to: string, firstName: string, token: string): Promise<void> {
+  const url = onboardingUrl(token);
+  const html = wrapEmail(`
+    <h1 style="font-size:22px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">Tu contrato está listo, ${firstName}</h1>
+    <p style="font-size:15px;color:#1D1D1F;line-height:1.6;margin:0 0 16px;">Revisamos tu información y tu contrato ya está aprobado. Solo falta que lo <strong>leas y lo firmes</strong> para completar tu ingreso.</p>
+    <p style="text-align:center;margin:0 0 8px;"><a href="${url}" style="display:inline-block;background:#0071E3;color:#fff;padding:14px 32px;border-radius:980px;font-size:15px;font-weight:600;text-decoration:none;">Leer y firmar mi contrato →</a></p>
+    <p style="font-size:12px;color:#AEAEB2;margin:20px 0 0;">LoLô Co-Living · Smyrna, TN · <a href="mailto:info@lolocoliving.com" style="color:#0071E3;text-decoration:none;">info@lolocoliving.com</a></p>
+  `);
+  await sendFlowEmail(to, 'Tu contrato de LoLô está listo para firmar', html);
+}
+
+/** Admin: a prospect finished onboarding and their contract needs review. */
+export async function sendAdminContractReviewEmail(prospectName: string): Promise<void> {
+  const html = wrapEmail(`
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">Contrato por revisar</h1>
+    <p style="font-size:14px;color:#1D1D1F;line-height:1.6;margin:0 0 16px;"><strong>${prospectName}</strong> completó su información y documento. Su contrato está generado y espera tu revisión y aprobación.</p>
+    <p style="text-align:center;margin:0 0 8px;"><a href="https://lolocoliving.com/admin/prospects" style="display:inline-block;background:#0071E3;color:#fff;padding:14px 32px;border-radius:980px;font-size:15px;font-weight:600;text-decoration:none;">Revisar contrato →</a></p>
+  `);
+  await sendAdminFlowEmail('Contrato por revisar: ' + prospectName, html);
+}
+
+/** Resident: OTP code to verify identity before signing. */
+export async function sendOtpEmail(to: string, firstName: string, code: string): Promise<void> {
+  const html = wrapEmail(`
+    <h1 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">Tu código de verificación</h1>
+    <p style="font-size:14px;color:#6E6E73;line-height:1.6;margin:0 0 12px;">Hola ${firstName}, usa este código para firmar tu contrato. Vence en 10 minutos.</p>
+    <p style="text-align:center;font-size:38px;font-weight:800;letter-spacing:8px;color:#0071E3;margin:8px 0 16px;">${code}</p>
+    <p style="font-size:12px;color:#AEAEB2;margin:16px 0 0;">Si no solicitaste esto, ignora este correo.</p>
+  `);
+  await sendFlowEmail(to, `Tu código LoLô: ${code}`, html);
 }
 
 /** One-click booking URL for a slot + prospect (used by email "Agendar" buttons). */
@@ -88,6 +174,8 @@ export async function sendFlowEmail(to: string, subject: string, html: string): 
         to: [to],
         subject,
         html,
+        text: stripHtml(html),
+        reply_to: 'info@lolocoliving.com',
       }),
     });
     if (resp.ok) {

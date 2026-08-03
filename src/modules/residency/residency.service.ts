@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
@@ -54,11 +54,37 @@ export class ResidencyService {
       );
       const user = userRows[0];
 
+      // Si viene una habitación, el residente entra ACTIVO y colocado; si no,
+      // queda como PROSPECT (cuenta creada, pendiente de asignar cuarto).
+      let roomId: string | null = null;
+      if (dto.room_id) {
+        const { rows: roomRows } = await client.query(
+          `SELECT id, status FROM rooms WHERE id=$1 AND company_id=$2`,
+          [dto.room_id, this.tenant.companyId],
+        );
+        if (!roomRows[0]) throw new NotFoundException('Room not found');
+        if (roomRows[0].status !== 'AVAILABLE') {
+          throw new BadRequestException('ROOM_NOT_AVAILABLE');
+        }
+        roomId = dto.room_id;
+      }
+
       const { rows: residentRows } = await client.query(
-        `INSERT INTO residents (company_id, user_id, status, birthday)
-         VALUES ($1,$2,'PROSPECT',$3) RETURNING *`,
-        [this.tenant.companyId, user.id, dto.birthday ?? null],
+        `INSERT INTO residents (company_id, user_id, status, birthday, room_id, move_in_date)
+         VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
+        [
+          this.tenant.companyId,
+          user.id,
+          roomId ? 'ACTIVE' : 'PROSPECT',
+          dto.birthday ?? null,
+          roomId,
+          roomId ? (dto.move_in_date ?? null) : null,
+        ],
       );
+
+      if (roomId) {
+        await client.query(`UPDATE rooms SET status='OCCUPIED' WHERE id=$1`, [roomId]);
+      }
 
       return { user, resident: residentRows[0] };
     });
@@ -165,6 +191,39 @@ export class ResidencyService {
     });
   }
 
+  /**
+   * Archive (soft-delete) a resident: removes them from the active roster and
+   * frees their room, but keeps the record for history. Reversible via restore.
+   */
+  async deleteResident(residentId: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(`SELECT * FROM residents WHERE id=$1 AND deleted_at IS NULL`, [residentId]);
+      const resident = rows[0];
+      if (!resident) throw new NotFoundException('Resident not found');
+
+      if (resident.room_id) {
+        await client.query(`UPDATE rooms SET status='AVAILABLE' WHERE id=$1`, [resident.room_id]);
+      }
+      const { rows: updated } = await client.query(
+        `UPDATE residents SET deleted_at=now(), status='ARCHIVED', room_id=NULL WHERE id=$1 RETURNING *`,
+        [residentId],
+      );
+      return updated[0];
+    });
+  }
+
+  /** Restore an archived resident back to the roster (without a room). */
+  async restoreResident(residentId: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE residents SET deleted_at=NULL, status='ACTIVE' WHERE id=$1 AND deleted_at IS NOT NULL RETURNING *`,
+        [residentId],
+      );
+      if (!rows[0]) throw new NotFoundException('Archived resident not found');
+      return rows[0];
+    });
+  }
+
   /** Ad-hoc room (re)assignment — frees the previous room and marks the new one OCCUPIED. */
   async assignRoom(residentId: string, roomId: string) {
     return this.db.withTenantClient(async (client) => {
@@ -199,10 +258,11 @@ export class ResidencyService {
   }
 
   /** Resident roster for the Residents List screen. */
-  async listResidents(status?: string, limit = 50, offset = 0, propertyId?: string) {
+  async listResidents(status?: string, limit = 50, offset = 0, propertyId?: string, archived = false) {
     return this.db.withTenantReadClient(async (client) => {
       const params: unknown[] = [this.tenant.companyId];
       const clauses = ['r.company_id=$1'];
+      clauses.push(archived ? 'r.deleted_at IS NOT NULL' : 'r.deleted_at IS NULL');
       if (status) { params.push(status); clauses.push(`r.status=$${params.length}`); }
       if (propertyId) { params.push(propertyId); clauses.push(`p.id=$${params.length}`); }
       params.push(Math.min(limit, 200)); const limitIdx = params.length;

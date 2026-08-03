@@ -64,6 +64,27 @@ export class FinanceOpsController {
     res.send(html);
   }
 
+  /** JSON data for the downloadable rent receipt PDF (admin, owner, or the resident themself). */
+  @Roles('ADMIN', 'OWNER', 'RESIDENT')
+  @Get('payments/:id/receipt-data')
+  getReceiptData(@Param('id') id: string) {
+    return this.finance.getPaymentReceiptData(id);
+  }
+
+  /** JSON data for the downloadable deposit / refund receipt PDF. */
+  @Roles('ADMIN', 'OWNER', 'RESIDENT')
+  @Get('deposits/:id/receipt-data')
+  getDepositReceiptData(@Param('id') id: string) {
+    return this.finance.getDepositReceiptData(id);
+  }
+
+  /** Manually register a deposit (guarantee) for an existing contract. */
+  @Roles('ADMIN', 'OWNER')
+  @Post('deposits')
+  createDeposit(@Body() body: { contract_id: string; amount: number }) {
+    return this.finance.createDeposit(body);
+  }
+
   @Roles('ADMIN', 'OWNER')
   @Patch('payments/:id/confirm')
   confirmPayment(@Param('id') id: string) {
@@ -74,6 +95,18 @@ export class FinanceOpsController {
   @Post('expenses')
   createExpense(@Body() dto: CreateExpenseDto) {
     return this.finance.createExpense(dto);
+  }
+
+  @Roles('ADMIN')
+  @Get('providers')
+  listProviders() {
+    return this.finance.listProviders();
+  }
+
+  @Roles('ADMIN')
+  @Post('providers')
+  createProvider(@Body() dto: { name: string; phone?: string; notes?: string }) {
+    return this.finance.createProvider(dto);
   }
 
   @Roles('ADMIN')
@@ -128,8 +161,52 @@ export class FinanceOpsController {
 
   @Roles('ADMIN')
   @Patch('contracts/:contractId/deposit/settle')
-  settleDeposit(@Param('contractId') contractId: string, @Body('returned_amount') returnedAmount: number) {
-    return this.finance.settleDeposit(contractId, returnedAmount);
+  settleDeposit(
+    @Param('contractId') contractId: string,
+    @Body() body: { returned_amount?: number; deduction_items?: { description: string; amount: number }[]; notes?: string },
+  ) {
+    return this.finance.settleDeposit(contractId, body);
+  }
+
+  /** One-click refund: FULL (devolver 100%), PARTIAL (según retenciones) o RETAIN (quedárselo 100%). */
+  @Roles('ADMIN', 'OWNER')
+  @Post('deposits/:id/refund')
+  refundDeposit(
+    @Param('id') id: string,
+    @Body() body: { mode: 'FULL' | 'PARTIAL' | 'RETAIN'; notes?: string },
+  ) {
+    return this.finance.refundDeposit(id, body);
+  }
+
+  /** Deshacer una liquidación de depósito: vuelve el depósito a retenido (HELD). */
+  @Roles('ADMIN', 'OWNER')
+  @Post('deposits/:id/revert')
+  revertDeposit(@Param('id') id: string) {
+    return this.finance.revertDeposit(id);
+  }
+
+  /** Editar el monto de un depósito existente (solo si no está liquidado). */
+  @Roles('ADMIN', 'OWNER')
+  @Patch('deposits/:id/amount')
+  updateDepositAmount(@Param('id') id: string, @Body() body: { amount: number }) {
+    return this.finance.updateDepositAmount(id, body.amount);
+  }
+
+  /** Vista previa del prorrateo de salida (no escribe nada). */
+  @Roles('ADMIN', 'OWNER')
+  @Get('contracts/:id/move-out-preview')
+  moveOutPreview(@Param('id') id: string, @Query('exit_date') exitDate: string) {
+    return this.finance.moveOutPreview(id, exitDate);
+  }
+
+  /** Ejecutar la salida del residente (prorrateo + liquidación + finalizar contrato). */
+  @Roles('ADMIN', 'OWNER')
+  @Post('contracts/:id/move-out')
+  moveOut(
+    @Param('id') id: string,
+    @Body() body: { exit_date: string; charge_source: 'DEPOSIT' | 'RESIDENT' | 'NONE'; extra_deductions?: { description: string; amount: number }[]; notes?: string },
+  ) {
+    return this.finance.moveOut(id, body);
   }
 
   // ─── Deposit deductions & settlement ──────────────────────────────────────

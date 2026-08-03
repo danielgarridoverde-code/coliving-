@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
+import { DomainEventBus } from '../../common/events/event-bus.service';
+import { DomainEvent } from '../../common/events/domain-events';
 
 interface CreatePropertyDto {
   name: string;
@@ -50,6 +52,7 @@ export class PropertyService {
   constructor(
     private readonly db: DatabaseService,
     private readonly tenant: TenantContext,
+    private readonly bus: DomainEventBus,
   ) {}
 
   getCompany() {
@@ -142,6 +145,10 @@ export class PropertyService {
 
   updateRoom(id: string, dto: Partial<CreateRoomDto> & { status?: string; photo_url?: string }) {
     return this.db.withTenantClient(async (client) => {
+      // Capturamos el estado previo para detectar la transición hacia AVAILABLE.
+      const { rows: prev } = await client.query(`SELECT status FROM rooms WHERE id=$1`, [id]);
+      const previousStatus = prev[0]?.status as string | undefined;
+
       const { rows } = await client.query(
         `UPDATE rooms SET
            name=COALESCE($2,name), monthly_rent=COALESCE($3,monthly_rent), deposit_amount=COALESCE($4,deposit_amount),
@@ -151,7 +158,40 @@ export class PropertyService {
         [id, dto.name ?? null, dto.monthly_rent ?? null, dto.deposit_amount ?? null, dto.description ?? null, dto.sqm ?? null, dto.capacity ?? null, dto.status ?? null, dto.photo_url ?? null],
       );
       if (!rows[0]) throw new NotFoundException('Room not found');
-      return rows[0];
+      const room = rows[0];
+
+      // Falla #1: al publicar una habitación al mercado (→ AVAILABLE) hay que
+      // avisar. Emitimos VACANCY_AVAILABLE, que dispara el recontacto de la
+      // waitlist + invitación de candidatos (VacancyListeners.onVacancyAvailable).
+      const becameAvailable = dto.status === 'AVAILABLE' && previousStatus !== 'AVAILABLE';
+      if (becameAvailable) {
+        // Reutiliza una vacancy OPEN existente para la habitación o crea una nueva.
+        const { rows: openVac } = await client.query(
+          `SELECT id FROM vacancies WHERE room_id=$1 AND status='OPEN' ORDER BY created_at DESC LIMIT 1`,
+          [id],
+        );
+        let vacancyId: string;
+        if (openVac[0]) {
+          vacancyId = openVac[0].id;
+          await client.query(`UPDATE vacancies SET type='AVAILABLE', available_date=CURRENT_DATE WHERE id=$1`, [vacancyId]);
+        } else {
+          const { rows: vac } = await client.query(
+            `INSERT INTO vacancies (company_id, room_id, property_id, type, available_date, reason, status)
+             VALUES ($1,$2,$3,'AVAILABLE',CURRENT_DATE,'MANUAL','OPEN') RETURNING id`,
+            [this.tenant.companyId, id, room.property_id],
+          );
+          vacancyId = vac[0].id;
+        }
+        await this.bus.publish(
+          DomainEvent.VACANCY_AVAILABLE,
+          this.tenant.companyId,
+          { user_id: this.tenant.userId ?? null, role: this.tenant.role ?? 'ADMIN' },
+          { room_id: id, property_id: room.property_id },
+          { vacancy_id: vacancyId },
+        );
+      }
+
+      return room;
     });
   }
 

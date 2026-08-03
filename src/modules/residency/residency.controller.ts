@@ -26,8 +26,9 @@ export class ResidencyController {
     @Query('limit') limit?: string,
     @Query('offset') offset?: string,
     @Query('property_id') propertyId?: string,
+    @Query('archived') archived?: string,
   ) {
-    return this.residency.listResidents(status, limit ? Number(limit) : 50, offset ? Number(offset) : 0, propertyId);
+    return this.residency.listResidents(status, limit ? Number(limit) : 50, offset ? Number(offset) : 0, propertyId, archived === 'true');
   }
 
   /** Self-service "Expediente" for the resident portal — resolves the caller's own resident record. */
@@ -83,6 +84,20 @@ export class ResidencyController {
   @Roles('ADMIN')
   reactivate(@Param('id') id: string) {
     return this.residency.reactivateResident(id);
+  }
+
+  /** Archive (soft-delete): removes from the roster + frees the room, keeps history. */
+  @Delete(':id')
+  @Roles('ADMIN')
+  remove(@Param('id') id: string) {
+    return this.residency.deleteResident(id);
+  }
+
+  /** Restore an archived resident back to the roster. */
+  @Patch(':id/restore')
+  @Roles('ADMIN')
+  restore(@Param('id') id: string) {
+    return this.residency.restoreResident(id);
   }
 
   /** Emergency contacts — ADMIN any resident; RESIDENT own only (enforced in service). */

@@ -494,6 +494,84 @@ export class SchedulerService {
       this.logger.error('sendVisitReminders failed', err as Error);
     }
   }
+
+  /**
+   * Cada minuto — recordatorios de turnos de cocina/lavandería.
+   * Manda un aviso X min ANTES de iniciar y Y min ANTES de terminar, donde
+   * X/Y salen de resource_notification_settings (editable por el admin).
+   * Cada aviso se manda una sola vez (start/end_reminder_sent_at).
+   */
+  @Cron(CronExpression.EVERY_MINUTE)
+  async sendResourceTurnReminders() {
+    try {
+      await this.sys.withSystemClient(async (client) => {
+        const esLabel = (t: string) => (t === 'KITCHEN' ? 'Cocina' : t === 'LAUNDRY' ? 'Lavandería' : t);
+        const fmt = (ts: string) => new Date(ts).toLocaleString('es-US', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Chicago' });
+
+        const notifyOne = async (
+          companyId: string, residentId: string, resourceType: string, when: string, mins: number, kind: 'START' | 'END',
+        ) => {
+          const { rows: u } = await client.query(
+            `SELECT u.id AS user_id, u.email, u.first_name FROM residents r JOIN users u ON u.id=r.user_id WHERE r.id=$1`,
+            [residentId]);
+          if (!u[0]) return;
+          const title = kind === 'START' ? `${esLabel(resourceType)} — tu turno inicia pronto` : `${esLabel(resourceType)} — tu turno termina pronto`;
+          const msg = kind === 'START'
+            ? `Tu turno de ${esLabel(resourceType)} inicia a las ${fmt(when)} (en ~${mins} min).`
+            : `Tu turno de ${esLabel(resourceType)} termina a las ${fmt(when)} (en ~${mins} min). Deja el área limpia.`;
+          await client.query(
+            `INSERT INTO notifications (company_id, user_id, title, message, type, channel, status, created_at)
+             VALUES ($1,$2,$3,$4,$5,'IN_APP','PENDING',now())`,
+            [companyId, u[0].user_id, title, msg, kind === 'START' ? 'RESOURCE_TURN_STARTING' : 'RESOURCE_TURN_ENDING']).catch(() => undefined);
+          if (u[0].email) {
+            this.email.send({ to: u[0].email, subject: `${kind === 'START' ? '⏰' : '⏳'} ${title}`, html: `<p>Hola ${u[0].first_name ?? ''}, ${msg}</p>` }).catch(() => undefined);
+          }
+        };
+
+        // ── Aviso ANTES de iniciar ── (sin JOIN a users dentro del UPDATE)
+        const { rows: starting } = await client.query<{
+          company_id: string; resource_type: string; start_time: string; resident_id: string; mins: number;
+        }>(
+          `UPDATE reservations res SET start_reminder_sent_at = NOW()
+             FROM shared_resources sr, resource_notification_settings s
+            WHERE res.resource_id = sr.id
+              AND s.company_id = sr.company_id AND s.resource_type = sr.type::text
+              AND sr.type IN ('KITCHEN','LAUNDRY')
+              AND s.notify_enabled = true
+              AND res.status IN ('RESERVED','ACTIVE')
+              AND res.start_reminder_sent_at IS NULL
+              AND res.start_time > NOW()
+              AND res.start_time <= NOW() + (s.minutes_before_start || ' minutes')::interval
+           RETURNING sr.company_id, sr.type::text AS resource_type, res.start_time, res.resident_id, s.minutes_before_start AS mins`,
+        );
+        for (const r of starting) await notifyOne(r.company_id, r.resident_id, r.resource_type, r.start_time, r.mins, 'START');
+
+        // ── Aviso ANTES de terminar ──
+        const { rows: ending } = await client.query<{
+          company_id: string; resource_type: string; end_time: string; resident_id: string; mins: number;
+        }>(
+          `UPDATE reservations res SET end_reminder_sent_at = NOW()
+             FROM shared_resources sr, resource_notification_settings s
+            WHERE res.resource_id = sr.id
+              AND s.company_id = sr.company_id AND s.resource_type = sr.type::text
+              AND sr.type IN ('KITCHEN','LAUNDRY')
+              AND s.notify_enabled = true
+              AND res.status IN ('RESERVED','ACTIVE')
+              AND res.end_reminder_sent_at IS NULL
+              AND res.end_time > NOW()
+              AND res.end_time <= NOW() + (s.minutes_before_end || ' minutes')::interval
+           RETURNING sr.company_id, sr.type::text AS resource_type, res.end_time, res.resident_id, s.minutes_before_end AS mins`,
+        );
+        for (const r of ending) await notifyOne(r.company_id, r.resident_id, r.resource_type, r.end_time, r.mins, 'END');
+
+        if (starting.length || ending.length) {
+          this.logger.log(`sendResourceTurnReminders: ${starting.length} inicio + ${ending.length} fin`);
+        }
+      });
+    } catch (err) {
+      this.logger.error('sendResourceTurnReminders failed', err as Error);
+    }
+  }
 }
 
 /**

@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DatabaseService } from '../../common/database/database.service';
 import { TenantContext } from '../../common/tenancy/tenant-context';
 import { DomainEventBus } from '../../common/events/event-bus.service';
 import { DomainEvent } from '../../common/events/domain-events';
+import { EmailService } from '../../common/email/email.service';
 import { CreateProspectDto } from './dto/create-prospect.dto';
 import { ScheduleVisitDto, CompleteVisitDto } from './dto/schedule-visit.dto';
 import {
@@ -10,7 +11,11 @@ import {
   sendRebookEmail,
   sendWaitlistRecontactEmail,
   sendNewSlotsEmail,
+  sendApprovalEmail,
+  sendContractReadyEmail,
+  sendAdminContractReviewEmail,
 } from './flow-emails';
+import { DEFAULT_CONTRACT_TEMPLATE, generateContract } from './contract';
 
 const MIN_RENT = 760; // USD — minimum monthly rent at LoLô
 const QUALIFY_THRESHOLD = 65;
@@ -80,12 +85,24 @@ function scoreProspect(p: CreateProspectDto): ScoreResult {
   };
 }
 
+/** Compute contract end date from start + duration (unit + quantity). Admin never types an end date. */
+export function computeEndDate(start: string | null, unit: string, qty: number | null): string | null {
+  if (!start || !qty) return null;
+  const d = new Date(start + 'T00:00:00Z');
+  if (isNaN(d.getTime())) return null;
+  if (unit === 'DAYS') d.setUTCDate(d.getUTCDate() + qty);
+  else if (unit === 'YEARS') d.setUTCFullYear(d.getUTCFullYear() + qty);
+  else d.setUTCMonth(d.getUTCMonth() + qty); // MONTHS default
+  return d.toISOString().slice(0, 10);
+}
+
 @Injectable()
 export class CrmService {
   constructor(
     private readonly db: DatabaseService,
     private readonly tenant: TenantContext,
     private readonly bus: DomainEventBus,
+    private readonly email: EmailService,
   ) {}
 
   private actor() {
@@ -250,19 +267,294 @@ export class CrmService {
     });
   }
 
+  /**
+   * Approve a prospect AND attach the move-in offer (room, rent, payment day,
+   * deposit terms) + pre-selected move-in slots, then email the onboarding link.
+   */
+  async approveWithOffer(
+    id: string,
+    dto: {
+      room_id?: string | null;
+      room_letter?: string | null;
+      rent?: number | null;
+      payment_day?: number | null;
+      payment_window?: string | null;
+      deposit?: number | null;
+      deposit_reserva?: number | null;
+      deposit_saldo?: number | null;
+      deposit_method?: string | null;
+      duration_unit?: string | null;   // DAYS | MONTHS | YEARS
+      duration_qty?: number | null;
+      start_date?: string | null;       // YYYY-MM-DD
+      areas?: string[] | null;
+      room_inventory?: unknown[] | null;
+      kitchen_inventory?: unknown[] | null;
+      notes?: string | null;
+      move_in_slots?: string[]; // ISO datetimes (already property-TZ → UTC)
+    },
+  ) {
+    const endDate = computeEndDate(dto.start_date ?? null, dto.duration_unit ?? 'MONTHS', dto.duration_qty ?? null);
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE prospects SET
+           status='APPROVED', approved_at=now(),
+           offer_room_id=$2, offer_rent=$3, offer_payment_day=$4,
+           offer_deposit=$5, offer_deposit_method=COALESCE($6,'AT_MOVEIN_CASH_OR_TRANSFER'),
+           offer_notes=$7, offer_room_letter=$8,
+           offer_duration_unit=$9, offer_duration_qty=$10, offer_start_date=$11, offer_end_date=$12,
+           offer_payment_window=$13, offer_deposit_reserva=$14, offer_deposit_saldo=$15,
+           offer_areas=$16, offer_room_inventory=$17, offer_kitchen_inventory=$18
+         WHERE id=$1 RETURNING *`,
+        [id, dto.room_id ?? null, dto.rent ?? null, dto.payment_day ?? null,
+         dto.deposit ?? null, dto.deposit_method ?? null, dto.notes ?? null, dto.room_letter ?? null,
+         dto.duration_unit ?? 'MONTHS', dto.duration_qty ?? null, dto.start_date ?? null, endDate,
+         dto.payment_window ?? null, dto.deposit_reserva ?? null, dto.deposit_saldo ?? null,
+         JSON.stringify(dto.areas ?? []), JSON.stringify(dto.room_inventory ?? []), JSON.stringify(dto.kitchen_inventory ?? [])],
+      );
+      if (!rows[0]) throw new NotFoundException('Prospect not found');
+      const prospect = rows[0];
+
+      // Re-create the pre-selected move-in slots (only untaken ones are reset).
+      await client.query(`DELETE FROM move_in_slots WHERE prospect_id=$1 AND status='AVAILABLE'`, [id]);
+      for (const iso of dto.move_in_slots ?? []) {
+        await client.query(
+          `INSERT INTO move_in_slots (company_id, prospect_id, slot_datetime, created_by)
+           VALUES ($1,$2,$3,$4) ON CONFLICT (prospect_id, slot_datetime) DO NOTHING`,
+          [this.tenant.companyId, id, iso, this.tenant.userId ?? null],
+        );
+      }
+
+      let roomName: string | undefined;
+      if (prospect.offer_room_id) {
+        const { rows: rr } = await client.query(`SELECT name FROM rooms WHERE id=$1`, [prospect.offer_room_id]);
+        roomName = rr[0]?.name;
+      }
+
+      await this.bus.publish(
+        DomainEvent.PROSPECT_APPROVED,
+        this.tenant.companyId,
+        this.actor(),
+        { prospect_id: id },
+        { approved_by: this.tenant.userId },
+      );
+      if (prospect.email) {
+        await sendApprovalEmail(prospect.email, prospect.first_name ?? '', prospect.onboarding_token, {
+          roomName,
+          rent: prospect.offer_rent,
+          paymentDay: prospect.offer_payment_day,
+          deposit: prospect.offer_deposit,
+        });
+      }
+      return prospect;
+    });
+  }
+
+  /** Admin: full prospect record + resolved offer room + chosen move-in (for the conversion prefill). */
+  async getOnboardingData(id: string) {
+    return this.db.withTenantReadClient(async (client) => {
+      const { rows } = await client.query(
+        `SELECT p.*, r.name AS offer_room_name, mis.slot_datetime AS chosen_move_in
+           FROM prospects p
+           LEFT JOIN rooms r ON r.id = p.offer_room_id
+           LEFT JOIN move_in_slots mis ON mis.id = p.move_in_slot_id
+          WHERE p.id=$1`,
+        [id],
+      );
+      if (!rows[0]) throw new NotFoundException('Prospect not found');
+      return rows[0];
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Contract template + review
+  // ---------------------------------------------------------------------
+
+  /** Get the company's contract template, seeding the default on first use. */
+  async getTemplate() {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(`SELECT * FROM contract_templates WHERE company_id=$1`, [this.tenant.companyId]);
+      if (rows[0]) return rows[0];
+      const { rows: seeded } = await client.query(
+        `INSERT INTO contract_templates (company_id, body) VALUES ($1,$2) RETURNING *`,
+        [this.tenant.companyId, DEFAULT_CONTRACT_TEMPLATE],
+      );
+      return seeded[0];
+    });
+  }
+
+  async updateTemplate(body: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `INSERT INTO contract_templates (company_id, body, updated_at) VALUES ($1,$2,now())
+         ON CONFLICT (company_id) DO UPDATE SET body=$2, updated_at=now() RETURNING *`,
+        [this.tenant.companyId, body],
+      );
+      return rows[0];
+    });
+  }
+
+  /** Admin approves the reviewed contract (optionally with manual edits) → resident gets the sign link. */
+  /**
+   * Candado manual de identidad: el admin marca que revisó el documento de
+   * identidad del prospecto. Requisito para poder aprobar el contrato.
+   */
+  async verifyIdentity(id: string, verified: boolean, notes?: string) {
+    return this.db.withTenantClient(async (client) => {
+      const { rows } = await client.query(
+        `UPDATE prospects SET
+           identity_verified=$2,
+           identity_verified_at = CASE WHEN $2 THEN now() ELSE NULL END,
+           identity_verified_by = CASE WHEN $2 THEN $3::uuid ELSE NULL END,
+           identity_verification_notes = COALESCE($4, identity_verification_notes)
+         WHERE id=$1 RETURNING id, identity_verified, identity_verified_at`,
+        [id, verified, this.tenant.userId ?? null, notes ?? null],
+      );
+      if (!rows[0]) throw new NotFoundException('Prospect not found');
+      return rows[0];
+    });
+  }
+
+  async approveContract(id: string, editedHtml?: string) {
+    return this.db.withTenantClient(async (client) => {
+      // Candado: no se puede aprobar el contrato sin haber verificado la identidad.
+      const { rows: check } = await client.query(
+        `SELECT identity_verified FROM prospects WHERE id=$1`, [id]);
+      if (!check[0]) throw new NotFoundException('Prospect not found');
+      if (!check[0].identity_verified) {
+        throw new BadRequestException('IDENTITY_NOT_VERIFIED');
+      }
+
+      const { rows } = await client.query(
+        `UPDATE prospects SET
+           contract_status='APPROVED', contract_reviewed_at=now(),
+           contract_html=COALESCE($2, contract_html)
+         WHERE id=$1 RETURNING *`,
+        [id, editedHtml ?? null],
+      );
+      if (!rows[0]) throw new NotFoundException('Prospect not found');
+      const p = rows[0];
+      if (p.email) {
+        await sendContractReadyEmail(p.email, p.first_name ?? '', p.onboarding_token);
+      }
+      return p;
+    });
+  }
+
+  /**
+   * Registro rápido de un residente que YA vive aquí. El admin llena la info,
+   * se genera el contrato y se manda el email de activación (autoservicio):
+   * el residente entra por el link, crea su PIN y firma. Reutiliza toda la
+   * maquinaria de onboarding (token + contrato + firma), saltando aplicación/visita.
+   */
+  async quickOnboardResident(dto: {
+    first_name: string; last_name: string; email: string; phone?: string;
+    legal_name?: string; legal_address?: string; id_type?: string; id_number?: string;
+    room_id?: string; rent?: number; payment_day?: number; deposit?: number;
+    duration_unit?: string; duration_qty?: number; start_date?: string; notes?: string;
+  }) {
+    const endDate = computeEndDate(dto.start_date ?? null, dto.duration_unit ?? 'MONTHS', dto.duration_qty ?? null);
+    return this.db.withTenantClient(async (client) => {
+      // Crea el registro pre-aprobado y con identidad ya verificada (el admin la puso).
+      const { rows } = await client.query(
+        `INSERT INTO prospects
+           (company_id, first_name, last_name, email, phone, status, score,
+            legal_name, legal_address, id_type, id_number, identity_verified, identity_verified_at,
+            offer_room_id, offer_rent, offer_payment_day, offer_deposit,
+            offer_duration_unit, offer_duration_qty, offer_start_date, offer_end_date, offer_notes,
+            approved_at, onboarding_submitted_at, contract_status)
+         VALUES ($1,$2,$3,$4,$5,'APPROVED',100,
+            $6,$7,$8,$9,true,now(),
+            $10,$11,$12,$13,
+            $14,$15,$16,$17,$18,
+            now(), now(), 'APPROVED')
+         RETURNING *`,
+        [this.tenant.companyId, dto.first_name, dto.last_name, dto.email, dto.phone ?? null,
+         dto.legal_name ?? `${dto.first_name} ${dto.last_name}`.trim(), dto.legal_address ?? null, dto.id_type ?? null, dto.id_number ?? null,
+         dto.room_id ?? null, dto.rent ?? null, dto.payment_day ?? null, dto.deposit ?? null,
+         dto.duration_unit ?? 'MONTHS', dto.duration_qty ?? null, dto.start_date ?? null, endDate, dto.notes ?? null],
+      );
+      const p = rows[0];
+
+      // Genera el contrato desde la plantilla de la empresa + estos datos.
+      const { rows: tpl } = await client.query(`SELECT body FROM contract_templates WHERE company_id=$1`, [this.tenant.companyId]);
+      const template = tpl[0]?.body || DEFAULT_CONTRACT_TEMPLATE;
+      let roomName: string | undefined;
+      if (p.offer_room_id) {
+        const { rows: rr } = await client.query(`SELECT name FROM rooms WHERE id=$1`, [p.offer_room_id]);
+        roomName = rr[0]?.name;
+      }
+      const html = generateContract(p, template, roomName);
+      await client.query(`UPDATE prospects SET contract_html=$2 WHERE id=$1`, [p.id, html]);
+
+      // Email de activación: link para crear PIN + firmar.
+      if (p.email) {
+        await sendContractReadyEmail(p.email, p.first_name ?? '', p.onboarding_token);
+      }
+      return { ...p, contract_html: html };
+    });
+  }
+
   // ---------------------------------------------------------------------
   // Visits
   // ---------------------------------------------------------------------
 
   async scheduleVisit(prospectId: string, dto: ScheduleVisitDto) {
-    return this.db.withTenantClient(async (client) => {
+    const result = await this.db.withTenantClient(async (client) => {
+      // Datos del prospecto (para notificarle y bookear a su nombre).
+      const { rows: pRows } = await client.query(
+        `SELECT id, first_name, last_name, email, company_id FROM prospects WHERE id=$1 AND company_id=$2`,
+        [prospectId, this.tenant.companyId],
+      );
+      if (!pRows[0]) throw new NotFoundException('Prospecto no encontrado');
+      const prospect = pRows[0];
+
       const { rows } = await client.query(
         `INSERT INTO prospect_visits (prospect_id, scheduled_at) VALUES ($1,$2) RETURNING *`,
         [prospectId, dto.scheduled_at],
       );
       const visit = rows[0];
 
-      await client.query(`UPDATE prospects SET status='APPROVED_FOR_VISIT' WHERE id=$1 AND status='NEW'`, [prospectId]);
+      // ── Marcar la HORA como tomada ────────────────────────────────────────
+      // Si existe un visit_slot a esa hora → se bookea. Si no existe → se crea y
+      // se bookea, para que la agenda muestre la hora ocupada (antes NO se tocaba
+      // ningún slot → "no me quedó tomada la hora").
+      let slotId: string | null = null;
+      const { rows: slotRows } = await client.query(
+        `SELECT id, max_bookings, bookings_count FROM visit_slots
+          WHERE company_id=$1 AND slot_datetime=$2 ORDER BY (bookings_count < max_bookings) DESC LIMIT 1`,
+        [this.tenant.companyId, dto.scheduled_at],
+      );
+      if (slotRows[0]) {
+        slotId = slotRows[0].id;
+      } else {
+        const { rows: newSlot } = await client.query(
+          `INSERT INTO visit_slots (company_id, slot_datetime, duration_min, max_bookings, notes, created_by, status)
+           VALUES ($1,$2,30,1,'Visita manual',$3,'AVAILABLE') RETURNING id`,
+          [this.tenant.companyId, dto.scheduled_at, this.tenant.userId ?? null],
+        );
+        slotId = newSlot[0].id;
+      }
+      // El trigger trg_sync_slot_count recalcula bookings_count + status ('BOOKED') solo.
+      await client.query(
+        `INSERT INTO slot_bookings (slot_id, prospect_id, status, confirmed_at)
+         VALUES ($1,$2,'CONFIRMED',now())
+         ON CONFLICT (slot_id, prospect_id) DO UPDATE SET status='CONFIRMED', confirmed_at=now()`,
+        [slotId, prospectId],
+      );
+
+      // Permitir invitar aunque NO haya calificado (el admin decide). Antes solo
+      // cambiaba de 'NEW' → si estaba descartado/waitlist no se marcaba.
+      await client.query(
+        `UPDATE prospects SET status='APPROVED_FOR_VISIT' WHERE id=$1 AND status NOT IN ('VISITED','CONVERTED')`,
+        [prospectId],
+      );
+
+      // Propiedad (para el correo).
+      const { rows: propRows } = await client.query(
+        `SELECT name, address FROM properties WHERE company_id=$1 ORDER BY created_at ASC LIMIT 1`,
+        [this.tenant.companyId],
+      );
+      const prop = propRows[0] ?? {};
 
       await this.bus.publish(
         DomainEvent.PROSPECT_VISIT_SCHEDULED,
@@ -271,8 +563,35 @@ export class CrmService {
         { prospect_id: prospectId },
         { visit_id: visit.id, scheduled_at: visit.scheduled_at },
       );
-      return visit;
+      return { visit, prospect, prop };
     });
+
+    // ── Notificar al PROSPECTO por email (best-effort, fuera de la transacción) ──
+    const { visit, prospect, prop } = result;
+    if (prospect.email) {
+      const when = new Date(dto.scheduled_at).toLocaleString('es-MX', {
+        weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true,
+      });
+      const addr = [prop.name, prop.address].filter(Boolean).join(' · ');
+      const html = `
+        <div style="font-family:-apple-system,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;">
+          <h2 style="font-size:20px;font-weight:700;color:#1D1D1F;margin:0 0 8px;">Tu visita está agendada 🎉</h2>
+          <p style="font-size:14px;color:#5F7488;margin:0 0 16px;">Hola ${prospect.first_name ?? ''}, te esperamos en LoLô Co-Living para conocer el lugar.</p>
+          <div style="background:#EBF3FF;border-radius:12px;padding:14px 16px;margin:0 0 16px;">
+            <p style="font-size:11px;font-weight:700;color:#0071E3;text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px;">Tu visita</p>
+            <p style="font-size:16px;font-weight:700;color:#1D1D1F;margin:0;text-transform:capitalize;">${when} (hora Central CT)</p>
+            ${addr ? `<p style="font-size:13px;color:#5F7488;margin:6px 0 0;">${addr}</p>` : ''}
+          </div>
+          <p style="font-size:13px;color:#8FA0B0;margin:0;">Si no puedes asistir, respóndenos este correo para reagendar.</p>
+        </div>`;
+      await this.email.send({
+        to: prospect.email,
+        subject: `Tu visita en LoLô está agendada — ${new Date(dto.scheduled_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`,
+        html,
+      }).catch((e) => console.error('[scheduleVisit] email al prospecto falló:', e instanceof Error ? e.message : e));
+    }
+
+    return visit;
   }
 
   async completeVisit(visitId: string, dto: CompleteVisitDto) {
